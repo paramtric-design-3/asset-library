@@ -38,3 +38,18 @@ pub fn bulk_import(folder:String,source:String)->Result<Vec<String>,String>{let 
 
 #[tauri::command]
 pub fn set_up_axis(folder:String,id:String,axis:String)->Result<Entry,String>{if axis!="Y"&&axis!="Z"{return Err("Invalid up axis".into())}let dir=asset_dir(&folder,&id)?;let mut e=read_entry(&dir)?;archive_metadata(&dir,&e)?;e.extra.insert("upAxis".into(),serde_json::Value::String(axis));e.version+=1;let cache=dir.join("preview-v2.png");if cache.exists(){fs::remove_file(cache).map_err(err)?;}fs::write(dir.join("metadata.json"),serde_json::to_vec_pretty(&e).map_err(err)?).map_err(err)?;read_entry(&dir)}
+
+#[tauri::command]
+pub async fn model_fingerprints(folder: String, paths: Vec<String>) -> Result<Vec<Option<String>>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let base = root(&folder)?;
+        Ok(paths.iter().map(|relative| {
+            let path = base.join(relative).canonicalize().ok()?;
+            if !path.starts_with(&base) || !path.is_file() ||
+                !matches!(path.extension().and_then(|ext| ext.to_str()).map(str::to_ascii_lowercase).as_deref(), Some("obj" | "3dm")) {
+                return None;
+            }
+            hash(&path).ok()
+        }).collect())
+    }).await.map_err(err)?
+}

@@ -72,3 +72,28 @@ header .settings-menu{position:relative;margin-left:auto} .settings-menu summary
 .source-folders small,.source-kind{color:var(--muted);font-size:12px}
 .source-type-dialog{width:min(440px,90vw);border-radius:8px}
 .source-type-dialog p{overflow-wrap:anywhere}
+
+.object-sheet{width:min(980px,94vw);padding:clamp(20px,4vw,48px);background:#fff}
+.sheet-top{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-bottom:14px;border-bottom:1px solid var(--line);font-size:15px;font-weight:600}
+.sheet-top button{font-size:12px;font-weight:400;margin:0}
+.sheet-title{padding:22px 0 18px;border-bottom:1px solid var(--line)}
+.sheet-reference{font-size:11px;color:var(--muted)}
+.object-sheet .sheet-title h2{margin:5px 0 0;font-size:clamp(23px,3vw,34px);line-height:1.15;overflow-wrap:anywhere}
+.sheet-grid{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(20px,4vw,40px);padding:22px 0}
+.sheet-preview,.sheet-specs{min-width:0}
+.sheet-preview .model-viewer{height:clamp(230px,33vw,370px)}
+.sheet-preview .preview{max-height:none;aspect-ratio:4/3}
+.sheet-preview .viewer-toolbar{border-top:1px solid var(--line)}
+.viewer-views{display:flex;flex-wrap:wrap;gap:4px}
+.sheet-preview .viewer-toolbar p{flex-basis:100%}
+.sheet-preview .viewer-toolbar button{margin:0}
+.sheet-specs h3{margin:0 0 9px;font-size:14px}
+.sheet-specs .technical-data{display:block;margin:0;font-size:12px}
+.sheet-specs .technical-data div{grid-template-columns:minmax(74px,1fr) minmax(0,1.35fr);border-bottom:0;border-top:1px solid var(--line)}
+.sheet-configurable .sheet-preview{grid-column:1/-1}
+.sheet-configurable .sheet-specs{grid-column:2}
+.sheet-configurable .configurator{border:0;padding:0}
+.sheet-actions{display:flex;align-items:start;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:16px}
+.sheet-actions p{margin:0}
+.sheet-actions .asset-editor{flex-basis:100%}
+@media(max-width:680px){.sheet-grid{grid-template-columns:1fr}.sheet-configurable .sheet-specs{grid-column:1}}

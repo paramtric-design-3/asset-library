@@ -25,6 +25,9 @@ export function migrateSources(prefs:{library:string;textureFolder?:string}) {
  sources.delete(pathKey(main));
  return {library:main,sources:[...sources.values()]};
 }
+type ModelFile = {name:string;path:string;relative:string;bytes:number};
+type IndexedModel = {asset:Asset;files:ModelFile[];primary:boolean};
+
 export async function scanObjectFolders(library:string,sources:SourceFolder[]) {
  const folders=new Map<string,string>();
  for(const source of sources) if(source.kind==='objects')folders.set(pathKey(source.path),source.path);
@@ -32,20 +35,92 @@ export async function scanObjectFolders(library:string,sources:SourceFolder[]) {
  const results=await Promise.all([...folders.values()].map(async folder=>{
   try {
    const [files,managed]=await Promise.all([
-    invoke<{name:string;path:string;relative:string}[]>('scan_sources',{folder,modelsOnly:true}),
+    invoke<ModelFile[]>('scan_sources',{folder,modelsOnly:true}),
     invoke<Asset[]>('scan_library',{folder}),
    ]);
-   const managedFiles=new Set(managed.flatMap(item=>[item.obj,item.rhino].filter((path):path is string=>!!path).map(pathKey)));
-   const items:Asset[]=files.filter(file=>/\.(obj|3dm)$/i.test(file.name)&&!managedFiles.has(pathKey(file.relative))).map(file=>({
-    id:'linked-'+pathKey(file.path),name:file.name.replace(/\.[^.]+$/,''),category:'Linked',material:'Unspecified',
-    linked:true,localFolder:folder,status:'linked',
-    ...(/\.obj$/i.test(file.name)?{obj:file.relative}:{rhino:file.relative}),
-   }));
-   if(folder!==library)items.push(...managed.map(item=>({...item,id:'linked-'+pathKey(folder)+'/'+item.id,linked:true,localFolder:folder})));
-   return {items,error:''};
+   const byRelative=new Map(files.map(file=>[pathKey(file.relative),file]));
+   const used=new Set<string>();
+   const models:IndexedModel[]=managed.map(item=>{
+    const primary=folder===library;
+    const files=[item.obj,item.rhino].flatMap(path=>{
+     if(!path)return [];
+     const key=pathKey(path);
+     used.add(key);
+     const file=byRelative.get(key);
+     return file?[file]:[];
+    });
+    const asset=primary?{...item,localFolder:folder}:{...item,id:'linked-'+pathKey(folder)+'/'+item.id,linked:true,localFolder:folder};
+    return {asset,files,primary};
+   });
+   const loose=new Map<string,ModelFile[]>();
+   for(const file of files){
+    if(used.has(pathKey(file.relative)))continue;
+    const stem=pathKey(file.relative).replace(/\.[^.]+$/,'');
+    const group=loose.get(stem)||[];
+    group.push(file);
+    loose.set(stem,group);
+   }
+   for(const files of loose.values()){
+    const obj=files.find(file=>/\.obj$/i.test(file.name));
+    const rhino=files.find(file=>/\.3dm$/i.test(file.name));
+    const representative=obj||rhino;
+    if(!representative)continue;
+    const name=representative.name.replace(/\.[^.]+$/,'');
+    const asset:Asset={
+     id:'linked-'+pathKey(representative.path),name,category:'Linked',material:'Unspecified',
+     linked:true,localFolder:folder,status:'linked',obj:obj?.relative,rhino:rhino?.relative,
+     upAxis:/^WF_RES_/i.test(name)?'Y':'Z',
+    };
+    models.push({asset,files,primary:false});
+   }
+   return {models,error:''};
   } catch(error) {
-   return {items:[],error:folder+': '+String(error)};
+   return {models:[],error:folder+': '+String(error)};
   }
  }));
- return {items:[...new Map(results.flatMap(result=>result.items).map(item=>[item.id,item])).values()],errors:results.map(result=>result.error).filter(Boolean)};
+
+ const models=results.flatMap(result=>result.models);
+ const errors=results.map(result=>result.error).filter(Boolean);
+ const paths=new Map<string,Set<string>>();
+ for(const {files} of models)for(const file of files){
+  const key=file.bytes+':'+file.name.split('.').pop()?.toLowerCase();
+  const candidates=paths.get(key)||new Set<string>();
+  candidates.add(pathKey(file.path));
+  paths.set(key,candidates);
+ }
+ const fingerprints=new Map<string,string>();
+ await Promise.all([...folders.values()].map(async folder=>{
+  const candidates=new Map<string,ModelFile>();
+  for(const {asset,files} of models){
+   if(asset.localFolder!==folder)continue;
+   for(const file of files){
+    const key=file.bytes+':'+file.name.split('.').pop()?.toLowerCase();
+    if((paths.get(key)?.size||0)>1)candidates.set(pathKey(file.path),file);
+   }
+  }
+  if(!candidates.size)return;
+  const entries=[...candidates.entries()];
+  try {
+   const hashes=await invoke<(string|null)[]>('model_fingerprints',{folder,paths:entries.map(([,file])=>file.relative)});
+   entries.forEach(([path],index)=>{if(hashes[index])fingerprints.set(path,hashes[index]);});
+  } catch(error) {errors.push(folder+': '+String(error));}
+ }));
+
+ const seenIds=new Set<string>();
+ const seenFiles=new Set<string>();
+ const items:Asset[]=[];
+ // Keep managed main-library entries first, then prefer cards with both formats.
+ models.sort((a,b)=>Number(b.primary)-Number(a.primary)||b.files.length-a.files.length);
+ for(const {asset,files,primary} of models){
+  const keys=files.map(file=>{
+   const path=pathKey(file.path);
+   const hash=fingerprints.get(path);
+   return hash?file.name.split('.').pop()?.toLowerCase()+':'+hash:path;
+  });
+  if(seenIds.has(asset.id)||(!primary&&keys.length>0&&keys.every(key=>seenFiles.has(key))))continue;
+  seenIds.add(asset.id);
+  keys.forEach(key=>seenFiles.add(key));
+  if(!primary)items.push(asset);
+ }
+ return {items,errors};
 }
