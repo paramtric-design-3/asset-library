@@ -1,0 +1,16 @@
+import {useEffect,useState} from 'react';
+import {families,obj,validate,type Params} from './parametric';
+import {ModelViewer} from './ModelViewer';
+import type {Asset} from './assets';
+const key='archive.variants.v1';
+type Variant={name:string;asset:string;parameters:Params};
+function read():Variant[]{try{return JSON.parse(localStorage.getItem(key)||'[]')}catch{return []}}
+function download(name:string,data:string,type:string){const url=URL.createObjectURL(new Blob([data],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+export function Configurator({asset}:{asset:Asset}){const family=families[asset.id];const [p,setP]=useState(family.defaults),[url,setUrl]=useState(''),[name,setName]=useState(''),[variants,setVariants]=useState(read),[notice,setNotice]=useState('');
+const valid=validate(p);useEffect(()=>{if(!valid){setUrl('');return}const timer=setTimeout(()=>{const u=URL.createObjectURL(new Blob([obj(asset.id,p)]));setUrl(old=>{if(old)URL.revokeObjectURL(old);return u})},150);return()=>clearTimeout(timer)},[asset.id,p,valid]);useEffect(()=>()=>{if(url)URL.revokeObjectURL(url)},[url]);
+const record={schema:1,asset:asset.id,units:'mm',parameters:p};
+return <section className="configurator"><h3>{family.kind==='modular'?'Modular':'Parametric'} configuration</h3>{valid&&url&&<ModelViewer asset={{...asset,obj:url,material:p.material}}/>}<label>Standard size <select value="" onChange={e=>{const v=family.presets[e.target.value];if(v)setP({...p,length:v[0],width:v[1],height:v[2],thickness:v[3],modules:v[4]})}}><option value="">Choose preset</option>{Object.keys(family.presets).map(n=><option key={n}>{n}</option>)}</select></label>
+{(['length','width','height','thickness','modules'] as const).filter(k=>(k!=='modules'||family.kind==='modular')&&(k!=='width'||asset.id!=='013')).map(k=><label key={k}>{k} {k==='modules'?'':'(mm)'} <input type="number" value={p[k]} onChange={e=>{const v=Number(e.target.value);setP({...p,[k]:v,...(asset.id==='013'&&k==='length'?{width:v}:{})})}}/></label>)}
+<label>Material <select value={p.material} onChange={e=>setP({...p,material:e.target.value})}>{['Oak','Walnut','Travertine','Black','Upholstery'].map(m=><option key={m}>{m}</option>)}</select></label>
+{!valid&&<p role="alert">Dimensions outside supported range.</p>}<button disabled={!valid} onClick={()=>download(asset.id+'-custom.obj',obj(asset.id,p),'text/plain')}>Export custom OBJ</button><button disabled={!valid} onClick={()=>download(asset.id+'-parameters.json',JSON.stringify(record,null,2),'application/json')}>Export parameters</button>
+<label>Variant name <input value={name} onChange={e=>setName(e.target.value)}/></label><button disabled={!valid||!name.trim()} onClick={()=>{try{const next=[...variants.filter(v=>v.asset!==asset.id||v.name!==name.trim()),{name:name.trim(),asset:asset.id,parameters:p}];localStorage.setItem(key,JSON.stringify(next));setVariants(next);setNotice('Variant saved')}catch(e){setNotice(String(e))}}}>Save variant</button><select value="" onChange={e=>{const v=variants.find(v=>v.asset===asset.id&&v.name===e.target.value);if(v)setP(v.parameters)}}><option value="">Load saved variant</option>{variants.filter(v=>v.asset===asset.id).map(v=><option key={v.name}>{v.name}</option>)}</select><p role="status">{notice}</p></section>}
