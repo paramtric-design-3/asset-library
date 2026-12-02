@@ -10,3 +10,6 @@ Three.js OBJ viewer, Z-up orthographic camera, orbit, zoom, reset and wireframe.
 
 ## v0.5 Local library
 Select a folder, import OBJ or 3DM, refresh to index managed asset folders, edit metadata and export files. Imports are copied into SHA-256 named directories; identical bytes are rejected. Metadata revision increments on edit, not full version history. OBJ previews use local bytes (50 MB limit); 3DM preview, automatic thumbnail generation, arbitrary loose-file scanning and remote sync remain pending. Local OBJ units are assumed millimeters and Z-up; validate before use. Windows runtime tests pending.
+
+## v0.6 Rendering and shared folders
+OBJ previews generated with Three.js, transparent 1600px PNG, orthographic Z-up camera, neutral material and shadow plane. Local previews saved once to preview.png; remove manually to regenerate. Shared folder refresh every 30 seconds while visible. This is shared filesystem access, not remote website synchronization, offline replication or conflict resolution. No native 3DM rendering. Build/runtime validation pending.
