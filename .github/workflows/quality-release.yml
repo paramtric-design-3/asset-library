@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/quality-release.yml']
+    paths: ['.github/workflows/quality-release.yml', 'app/src/**', 'app/render-collection.mjs', 'rhino/**']
 permissions:
   contents: read
 jobs:
@@ -38,6 +38,11 @@ jobs:
         with:
           name: catalogue-database
           path: catalogue.sqlite
+      - uses: actions/upload-artifact@v4
+        with:
+          name: visual-review
+          path: catalogue-*.png
+          if-no-files-found: error
   windows:
     needs: collection
     runs-on: windows-latest
