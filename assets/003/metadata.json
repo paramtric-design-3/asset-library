@@ -1,0 +1,12 @@
+{
+  "id": "003",
+  "units": "mm",
+  "upAxis": "Z",
+  "dimensions": [
+    2000,
+    900,
+    760
+  ],
+  "status": "prototype",
+  "geometry": "five closed rectangular mesh components; no bevels or textures"
+}
