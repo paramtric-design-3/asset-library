@@ -1,36 +1,71 @@
-use serde::{Deserialize,Serialize};
-use std::{fs,path::{Path,PathBuf},process::Command};
-use sha2::{Sha256,Digest};
-use tauri::Manager;
-const REPO:&str="paramtric-design-3/asset-library";
-#[derive(Deserialize,Serialize)]
-pub struct Release {pub tag_name:String,pub body:Option<String>}
-#[derive(Deserialize)]
-struct Manifest {version:String,installer_sha256:String,plugin_sha256:String}
-fn gh(args:&[&str])->Result<String,String>{
- let out=Command::new("gh").args(args).output().map_err(|_|"Install GitHub CLI and run gh auth login first".to_string())?;
- if !out.status.success(){return Err(String::from_utf8_lossy(&out.stderr).into_owned())}
- Ok(String::from_utf8_lossy(&out.stdout).into_owned())
+use serde::Serialize;
+use tauri::AppHandle;
+use tauri_plugin_updater::UpdaterExt;
+
+const STABLE_ENDPOINT: &str = "https://github.com/paramtric-design-3/asset-library/releases/latest/download/latest.json";
+const DEVELOPMENT_ENDPOINT: &str = "https://github.com/paramtric-design-3/asset-library/releases/download/dev-latest/latest.json";
+
+#[derive(Serialize)]
+pub struct UpdateInfo {
+    pub version: String,
+    pub notes: Option<String>,
 }
-fn version(s:&str)->Option<(u64,u64,u64)>{let mut p=s.trim_start_matches('v').split('.');let v=(p.next()?.parse().ok()?,p.next()?.parse().ok()?,p.next()?.parse().ok()?);if p.next().is_some(){None}else{Some(v)}}
-fn digest(p:&Path)->Result<String,String>{Ok(format!("{:x}",Sha256::digest(fs::read(p).map_err(|e|e.to_string())?)))}
-#[tauri::command]
-pub fn check_update()->Result<Option<Release>,String>{
- let raw=gh(&["release","list","--repo",REPO,"--limit","30","--json","tagName,isDraft,isPrerelease"])?;
- let rows:Vec<serde_json::Value>=serde_json::from_str(&raw).map_err(|e|e.to_string())?;
- let current=version(env!("CARGO_PKG_VERSION")).ok_or("Invalid installed version")?;
- let tag=rows.iter().filter(|r|r["isDraft"]==false).filter_map(|r|{let t=r["tagName"].as_str()?;let v=version(t)?;if v>current{Some((v,t))}else{None}}).max_by_key(|x|x.0).map(|x|x.1);
- match tag{None=>Ok(None),Some(t)=>{let raw=gh(&["release","view",t,"--repo",REPO,"--json","tagName,body"])?;let v:serde_json::Value=serde_json::from_str(&raw).map_err(|e|e.to_string())?;Ok(Some(Release{tag_name:t.into(),body:v["body"].as_str().map(str::to_owned)}))}}
+
+fn updater_for_channel(app: &AppHandle, channel: &str) -> Result<tauri_plugin_updater::Updater, String> {
+    let endpoint = match channel {
+        "stable" => STABLE_ENDPOINT,
+        "development" => DEVELOPMENT_ENDPOINT,
+        _ => return Err("Unknown update channel".into()),
+    };
+    let url = url::Url::parse(endpoint).map_err(|e| e.to_string())?;
+    let mut builder = app
+        .updater_builder()
+        .endpoints(vec![url])
+        .map_err(|e| e.to_string())?;
+
+    // A user can intentionally return from a development prerelease to Stable.
+    // Stable-to-stable downgrades remain blocked.
+    if channel == "stable" {
+        builder = builder.version_comparator(|current, release| {
+            release.version > current || (!current.pre.is_empty() && release.version < current)
+        });
+    }
+
+    builder.build().map_err(|e| e.to_string())
 }
-fn pending(app:&tauri::AppHandle)->Result<PathBuf,String>{Ok(app.path().app_local_data_dir().map_err(|e|e.to_string())?.join("updates"))}
+
 #[tauri::command]
-pub fn install_update(app:tauri::AppHandle,tag:String)->Result<(),String>{
- let available=check_update()?.ok_or("No update available")?;if available.tag_name!=tag{return Err("Update changed; check again".into())}
- let dir=pending(&app)?.join(&tag);fs::create_dir_all(&dir).map_err(|e|e.to_string())?;
- let dest=dir.to_str().ok_or("Invalid update path")?;
- gh(&["release","download",&tag,"--repo",REPO,"--pattern","ObjectArchive-setup.exe","--pattern","ObjectArchive.rhp","--pattern","update.json","--dir",dest,"--clobber"])?;
- let m:Manifest=serde_json::from_slice(&fs::read(dir.join("update.json")).map_err(|e|e.to_string())?).map_err(|e|e.to_string())?;
- if version(&m.version)!=version(&tag)||digest(&dir.join("ObjectArchive-setup.exe"))?!=m.installer_sha256||digest(&dir.join("ObjectArchive.rhp"))?!=m.plugin_sha256{return Err("Update integrity check failed".into())}
- Command::new(dir.join("ObjectArchive-setup.exe")).spawn().map_err(|e|e.to_string())?;
- app.exit(0);Ok(())
+pub async fn check_channel_update(app: AppHandle, channel: String) -> Result<Option<UpdateInfo>, String> {
+    let updater = updater_for_channel(&app, &channel)?;
+    let update = updater.check().await.map_err(|e| e.to_string())?;
+    Ok(update.map(|u| UpdateInfo {
+        version: u.version,
+        notes: u.body,
+    }))
+}
+
+#[tauri::command]
+pub async fn install_channel_update(
+    app: AppHandle,
+    channel: String,
+    expected_version: String,
+) -> Result<(), String> {
+    let updater = updater_for_channel(&app, &channel)?;
+    let update = updater
+        .check()
+        .await
+        .map_err(|e| e.to_string())?
+        .ok_or_else(|| "No update is currently available for this channel".to_string())?;
+
+    if update.version != expected_version {
+        return Err("The available build changed. Check for updates again.".into());
+    }
+
+    update
+        .download_and_install(|_, _| {}, || {})
+        .await
+        .map_err(|e| e.to_string())?;
+
+    app.restart();
+    Ok(())
 }
