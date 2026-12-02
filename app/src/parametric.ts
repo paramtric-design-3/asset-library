@@ -16,7 +16,7 @@ if(id==='011')return [b(0,0,0,l+2*t,w+2*t,250),b(0,0,250,l,w,200),b(-l/2-t/2,0,0
 if(id==='001'){const seat=h*.55;return [b(0,0,0,l,w,seat-t),b(0,w/2-t/2,seat-t,l,t,h-seat+t),...Array.from({length:n},(_,i)=>b(-l/2+(i+.5)*l/n,-t/2,seat-t,l/n-8,w-t,t))]}
 if(id==='006')return [b(0,0,0,l,w,t),b(0,0,h-t,l,w,t),...Array.from({length:n+1},(_,i)=>b(-l/2+t/2+i*(l-t)/n,0,t,t,w,h-2*t)),...Array.from({length:n},(_,i)=>b(-l/2+(i+.5)*l/n,-w/2-t/2,t,l/n-4,t,h-2*t))];
 return [b(0,0,h-t,l,w,t),...[-1,1].flatMap(x=>[-1,1].map(y=>b(x*(l/2-100),y*(w/2-100),0,70,70,h-t)))];}
-export function obj(id:string,p:Params){if(!validate(p))throw Error('Invalid dimensions');let out='# Object Archive mm Z-up\n',i=1;
+export function obj(id:string,p:Params){if(!families[id]||!validate(p))throw Error('Invalid family or dimensions');let out='# Object Archive mm Z-up\n',i=1;
 function mesh(v:number[][],f:number[][]){out+=v.map(a=>'v '+a.join(' ')).join('\n')+'\n'+f.map(a=>'f '+a.map(k=>k+i).join(' ')).join('\n')+'\n';i+=v.length}
 if(id==='013'&&p.width!==p.length)throw Error('Round table requires equal diameters');
 if(id==='013'){for(const [r,z,h] of [[p.length/2,p.height-p.thickness,p.thickness],[p.length*.16,0,p.height-p.thickness]]){const n=64,v=Array.from({length:2*n},(_,k)=>[r*Math.cos(k%n*2*Math.PI/n),r*Math.sin(k%n*2*Math.PI/n),z+(k>=n?h:0)]);mesh(v,[Array.from({length:n},(_,k)=>n-1-k),Array.from({length:n},(_,k)=>n+k),...Array.from({length:n},(_,k)=>[k,(k+1)%n,(k+1)%n+n,k+n])])}}else for(const [x,y,z,l,w,h] of parts(id,p)){mesh([[0,0,0],[l,0,0],[l,w,0],[0,w,0],[0,0,h],[l,0,h],[l,w,h],[0,w,h]].map(a=>[a[0]+x-l/2,a[1]+y-w/2,a[2]+z]),[[0,3,2,1],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]])}return out}
