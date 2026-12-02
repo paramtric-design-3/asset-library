@@ -43,3 +43,28 @@ header .settings-menu{position:relative;margin-left:auto} .settings-menu summary
 .update-channel-switch button:disabled{opacity:.55;cursor:wait}
 .update-channel-warning{margin:0;color:#b66a12;font-size:12px}
 .update-actions{display:flex;flex-wrap:wrap;gap:10px}
+.app-header{display:grid;grid-template-columns:112px minmax(0,350px) 112px;justify-content:space-between;padding:12px clamp(20px,5%,72px);gap:16px}
+.app-header .brand-icon{width:112px;height:auto;line-height:0}
+.app-header .brand-icon img{width:100%;height:auto}
+.top-nav{justify-content:center;gap:6px;padding:10px 20px 0}
+.top-nav button{padding:9px 18px;border:1px solid transparent;border-radius:6px;color:var(--muted)}
+.top-nav button[aria-pressed=true]{border:1px solid var(--line);background:#f3f3f1;color:var(--ink)}
+.workspace{padding-top:32px}
+.app-header .settings-menu{justify-self:end}
+.settings-menu summary,.toolbar-actions .icon-action,.icon-action.source-unlink,.catalogue-heading .heading-refresh{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:6px;background:transparent;flex:none}
+.settings-menu summary:focus-visible{outline:2px solid #676e59;outline-offset:3px}
+.catalogue-heading{justify-content:flex-start;align-items:baseline;gap:8px;border:0;padding:0;margin:0}
+.catalogue-heading h1{margin:0}
+.catalogue-heading .heading-refresh{display:inline-grid;transform:translateY(3px)}
+.preview,.object .preview,.model-viewer{background:#fff}
+.linked-sources h2{display:flex;align-items:center;gap:10px;margin:0 0 6px;font-size:16px;font-weight:600}
+.linked-sources h2 span{color:var(--muted);font-size:12px}
+.linked-sources ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:8px;list-style:none;margin:0;padding:0}
+.linked-source{gap:4px;padding-right:6px;min-width:0;border:1px solid var(--line);border-radius:6px}
+.source-link{border-radius:6px;padding:10px 12px}
+.linked-source .source-link{flex:1}
+.source-link svg{flex:none}
+.source-link strong,.source-grid .label{overflow-wrap:anywhere}
+.source-grid .label>span{min-width:0}
+.source-link[aria-pressed=true]{background:#eeede7;text-decoration:none}
+@media(max-width:650px){.app-header{grid-template-columns:1fr auto;align-items:center}.app-header .search-bar{grid-row:2;grid-column:1/-1}.app-header .settings-menu{grid-row:1;grid-column:2}}
