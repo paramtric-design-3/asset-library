@@ -1,9 +1,9 @@
 name: Quality release candidate
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ['.github/workflows/quality-release.yml', 'app/src/**', 'app/render-collection.mjs', 'rhino/**']
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
