@@ -41,15 +41,19 @@ header .settings-menu{position:relative;margin-left:auto} .settings-menu summary
 .update-channel-switch button:disabled{opacity:.55;cursor:wait}
 .update-channel-warning{margin:0;color:#b66a12;font-size:12px}
 .update-actions{display:flex;flex-wrap:wrap;gap:10px}
-.app-header{display:grid;grid-template-columns:112px minmax(0,350px) 112px;justify-content:space-between;padding:12px clamp(20px,5%,72px);gap:16px}
-.app-header .brand-icon{width:112px;height:auto;line-height:0}
+.app-header{display:flex;flex-direction:row;align-items:center;justify-content:space-between;max-width:1320px;padding:20px max(20px,6%);gap:16px}
+.app-header .brand-icon{flex:0 0 94px;width:94px;height:auto;line-height:0}
 .app-header .brand-icon img{width:100%;height:auto}
-.top-nav{justify-content:center;gap:6px;padding:10px 20px 0}
-.top-nav button{padding:9px 18px;border:1px solid transparent;border-radius:6px;color:var(--muted)}
-.top-nav button[aria-pressed=true]{border:1px solid var(--line);background:#f3f3f1;color:var(--ink)}
+.top-nav{justify-content:flex-end;gap:18px;max-width:1320px;margin:auto;padding:6px max(20px,6%) 0}
+.top-nav button{padding:9px 0;border:0;border-bottom:1px solid transparent;color:var(--muted)}
+.top-nav button[aria-pressed=true]{border-bottom-color:currentColor;color:var(--ink)}
 .workspace{padding-top:32px}
-.app-header .settings-menu{justify-self:end}
-.settings-menu summary,.toolbar-actions .icon-action,.icon-action.source-unlink,.catalogue-heading .heading-refresh{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:6px;background:transparent;flex:none}
+.header-controls{position:relative;display:flex;align-items:center;gap:8px}
+.header-controls .search-bar{position:absolute;z-index:19;top:calc(100% + 10px);right:0;width:min(410px,calc(100vw - 40px));padding:10px;background:var(--paper);border:1px solid var(--line);box-shadow:0 6px 20px #0001}
+.header-controls .search-bar[hidden]{display:none}
+.header-controls .search-bar select{max-width:42%}
+.header-controls .search-toggle:hover,.header-controls .search-toggle[aria-expanded=true]{background:#eeede7}
+.settings-menu summary,.header-controls .icon-action,.toolbar-actions .icon-action,.icon-action.source-unlink,.catalogue-heading .heading-refresh{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:6px;background:transparent;flex:none}
 .settings-menu summary:focus-visible{outline:2px solid #676e59;outline-offset:3px}
 .catalogue-heading{justify-content:flex-start;align-items:baseline;gap:8px;border:0;padding:0;margin:0}
 .catalogue-heading h1{margin:0}
@@ -65,7 +69,7 @@ header .settings-menu{position:relative;margin-left:auto} .settings-menu summary
 
 
 
-@media(max-width:650px){.app-header{grid-template-columns:1fr auto;align-items:center}.app-header .search-bar{grid-row:2;grid-column:1/-1}.app-header .settings-menu{grid-row:1;grid-column:2}}
+@media(max-width:650px){.app-header{padding:14px 20px}.top-nav{padding-inline:20px}}
 .source-folders{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}
 .source-folders li{display:grid;grid-template-columns:20px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .source-folders strong,.source-folders small{display:block;overflow-wrap:anywhere}
