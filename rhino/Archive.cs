@@ -50,13 +50,16 @@ public class AssetInsert:Command{
  string q="";if(RhinoGet.GetString("Search exact or partial model name",false,ref q)!=Result.Success)return Result.Cancel;
  var matches=Library.Models().Where(x=>x.Name.Contains(q,StringComparison.OrdinalIgnoreCase)).ToArray();
  if(matches.Length!=1){Library.List(q);RhinoApp.WriteLine("Select a unique name.");return Result.Failure;}
- using var file=Rhino.FileIO.File3dm.Read(matches[0].Path);if(file==null)return Result.Failure;
+ return InsertFile(doc,matches[0].Path,matches[0].Name);
+ }
+ internal static Result InsertFile(RhinoDoc doc,string path,string name){
+ using var file=Rhino.FileIO.File3dm.Read(path);if(file==null)return Result.Failure;
  if(file.Settings.ModelUnitSystem==UnitSystem.None||doc.ModelUnitSystem==UnitSystem.None){RhinoApp.WriteLine("Explicit model units required.");return Result.Failure;}
  double scale=RhinoMath.UnitScale(file.Settings.ModelUnitSystem,doc.ModelUnitSystem);
  var geometry=new List<GeometryBase>();var attrs=new List<ObjectAttributes>();
  foreach(var obj in file.Objects){if(obj.Geometry is InstanceReferenceGeometry){RhinoApp.WriteLine("Nested blocks not supported in this prototype.");return Result.Failure;}if(obj.Attributes.IsInstanceDefinitionObject)continue;var g=obj.Geometry.Duplicate();if(g==null||!g.IsValid||!g.Transform(Transform.Scale(Point3d.Origin,scale)))return Result.Failure;geometry.Add(g);attrs.Add(new ObjectAttributes{LayerIndex=doc.Layers.CurrentLayerIndex,ColorSource=ObjectColorSource.ColorFromObject,ObjectColor=obj.Attributes.ObjectColor});}
  if(geometry.Count==0)return Result.Failure;
  if(RhinoGet.GetPoint("Insertion point",false,out Point3d point)!=Result.Success)return Result.Cancel;
- uint undo=doc.BeginUndoRecord("Insert archive asset");try{int index=doc.InstanceDefinitions.Add("Archive_"+Guid.NewGuid().ToString("N"),matches[0].Name,Point3d.Origin,geometry,attrs);if(index<0)return Result.Failure;var id=doc.Objects.AddInstanceObject(index,Transform.Translation(point-Point3d.Origin));if(id==Guid.Empty)return Result.Failure;doc.Views.Redraw();return Result.Success;}finally{doc.EndUndoRecord(undo);}
+ uint undo=doc.BeginUndoRecord("Insert archive asset");try{int index=doc.InstanceDefinitions.Add("Archive_"+Guid.NewGuid().ToString("N"),name,Point3d.Origin,geometry,attrs);if(index<0)return Result.Failure;var id=doc.Objects.AddInstanceObject(index,Transform.Translation(point-Point3d.Origin));if(id==Guid.Empty)return Result.Failure;doc.Views.Redraw();return Result.Success;}finally{doc.EndUndoRecord(undo);}
  }
 }
