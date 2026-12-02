@@ -6,7 +6,7 @@ import {assetUrl,type Asset} from './assets';
 export function ModelViewer({asset}:{asset:Asset}){
  const host=useRef<HTMLDivElement>(null), reset=useRef<()=>void>(()=>{}), mode=useRef<(wire:boolean)=>void>(()=>{});
  const [status,setStatus]=useState('Loading model…'),[wire,setWire]=useState(false);
- useEffect(()=>{const el=host.current;if(!el||!asset.obj)return;let renderer:THREE.WebGLRenderer;
+ useEffect(()=>{const el=host.current;if(!el||!asset.obj)return;setStatus('Loading model…');setWire(false);let renderer:THREE.WebGLRenderer;
  try{renderer=new THREE.WebGLRenderer({antialias:true})}catch{setStatus('WebGL unavailable');return}
  let alive=true,model:THREE.Group|undefined;const scene=new THREE.Scene();scene.background=new THREE.Color(0xf3f3f1);
  const camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,100000);camera.up.set(0,0,1);
