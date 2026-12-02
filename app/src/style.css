@@ -107,3 +107,7 @@ header .settings-menu{position:relative;margin-left:auto} .settings-menu summary
 .removed-objects h2{font-size:20px;font-weight:500;margin:0}
 .removed-objects ul{list-style:none;padding:0}
 .removed-objects li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
+
+.glyph{display:inline-block;width:23px;height:23px;flex:none;background:currentColor;mask-repeat:no-repeat;vertical-align:middle}
+.remove-object{display:inline-flex;align-items:center;gap:4px}
+.remove-object .glyph{width:18px;height:18px}

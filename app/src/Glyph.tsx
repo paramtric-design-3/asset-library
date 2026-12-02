@@ -1,1 +1,12 @@
-export function Glyph({kind}:{kind:'folder'|'refresh'|'file'|'plus'|'sliders'|'gear'|'unlink'|'search'}){return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{kind==='folder'?<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10H3z"/>:kind==='refresh'?<><path d="M20 7v5h-5M4 17v-5h5"/><path d="M20 12a8 8 0 0 0-13.66-5.66L4 9m16 6-2.34 2.66A8 8 0 0 1 4 12"/></>:kind==='plus'?<path d="M12 5v14M5 12h14"/>:kind==='search'?<><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4 4"/></>:kind==='gear'?<><path d="M12 3l2 3 3-.2 1 3 3 2-1 3-3 1-1 3-3-.2-2 3-2-3-3 .2-1-3-3-1-1-3 3-2 1-3 3 .2z"/><circle cx="12" cy="12" r="3"/></>:kind==='unlink'?<path d="m6 6 12 12M18 6 6 18"/>:kind==='sliders'?<><path d="M4 7h16M4 12h16M4 17h16"/><circle cx="8" cy="7" r="2" fill="white"/><circle cx="15" cy="12" r="2" fill="white"/><circle cx="10" cy="17" r="2" fill="white"/></>:<><path d="M6 3h8l4 4v14H6zM14 3v5h4M10 12h4M10 16h4"/></>}</svg>}
+import sprite from './interface-icons.png';
+
+const icons=['search','gear','refresh','sliders','plus','folder','unlink','remove'] as const;
+
+export function Glyph({kind}:{kind:typeof icons[number]}) {
+ const index=icons.indexOf(kind);
+ return <span className="glyph" aria-hidden="true" style={{
+  maskImage:'url('+sprite+')',
+  maskSize:(icons.length*100)+'% 100%',
+  maskPosition:(index*100/(icons.length-1))+'% 0',
+ }}/>;
+}
