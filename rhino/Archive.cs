@@ -15,7 +15,7 @@ namespace ObjectArchive;
 [Guid("A2D8C0E4-0E8A-4E63-9B29-4FBC3F2B51C1")]
 public class ArchivePlugin:PlugIn {}
 internal static class Library {
- static string Config => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ObjectArchive","rhino-library.txt");
+ static string Config => Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData),"ObjectArchive","rhino-library.txt");
  public static string Folder => File.Exists(Config)?File.ReadAllText(Config).Trim():"";
  public static void Set(string folder){Directory.CreateDirectory(Path.GetDirectoryName(Config)!);File.WriteAllText(Config,folder);}
  public static IEnumerable<(string Name,string Path)> Models(){
