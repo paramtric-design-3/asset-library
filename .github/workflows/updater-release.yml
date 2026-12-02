@@ -1,0 +1,49 @@
+name: Updater release
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: updater-release
+  cancel-in-progress: false
+jobs:
+  package:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+      - working-directory: app
+        run: |
+          npm install --no-audit --no-fund
+          npm run desktop:icon
+          npm run desktop:build
+      - run: dotnet build rhino/ObjectArchive.csproj -c Release
+      - shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = (Get-Content app/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          New-Item -ItemType Directory -Path release
+          $exe = @(Get-ChildItem app/src-tauri/target/release/bundle/nsis/*.exe)
+          $rhp = @(Get-ChildItem rhino/bin/Release -Recurse -Filter ObjectArchive.rhp)
+          if ($exe.Count -ne 1 -or $rhp.Count -ne 1) { throw 'Expected exactly one installer and plugin' }
+          Copy-Item $exe[0].FullName release/ObjectArchive-setup.exe
+          Copy-Item $rhp[0].FullName release/ObjectArchive.rhp
+          @{version=$version;installer_sha256=(Get-FileHash release/ObjectArchive-setup.exe).Hash.ToLowerInvariant();plugin_sha256=(Get-FileHash release/ObjectArchive.rhp).Hash.ToLowerInvariant()} | ConvertTo-Json | Set-Content release/update.json -Encoding utf8NoBOM
+          "RELEASE_TAG=v$version" >> $env:GITHUB_ENV
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ObjectArchive-update
+          path: release/*
+          if-no-files-found: error
+      - shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:RELEASE_TAG release/ObjectArchive-setup.exe release/ObjectArchive.rhp release/update.json --target $env:GITHUB_SHA --prerelease --title "Object Archive $env:RELEASE_TAG" --generate-notes
+          if ($LASTEXITCODE -ne 0) { throw 'Release publication failed' }
