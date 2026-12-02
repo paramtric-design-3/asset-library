@@ -18,7 +18,9 @@
     "name": "Dining table",
     "category": "Tables",
     "material": "Oak",
-    "status": "concept"
+    "status": "prototype",
+    "obj": "assets/003/table.obj",
+    "dimensions": "2000 × 900 × 760 mm"
   },
   {
     "id": "004",
