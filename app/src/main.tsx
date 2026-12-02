@@ -1,4 +1,4 @@
-import logo from './brand.svg';
+import logo from './brand.png';
 import {Glyph} from './Glyph';
 import {Sources} from './Sources';
 import {pathKey,scanObjectFolders} from './sourceFolders';
