@@ -2,10 +2,10 @@ name: Development build
 on:
   push:
     branches:
-      - fix/stability-validation
+      - develop
   pull_request:
     branches:
-      - fix/stability-validation
+      - develop
   workflow_dispatch:
 concurrency:
   group: development-build-${{ github.ref }}
@@ -39,6 +39,12 @@ jobs:
           npm run desktop:build
       - name: Build Rhino plugin
         run: dotnet build rhino/ObjectArchive.csproj -c Release
+      - name: Verify build outputs
+        shell: pwsh
+        run: |
+          $installer = Get-ChildItem app/src-tauri/target/release/bundle/nsis/*.exe -File
+          $plugin = Get-ChildItem rhino/bin/Release -Recurse -Filter ObjectArchive.rhp -File
+          if (!$installer -or !$plugin) { throw 'Expected both a Windows installer and a Rhino plugin' }
       - name: Collect build information
         shell: pwsh
         run: |
