@@ -1,6 +1,8 @@
 name: Rhino plugin
 on:
   pull_request:
+  push:
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
