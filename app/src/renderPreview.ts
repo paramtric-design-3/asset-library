@@ -1,9 +1,9 @@
 import * as T from 'three';
 import {OBJLoader} from 'three/addons/loaders/OBJLoader.js';
 let queue:Promise<unknown>=Promise.resolve();
-export function renderPreview(source:string):Promise<Blob>{const task=queue.then(()=>render(source));queue=task.catch(()=>{});return task}
-async function render(source:string):Promise<Blob>{
- const model=new OBJLoader().parse(source), bounds=new T.Box3().setFromObject(model);
+export function renderPreview(source:string,upAxis:'Y'|'Z'='Z'):Promise<Blob>{const task=queue.then(()=>render(source,upAxis));queue=task.catch(()=>{});return task}
+async function render(source:string,upAxis:'Y'|'Z'):Promise<Blob>{
+ const model=new OBJLoader().parse(source);if(upAxis==='Y')model.rotation.x=Math.PI/2;const bounds=new T.Box3().setFromObject(model);
  const size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
  const scene=new T.Scene(), span=Math.max(size.length()*.7,1);
  let renderer:T.WebGLRenderer|undefined;
