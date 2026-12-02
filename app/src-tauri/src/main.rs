@@ -1,0 +1,9 @@
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+use tauri::Manager;
+#[tauri::command]
+fn library_path(app: tauri::AppHandle) -> Result<String,String> {
+ let p=app.path().app_local_data_dir().map_err(|e|e.to_string())?.join("library");
+ std::fs::create_dir_all(&p).map_err(|e|e.to_string())?;
+ Ok(p.to_string_lossy().into_owned())
+}
+fn main(){tauri::Builder::default().plugin(tauri_plugin_dialog::init()).invoke_handler(tauri::generate_handler![library_path]).run(tauri::generate_context!()).expect("desktop runtime failed");}
