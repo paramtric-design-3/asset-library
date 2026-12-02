@@ -7,4 +7,4 @@ fn library_path(app: tauri::AppHandle) -> Result<String,String> {
  std::fs::create_dir_all(&p).map_err(|e|e.to_string())?;
  Ok(p.to_string_lossy().into_owned())
 }
-fn main(){tauri::Builder::default().plugin(tauri_plugin_dialog::init()).invoke_handler(tauri::generate_handler![library_path,library::scan_library,library::import_model,library::read_model,library::edit_metadata]).run(tauri::generate_context!()).expect("desktop runtime failed");}
+fn main(){tauri::Builder::default().plugin(tauri_plugin_dialog::init()).invoke_handler(tauri::generate_handler![library_path,library::scan_library,library::import_model,library::read_model,library::edit_metadata,library::save_preview]).run(tauri::generate_context!()).expect("desktop runtime failed");}
