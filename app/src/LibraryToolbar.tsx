@@ -6,7 +6,7 @@ export function LibraryToolbar({title,count,noun,onLibraryChange,onRefresh,refre
  title:string;count:number;noun:SourceKind;onLibraryChange:(library:SourceKind)=>void;onRefresh?:()=>void;refreshDisabled?:boolean;
  onAdd?:()=>void;addLabel:string;addDisabled?:boolean;filtersOpen:boolean;onFilters:()=>void;children?:ReactNode;
 }) {
- return <div className="catalogue-toolbar">
+ return <div className="catalogue-toolbar library-toolbar">
   <div className="catalogue-heading">
    <h1>{title}</h1>
    <details className="library-switch" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false}} onKeyDown={e=>{
