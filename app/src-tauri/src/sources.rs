@@ -1,12 +1,15 @@
 use serde::Serialize;
 use std::{fs,path::{Path,PathBuf},process::Command};
 #[derive(Serialize)]
-pub struct Source {name:String,path:String,bytes:u64}
+pub struct Source {name:String,path:String,relative:String,bytes:u64}
 #[tauri::command]
-pub fn scan_sources(folder:String)->Result<Vec<Source>,String>{
+pub async fn scan_sources(folder:String, models_only:Option<bool>)->Result<Vec<Source>,String>{
+ tauri::async_runtime::spawn_blocking(move || scan_folder(folder,models_only.unwrap_or(false))).await.map_err(|e|e.to_string())?
+}
+fn scan_folder(folder:String,models_only:bool)->Result<Vec<Source>,String>{
  let chosen=PathBuf::from(folder);if !chosen.is_absolute(){return Err("Select an absolute source folder".into())}let root=chosen.canonicalize().map_err(|e|e.to_string())?;if !root.is_dir(){return Err("Source folder is unavailable".into())}
- let mut stack=vec![root];let mut rows=vec![];
- while let Some(dir)=stack.pop(){for item in fs::read_dir(dir).map_err(|e|e.to_string())?{let item=item.map_err(|e|e.to_string())?;let ty=item.file_type().map_err(|e|e.to_string())?;let p=item.path();if ty.is_symlink(){continue}if ty.is_dir(){stack.push(p)}else if ty.is_file()&&matches!(p.extension().and_then(|e|e.to_str()).map(str::to_ascii_lowercase).as_deref(),Some("isz"|"iso"|"zip"|"rar"|"7z"|"obj"|"3dm"|"fbx"|"3ds"|"max"|"c4d"|"skp"|"blend"|"mtl"|"pdf"|"jpg"|"jpeg"|"png"|"webp"|"tif"|"tiff"|"exr"|"hdr")){rows.push(Source{name:item.file_name().to_string_lossy().into_owned(),path:p.to_string_lossy().into_owned(),bytes:item.metadata().map_err(|e|e.to_string())?.len()})}}}
+ let mut stack=vec![root.clone()];let mut rows=vec![];
+ while let Some(dir)=stack.pop(){for item in fs::read_dir(dir).map_err(|e|e.to_string())?{let item=item.map_err(|e|e.to_string())?;let ty=item.file_type().map_err(|e|e.to_string())?;let p=item.path();if ty.is_symlink(){continue}if ty.is_dir(){stack.push(p)}else if ty.is_file()&&(matches!(p.extension().and_then(|e|e.to_str()).map(str::to_ascii_lowercase).as_deref(),Some("obj"|"3dm"))||!models_only&&matches!(p.extension().and_then(|e|e.to_str()).map(str::to_ascii_lowercase).as_deref(),Some("isz"|"iso"|"zip"|"rar"|"7z"|"fbx"|"3ds"|"max"|"c4d"|"skp"|"blend"|"mtl"|"pdf"|"jpg"|"jpeg"|"png"|"webp"|"tif"|"tiff"|"exr"|"hdr"))){rows.push(Source{name:item.file_name().to_string_lossy().into_owned(),path:p.to_string_lossy().into_owned(),relative:p.strip_prefix(&root).map_err(|e|e.to_string())?.to_string_lossy().into_owned(),bytes:item.metadata().map_err(|e|e.to_string())?.len()})}}}
  rows.sort_by(|a,b|a.path.cmp(&b.path));Ok(rows)
 }
 fn run(cmd:&mut Command)->Result<(),String>{let out=cmd.output().map_err(|e|e.to_string())?;if !out.status.success(){return Err(String::from_utf8_lossy(&out.stderr).into_owned())}Ok(())}

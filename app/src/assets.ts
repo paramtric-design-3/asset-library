@@ -1,7 +1,7 @@
 import {metadata} from './catalogue';
 import {families} from './parametric';
 import manifest from '../../assets/index.json';
-export interface Asset {id:string;name:string;category:string;material:string;status?:string;version?:number;localFolder?:string;upAxis?:'Y'|'Z';dimensions?:string;preview?:string;rhino?:string;obj?:string;group?:string;subcategory?:string;brand?:string;collection?:string;license?:string;source?:string}
+export interface Asset {id:string;name:string;category:string;material:string;status?:string;version?:number;localFolder?:string;linked?:boolean;upAxis?:'Y'|'Z';dimensions?:string;preview?:string;rhino?:string;obj?:string;group?:string;subcategory?:string;brand?:string;collection?:string;license?:string;source?:string}
 export const assets:Asset[]=manifest;
 const aliases:Record<string,string>={'001':'bank sofa couch zitbank','002':'fauteuil lounge chair stoel','003':'eettafel dining table tafel','004':'salontafel coffee table tafel','005':'hanglamp pendant light verlichting','006':'kast dressoir sideboard cabinet','007':'eetkamerstoel dining chair stoel','008':'vloerlamp floor lamp verlichting','009':'vaas vase vessel keramiek','010':'kruk stool poef','011':'bed matras mattress','012':'bureau desk werktafel','013':'ronde tafel round table diameter'};
 const translations:Record<string,string>={eiken:'oak',eikenhout:'oak',walnoot:'walnut',hout:'oak walnut wood',steen:'stone travertine',zwart:'black',keramiek:'ceramic',stof:'upholstery',parametrisch:'parametric',modulair:'modular',tafels:'table',stoelen:'chair',bedden:'bed',kasten:'cabinet',lampen:'lamp light'};

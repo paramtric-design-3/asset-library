@@ -1,35 +1,55 @@
-import {Glyph} from './Glyph';
-import {useState,useEffect} from 'react';
-import {invoke} from '@tauri-apps/api/core';
+import {useRef,useState} from 'react';
 import {open} from '@tauri-apps/plugin-dialog';
-type Source={name:string;path:string;bytes:number};
-function initialFolders():string[]{try{const saved=JSON.parse(localStorage.getItem('archive.sourceFolders')||'null');if(Array.isArray(saved))return saved.filter((x):x is string=>typeof x==='string'&&!!x)}catch{}const old=localStorage.getItem('archive.sources');return old?[old]:[]}
-function initialExtracted():Record<string,string>{try{return JSON.parse(localStorage.getItem('archive.extractedSources')||'{}')||{}}catch{return {}}}
-export function Sources({desktop,library,onImported}:{desktop:boolean;library:string;onImported:()=>Promise<void>}){
- const [folders,setFolders]=useState(initialFolders),[destination,setDestination]=useState(localStorage.getItem('archive.extract')||''),[converter,setConverter]=useState(localStorage.getItem('archive.converter')||''),[seven,setSeven]=useState(localStorage.getItem('archive.7zip')||''),[rows,setRows]=useState<Source[]>([]),[extracted,setExtracted]=useState(initialExtracted),[query,setQuery]=useState(''),[scope,setScope]=useState(''),[busy,setBusy]=useState(false),[scanning,setScanning]=useState(false),[status,setStatus]=useState(''),[selected,setSelected]=useState<Source|null>(null),[page,setPage]=useState(0),[revision,setRevision]=useState(0),[settings,setSettings]=useState(false),[errors,setErrors]=useState<string[]>([]);
- useEffect(()=>{localStorage.setItem('archive.sourceFolders',JSON.stringify(folders))},[folders]);
- useEffect(()=>{localStorage.setItem('archive.extractedSources',JSON.stringify(extracted))},[extracted]);
- useEffect(()=>{let active=true;if(!desktop)return;setScanning(true);setErrors([]);Promise.all(folders.map(async folder=>{try{return {items:await invoke<Source[]>('scan_sources',{folder}),error:''}}catch(e){return {items:[] as Source[],error:folder+': '+String(e)}}})).then(results=>{if(active){setRows([...new Map(results.flatMap(r=>r.items).map(r=>[r.path.toLowerCase(),r])).values()].sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})));setErrors(results.map(r=>r.error).filter(Boolean));setScanning(false)}});return()=>{active=false}},[folders,desktop,revision]);
- async function link(){try{const p=await open({directory:true,multiple:false});if(typeof p==='string'){setFolders(old=>old.some(x=>x.toLowerCase()===p.toLowerCase())?old:[...old,p]);setScope('');setPage(0)}}catch(e){setStatus(String(e))}}
- async function pick(key:string,set:(s:string)=>void,directory:boolean){try{const p=await open({directory,multiple:false});if(typeof p==='string'){set(p);localStorage.setItem(key,p)}}catch(e){setStatus(String(e))}}
- async function extract(item:Source){if(busy)return;setBusy(true);setStatus('Extracting '+item.name+'…');try{const path=await invoke<string>('extract_source',{source:item.path,destination,converter,sevenZip:seven});setExtracted(old=>({...old,[item.path]:path}));setStatus('Extraction completed.')}catch(e){setStatus(String(e))}finally{setBusy(false)}}
- async function importFolder(path:string){setBusy(true);try{setStatus((await invoke<string[]>('bulk_import',{folder:library,source:path})).join('\n'));await onImported()}catch(e){setStatus(String(e))}finally{setBusy(false)}}
- const normalizePath=(path:string)=>path.replace(/\\/g,'/').toLowerCase();
- const inFolder=(path:string,folder:string)=>normalizePath(path).startsWith(normalizePath(folder).replace(/\/$/,'')+'/');
- const visible=rows.filter(r=>(!scope||inFolder(r.path,scope))&&r.name.toLowerCase().includes(query.toLowerCase()));const pages=Math.max(1,Math.ceil(visible.length/12)),current=Math.min(page,pages-1);
- const selectedType=selected?.name.split('.').pop()?.toUpperCase()||'';
- return <main className="source-library"><div className="catalogue-toolbar"><div><div className="catalogue-heading"><h1>All sources</h1>{desktop&&<button className="heading-refresh" title="Refresh sources" aria-label="Refresh sources" disabled={busy||scanning||!folders.length} onClick={()=>setRevision(n=>n+1)}><Glyph kind="refresh"/></button>}</div></div><div className="toolbar-actions"><span>{visible.length} files</span>{desktop&&<><button className="icon-action" title="Link source folder" aria-label="Link source folder" disabled={busy||scanning} onClick={()=>void link()}><Glyph kind="plus"/></button><button className="icon-action" title="Extraction settings" aria-label="Extraction settings" aria-expanded={settings} onClick={()=>setSettings(v=>!v)}><Glyph kind="sliders"/></button></>}</div></div>
- {!desktop?<p>Local source browsing requires Object Archive Desktop.</p>:<>
- <section className="linked-sources" aria-labelledby="linked-folders">
- <h2 id="linked-folders">Linked folders <span>{folders.length}</span></h2>
- {!folders.length?<button className="source-link" onClick={()=>void link()}><Glyph kind="folder"/> Link a source folder</button>:<ul>{folders.map(folder=><li className="linked-source" key={folder}><button className="source-link" aria-pressed={scope===folder} onClick={()=>{setScope(scope===folder?'':folder);setPage(0)}} title={folder}><Glyph kind="folder"/><span><strong>{folder.split(/[\\\\/]/).filter(Boolean).pop()}</strong><small>{folder}</small></span></button><button className="icon-action source-unlink" disabled={busy||scanning} title="Unlink folder (does not delete files)" aria-label={'Unlink '+folder} onClick={()=>{setFolders(old=>old.filter(x=>x!==folder));if(scope===folder)setScope('');setSelected(null);setPage(0)}}><Glyph kind="unlink"/></button></li>)}</ul>}
- </section>
- {settings&&<section className="source-settings"><h2>Extraction settings</h2><p>Only required when extracting disc images. Original files are preserved.</p>{([['archive.extract','Extraction folder',destination,setDestination,true],['archive.converter','ISZ converter (Python 3)',converter,setConverter,false],['archive.7zip','7-Zip executable',seven,setSeven,false]] as const).map(([key,label,value,set,directory])=><div className="source-setting" key={key}><button disabled={busy} onClick={()=>void pick(key,set,directory)}>{label}</button><small>{value||'Not configured'}</small></div>)}</section>}
- <div className="texture-tools"><input aria-label="Search sources" placeholder="Search files…" value={query} onChange={e=>{setQuery(e.target.value);setPage(0)}}/><select aria-label="Source folder filter" value={scope} onChange={e=>{setScope(e.target.value);setPage(0)}}><option value="">All linked folders</option>{folders.map(f=><option key={f} value={f}>{f.split(/[\\\\/]/).filter(Boolean).pop()}</option>)}</select></div>
- {scanning&&<p role="status">Scanning linked folders…</p>}{errors.map(e=><p role="status" key={e}>{e}</p>)}
- <section className="texture-grid source-grid" aria-label="Source file catalogue">{visible.slice(current*12,current*12+12).map(item=><button className="object" key={item.path} onClick={()=>{setSelected(item);setStatus('')}}><div className="texture-image source-preview"><Glyph kind="file"/><span>{item.name.split('.').pop()?.toUpperCase()}</span></div><span className="label"><span><strong>{item.name}</strong><small>{(item.bytes/1048576).toFixed(1)} MB · {extracted[item.path]?'Extracted':'Linked file'}</small></span></span></button>)}</section>
- {!scanning&&folders.length>0&&!visible.length&&<p>No matching source files.</p>}
- {visible.length>12&&<nav className="pagination"><button disabled={current===0} onClick={()=>setPage(current-1)}>Previous</button><span>{current+1} / {pages}</span><button disabled={current+1>=pages} onClick={()=>setPage(current+1)}>Next</button></nav>}
- {selected&&<section className="source-settings"><div className="catalogue-toolbar"><h2>{selected.name}</h2><button onClick={()=>setSelected(null)}>Close</button></div><p className="library-path">{selected.path}</p><p>{selectedType} · {(selected.bytes/1048576).toFixed(1)} MB</p>{['ISZ','ISO'].includes(selectedType)&&<><button disabled={busy||!destination||!seven||(selectedType==='ISZ'&&!converter)||!!extracted[selected.path]} onClick={()=>void extract(selected)}>Extract archive</button>{(!destination||!seven||(selectedType==='ISZ'&&!converter))&&<button onClick={()=>setSettings(true)}>Configure extraction</button>}</>}{extracted[selected.path]&&<><p>{extracted[selected.path]}</p><button disabled={busy||!library} onClick={()=>void importFolder(extracted[selected.path])}>Import OBJ / 3DM models</button></>}{['OBJ','3DM'].includes(selectedType)&&<button disabled={busy||!library} onClick={async()=>{setBusy(true);try{await invoke('import_model',{folder:library,source:selected.path});await onImported();setStatus('Imported '+selected.name)}catch(e){setStatus(String(e))}finally{setBusy(false)}}}>Import model</button>}</section>}
- {status&&<pre role="status">{status}</pre>}</>}</main>
+import {Glyph} from './Glyph';
+import {folderName,pathKey,type SourceFolder,type SourceKind} from './sourceFolders';
+
+export function Sources({desktop,library,folders,onChange}:{desktop:boolean;library:string;folders:SourceFolder[];onChange:(folders:SourceFolder[])=>void}) {
+ const [pending,setPending]=useState('');
+ const [status,setStatus]=useState('');
+ const dialog=useRef<HTMLDialogElement>(null);
+
+ async function choose() {
+  setStatus('');
+  try {
+   const path=await open({directory:true,multiple:false});
+   if(typeof path!=='string') return;
+   if([library,...folders.map(folder=>folder.path)].some(folder=>pathKey(folder)===pathKey(path))){
+    setStatus('This folder is already listed.');
+    return;
+   }
+   setPending(path);
+   dialog.current?.showModal();
+  } catch(error) {setStatus(String(error));}
+ }
+
+ function assign(kind:SourceKind) {
+  onChange([...folders.filter(folder=>pathKey(folder.path)!==pathKey(pending)),{path:pending,kind}]);
+  dialog.current?.close();
+ }
+
+ return <main className="source-library">
+  <div className="catalogue-toolbar">
+   <div className="catalogue-heading"><h1>Sources</h1></div>
+   {desktop&&<button onClick={()=>void choose()}>Link folder</button>}
+  </div>
+  {!desktop?<p>Local source browsing requires Object Archive Desktop.</p>:<>
+   <ul className="source-folders" aria-label="Library folders">
+    <li><Glyph kind="folder"/><span><strong>{library?folderName(library):'Library'}</strong><small>{library||'Folder unavailable'}</small></span><span className="source-kind">Main library</span></li>
+    {folders.map(folder=><li key={pathKey(folder.path)}>
+     <Glyph kind="folder"/>
+     <span><strong>{folderName(folder.path)}</strong><small>{folder.path}</small></span>
+     {folder.kind==='unassigned'?<button onClick={()=>{setPending(folder.path);dialog.current?.showModal()}}>Choose library</button>:<span className="source-kind">{folder.kind==='objects'?'Objects':'Textures'}</span>}
+     <button className="icon-action source-unlink" title="Unlink folder" aria-label={'Unlink '+folder.path} onClick={()=>onChange(folders.filter(row=>row!==folder))}><Glyph kind="unlink"/></button>
+    </li>)}
+   </ul>
+   {status&&<p role="status">{status}</p>}
+   <dialog className="source-type-dialog" ref={dialog} aria-labelledby="source-type-title">
+    <h2 id="source-type-title">Choose a library</h2>
+    <p>{pending}</p>
+    <button onClick={()=>assign('objects')}>Objects</button>
+    <button onClick={()=>assign('textures')}>Textures</button>
+    <button onClick={()=>dialog.current?.close()}>Cancel</button>
+   </dialog>
+  </>}
+ </main>;
 }

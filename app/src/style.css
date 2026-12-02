@@ -27,8 +27,6 @@ header .settings-menu{position:relative;margin-left:auto} .settings-menu summary
 /* Align refresh glyph with the bottom of the catalogue title. */
 .catalogue-heading{display:flex;align-items:flex-end;gap:12px}.catalogue-heading h1{line-height:1.1;margin-bottom:0}.catalogue-heading .heading-refresh{width:32px;height:32px;display:flex;align-items:flex-end;justify-content:center;padding:0 0 2px;border:0;background:transparent;color:inherit;cursor:pointer;flex:none}.catalogue-heading .heading-refresh:hover:not(:disabled){opacity:.6}.catalogue-heading .heading-refresh:disabled{opacity:.35;cursor:default}.catalogue-heading .heading-refresh:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 
-/* Sources follows the same editorial grid as the texture library. */
-.linked-sources{display:flex;flex-direction:column;gap:6px;margin:0 0 24px;padding-bottom:20px;border-bottom:1px solid var(--line)}.linked-source{display:flex;align-items:center;gap:10px;max-width:100%}.source-link{display:flex;align-items:center;gap:12px;border:0;background:transparent;text-align:left;min-width:0;padding:8px 0}.source-link span{min-width:0;display:grid;gap:4px}.source-link strong{font-size:13px;font-weight:500}.source-link small,.source-setting small{font-size:11px;color:var(--muted);overflow-wrap:anywhere}.source-link[aria-pressed=true]{text-decoration:underline;text-underline-offset:4px}.source-unlink{border:0;background:transparent;color:var(--muted);font-size:20px;padding:4px 10px}.source-preview{display:flex;flex-direction:column;justify-content:center;align-items:center;gap:12px;color:#555}.source-preview svg{width:46px;height:46px;stroke-width:1}.source-preview span{font-size:11px;letter-spacing:.14em}.source-grid .label{min-height:44px}.source-settings{margin:24px 0;padding:22px;border:1px solid var(--line)}.source-settings h2{font-weight:500;font-size:20px;margin-top:0}.source-setting{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:10px 0}.source-settings button{margin-right:8px}.source-library .library-path{overflow-wrap:anywhere;text-align:left}.source-library .texture-tools input{flex:1;min-width:140px}
 
 
 /* Compact, color-coded software update status. */
@@ -57,14 +55,20 @@ header .settings-menu{position:relative;margin-left:auto} .settings-menu summary
 .catalogue-heading h1{margin:0}
 .catalogue-heading .heading-refresh{display:inline-grid;transform:translateY(3px)}
 .preview,.object .preview,.model-viewer{background:#fff}
-.linked-sources h2{display:flex;align-items:center;gap:10px;margin:0 0 6px;font-size:16px;font-weight:600}
-.linked-sources h2 span{color:var(--muted);font-size:12px}
-.linked-sources ul{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:8px;list-style:none;margin:0;padding:0}
-.linked-source{gap:4px;padding-right:6px;min-width:0;border:1px solid var(--line);border-radius:6px}
-.source-link{border-radius:6px;padding:10px 12px}
-.linked-source .source-link{flex:1}
-.source-link svg{flex:none}
-.source-link strong,.source-grid .label{overflow-wrap:anywhere}
-.source-grid .label>span{min-width:0}
-.source-link[aria-pressed=true]{background:#eeede7;text-decoration:none}
+
+
+
+
+
+
+
+
+
+
 @media(max-width:650px){.app-header{grid-template-columns:1fr auto;align-items:center}.app-header .search-bar{grid-row:2;grid-column:1/-1}.app-header .settings-menu{grid-row:1;grid-column:2}}
+.source-folders{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}
+.source-folders li{display:grid;grid-template-columns:20px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.source-folders strong,.source-folders small{display:block;overflow-wrap:anywhere}
+.source-folders small,.source-kind{color:var(--muted);font-size:12px}
+.source-type-dialog{width:min(440px,90vw);border-radius:8px}
+.source-type-dialog p{overflow-wrap:anywhere}
