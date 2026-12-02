@@ -29,7 +29,7 @@ export function Textures({folders,onLink,desktop,query,clearQuery,onLibraryChang
  useEffect(()=>setPage(0),[query,category]);
  return <main className="texture-library">
   <LibraryToolbar title="All textures" count={filtered.length} noun="textures" onLibraryChange={onLibraryChange} onRefresh={desktop?()=>setRevision(n=>n+1):undefined} refreshDisabled={!folders.length||status==="Scanning textures…"} onAdd={desktop?onLink:undefined} addLabel="Link texture folder" filtersOpen={filtersOpen} onFilters={()=>setFiltersOpen(value=>!value)}/>
-  {!desktop?<p>Local texture browsing requires Object Archive Desktop.</p>:<>
+  {!desktop?<p>Local texture browsing requires Asset Library Desktop.</p>:<>
   {!folders.length&&<p>Link a texture folder to begin.</p>}
   <div hidden={!filtersOpen}><aside className="sidebar"><div className="library-tools">
    <select aria-label="Texture category" value={category} onChange={e=>setCategory(e.target.value)}><option value="">All categories</option>{[...new Set(rows.map(r=>r.category))].sort().map(c=><option key={c}>{c}</option>)}</select>

@@ -18,7 +18,7 @@ export function Sources({desktop,library,folders,onChange,onLink,linkPath}:{desk
    <div className="catalogue-heading"><h1>Sources</h1></div>
    {desktop&&<button onClick={onLink}>Link folder</button>}
   </div>
-  {!desktop?<p>Local source browsing requires Object Archive Desktop.</p>:<>
+  {!desktop?<p>Local source browsing requires Asset Library Desktop.</p>:<>
    <ul className="source-folders" aria-label="Library folders">
     <li><Glyph kind="folder"/><span><strong>{library?folderName(library):'Library'}</strong><small>{library||'Folder unavailable'}</small></span><span className="source-kind">Main library</span></li>
     {folders.map(folder=><li key={pathKey(folder.path)}>

@@ -55,7 +55,7 @@ export function Updates(){
   try{
    await invoke('install_channel_update',{channel:channel,expectedVersion:update.version});
    setState('complete');
-   setStatus('Version '+update.version+' installed. Restart Object Archive if it does not reopen automatically.');
+   setStatus('Version '+update.version+' installed. Restart Asset Library if it does not reopen automatically.');
   }catch(e){
    setState('error');
    setStatus('Update failed: '+String(e));

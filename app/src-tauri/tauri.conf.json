@@ -1,6 +1,6 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "Object Archive",
+  "productName": "Asset Library",
   "version": "0.8.1",
   "identifier": "com.parametricdesign.objectarchive",
   "build": {
@@ -13,7 +13,7 @@
     "windows": [
       {
         "label": "main",
-        "title": "Object Archive",
+        "title": "Asset Library",
         "theme": "Light",
         "width": 1280,
         "height": 850,
@@ -27,6 +27,7 @@
   },
   "bundle": {
     "active": true,
+    "windows": { "nsis": { "installerHooks": "rename-install.nsh" } },
     "targets": [
       "nsis"
     ],
