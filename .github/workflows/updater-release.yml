@@ -1,4 +1,4 @@
-name: Updater release
+name: Signed updater release
 on:
   workflow_dispatch:
 permissions:
@@ -18,11 +18,26 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - working-directory: app
+      - name: Configure public verification key
+        shell: pwsh
+        env:
+          UPDATER_PUBLIC_KEY: ${{ vars.TAURI_UPDATER_PUBLIC_KEY }}
+          SIGNING_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
         run: |
-          npm install --no-audit --no-fund
-          npm run desktop:icon
-          npm run desktop:build
+          if (!$env:UPDATER_PUBLIC_KEY -or !$env:SIGNING_KEY) { throw 'Configure signing keys before publishing' }
+          $config = Get-Content app/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json
+          $config.plugins.updater.pubkey = $env:UPDATER_PUBLIC_KEY.Trim()
+          $config.bundle | Add-Member -NotePropertyName createUpdaterArtifacts -NotePropertyValue $true -Force
+          $config | ConvertTo-Json -Depth 20 | Set-Content app/src-tauri/tauri.conf.json -Encoding utf8NoBOM
+      - working-directory: app
+        run: npm install --no-audit --no-fund
+      - working-directory: app
+        run: npm run desktop:icon
+      - working-directory: app
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npm run desktop:build
       - run: dotnet build rhino/ObjectArchive.csproj -c Release
       - shell: pwsh
         run: |
@@ -31,19 +46,22 @@ jobs:
           New-Item -ItemType Directory -Path release
           $exe = @(Get-ChildItem app/src-tauri/target/release/bundle/nsis/*.exe)
           $rhp = @(Get-ChildItem rhino/bin/Release -Recurse -Filter ObjectArchive.rhp)
-          if ($exe.Count -ne 1 -or $rhp.Count -ne 1) { throw 'Expected exactly one installer and plugin' }
+          if ($exe.Count -ne 1 -or $rhp.Count -ne 1) { throw 'Expected one installer and one plugin' }
+          $signature = (Get-Content ($exe[0].FullName + '.sig') -Raw).Trim()
+          if (!$signature) { throw 'Missing signature' }
           Copy-Item $exe[0].FullName release/ObjectArchive-setup.exe
           Copy-Item $rhp[0].FullName release/ObjectArchive.rhp
-          @{version=$version;installer_sha256=(Get-FileHash release/ObjectArchive-setup.exe).Hash.ToLowerInvariant();plugin_sha256=(Get-FileHash release/ObjectArchive.rhp).Hash.ToLowerInvariant()} | ConvertTo-Json | Set-Content release/update.json -Encoding utf8NoBOM
+          $url = "https://github.com/${{ github.repository }}/releases/download/v$version/ObjectArchive-setup.exe"
+          @{version=$version;notes="Object Archive $version";platforms=@{'windows-x86_64'=@{signature=$signature;url=$url}}} | ConvertTo-Json -Depth 10 | Set-Content release/latest.json -Encoding utf8NoBOM
           "RELEASE_TAG=v$version" >> $env:GITHUB_ENV
       - uses: actions/upload-artifact@v4
         with:
-          name: ObjectArchive-update
+          name: ObjectArchive-signed-update
           path: release/*
           if-no-files-found: error
       - shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create $env:RELEASE_TAG release/ObjectArchive-setup.exe release/ObjectArchive.rhp release/update.json --target $env:GITHUB_SHA --prerelease --title "Object Archive $env:RELEASE_TAG" --generate-notes
+          gh release create $env:RELEASE_TAG release/ObjectArchive-setup.exe release/ObjectArchive.rhp release/latest.json --target $env:GITHUB_SHA --latest --title "Object Archive $env:RELEASE_TAG" --generate-notes
           if ($LASTEXITCODE -ne 0) { throw 'Release publication failed' }
