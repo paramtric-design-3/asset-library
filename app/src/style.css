@@ -17,3 +17,5 @@ dialog{width:min(1120px,94vw);padding:clamp(20px,4vw,48px);border-radius:0;backg
 .catalogue-toolbar .toolbar-actions{flex-wrap:wrap;justify-content:flex-end;gap:8px;min-width:0}
 .catalogue-toolbar .toolbar-actions button{white-space:nowrap}
 @media(max-width:760px){.catalogue-toolbar{flex-wrap:wrap}.catalogue-toolbar .toolbar-actions{justify-content:flex-start;width:100%}}
+
+.texture-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:32px}.texture-image{aspect-ratio:1;background:#f3f3f1;display:grid;place-items:center;overflow:hidden}.texture-image img{width:100%;height:100%;object-fit:cover}.texture-image.tiled{background-size:33.333% 33.333%;background-repeat:repeat}.texture-tools{display:flex;gap:12px;flex-wrap:wrap;margin:20px 0}.texture-library .asset-editor .texture-image{max-width:560px}.texture-library .label{overflow-wrap:anywhere}@media(max-width:850px){.texture-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}@media(max-width:600px){.texture-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
