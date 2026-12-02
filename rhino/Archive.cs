@@ -1,0 +1,62 @@
+using System;
+using System.IO;
+using System.Linq;
+using System.Collections.Generic;
+using System.Text.Json;
+using Rhino;
+using Rhino.Commands;
+using Rhino.Input;
+using Rhino.Input.Custom;
+using Rhino.Geometry;
+using Rhino.DocObjects;
+using Rhino.PlugIns;
+using System.Runtime.InteropServices;
+namespace ObjectArchive;
+[Guid("A2D8C0E4-0E8A-4E63-9B29-4FBC3F2B51C1")]
+public class ArchivePlugin:PlugIn {}
+internal static class Library {
+ static string Config => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ObjectArchive","rhino-library.txt");
+ public static string Folder => File.Exists(Config)?File.ReadAllText(Config).Trim():"";
+ public static void Set(string folder){Directory.CreateDirectory(Path.GetDirectoryName(Config)!);File.WriteAllText(Config,folder);}
+ public static IEnumerable<(string Name,string Path)> Models(){
+ if(!Directory.Exists(Folder))yield break;
+ foreach(var dir in Directory.EnumerateDirectories(Folder,"local-*")){
+ var model=Path.Combine(dir,"model.3dm");if(!File.Exists(model))continue;
+ string name=Path.GetFileName(dir);
+ try{using var json=JsonDocument.Parse(File.ReadAllText(Path.Combine(dir,"metadata.json")));name=json.RootElement.GetProperty("name").GetString()??name;}catch{}
+ yield return (name,model);
+ }}
+ public static void List(string query){foreach(var item in Models().Where(x=>x.Name.Contains(query,StringComparison.OrdinalIgnoreCase)))RhinoApp.WriteLine("{0}: {1}",item.Name,item.Path);}
+}
+public class AssetSettings:Command{
+ public override string EnglishName=>"AssetSettings";
+ protected override Result RunCommand(RhinoDoc doc,RunMode mode){string folder=Library.Folder;if(RhinoGet.GetString("Absolute library folder",false,ref folder)!=Result.Success)return Result.Cancel;if(!Path.IsPathFullyQualified(folder)||!Directory.Exists(folder))return Result.Failure;Library.Set(folder);return Result.Success;}
+}
+public class AssetLibrary:Command{
+ public override string EnglishName=>"AssetLibrary";
+ protected override Result RunCommand(RhinoDoc doc,RunMode mode){if(!Directory.Exists(Library.Folder)){RhinoApp.WriteLine("Run AssetSettings first.");return Result.Failure;}System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(Library.Folder){UseShellExecute=true});return Result.Success;}
+}
+public class AssetSearch:Command{
+ public override string EnglishName=>"AssetSearch";
+ protected override Result RunCommand(RhinoDoc doc,RunMode mode){string q="";if(RhinoGet.GetString("Search model name",true,ref q)!=Result.Success)return Result.Cancel;Library.List(q);return Result.Success;}
+}
+public class AssetUpdate:Command{
+ public override string EnglishName=>"AssetUpdate";
+ protected override Result RunCommand(RhinoDoc doc,RunMode mode){Library.List("");return Result.Success;}
+}
+public class AssetInsert:Command{
+ public override string EnglishName=>"AssetInsert";
+ protected override Result RunCommand(RhinoDoc doc,RunMode mode){
+ string q="";if(RhinoGet.GetString("Search exact or partial model name",false,ref q)!=Result.Success)return Result.Cancel;
+ var matches=Library.Models().Where(x=>x.Name.Contains(q,StringComparison.OrdinalIgnoreCase)).ToArray();
+ if(matches.Length!=1){Library.List(q);RhinoApp.WriteLine("Select a unique name.");return Result.Failure;}
+ using var file=Rhino.FileIO.File3dm.Read(matches[0].Path);if(file==null)return Result.Failure;
+ if(file.Settings.ModelUnitSystem==UnitSystem.None||doc.ModelUnitSystem==UnitSystem.None){RhinoApp.WriteLine("Explicit model units required.");return Result.Failure;}
+ double scale=RhinoMath.UnitScale(file.Settings.ModelUnitSystem,doc.ModelUnitSystem);
+ var geometry=new List<GeometryBase>();var attrs=new List<ObjectAttributes>();
+ foreach(var obj in file.Objects){if(obj.Geometry is InstanceReferenceGeometry){RhinoApp.WriteLine("Nested blocks not supported in this prototype.");return Result.Failure;}if(obj.Attributes.IsInstanceDefinitionObject)continue;var g=obj.Geometry.Duplicate();if(g==null||!g.IsValid||!g.Transform(Transform.Scale(Point3d.Origin,scale)))return Result.Failure;geometry.Add(g);attrs.Add(new ObjectAttributes{LayerIndex=doc.Layers.CurrentLayerIndex,ColorSource=ObjectColorSource.ColorFromObject,ObjectColor=obj.Attributes.ObjectColor});}
+ if(geometry.Count==0)return Result.Failure;
+ if(RhinoGet.GetPoint("Insertion point",false,out Point3d point)!=Result.Success)return Result.Cancel;
+ uint undo=doc.BeginUndoRecord("Insert archive asset");try{int index=doc.InstanceDefinitions.Add("Archive_"+Guid.NewGuid().ToString("N"),matches[0].Name,Point3d.Origin,geometry,attrs);if(index<0)return Result.Failure;var id=doc.Objects.AddInstanceObject(index,Transform.Translation(point-Point3d.Origin));if(id==Guid.Empty)return Result.Failure;doc.Views.Redraw();return Result.Success;}finally{doc.EndUndoRecord(undo);}
+ }
+}
