@@ -1,0 +1,65 @@
+[
+  {
+    "id": "001",
+    "name": "Modular sofa",
+    "category": "Seating",
+    "material": "Upholstery",
+    "status": "concept"
+  },
+  {
+    "id": "002",
+    "name": "Lounge chair",
+    "category": "Seating",
+    "material": "Upholstery",
+    "status": "concept"
+  },
+  {
+    "id": "003",
+    "name": "Dining table",
+    "category": "Tables",
+    "material": "Oak",
+    "status": "concept"
+  },
+  {
+    "id": "004",
+    "name": "Coffee table",
+    "category": "Tables",
+    "material": "Stone",
+    "status": "concept"
+  },
+  {
+    "id": "005",
+    "name": "Pendant",
+    "category": "Lighting",
+    "material": "Metal",
+    "status": "concept"
+  },
+  {
+    "id": "006",
+    "name": "Sideboard",
+    "category": "Storage",
+    "material": "Oak",
+    "status": "concept"
+  },
+  {
+    "id": "007",
+    "name": "Dining chair",
+    "category": "Seating",
+    "material": "Oak",
+    "status": "concept"
+  },
+  {
+    "id": "008",
+    "name": "Floor lamp",
+    "category": "Lighting",
+    "material": "Metal",
+    "status": "concept"
+  },
+  {
+    "id": "009",
+    "name": "Vessel",
+    "category": "Accessories",
+    "material": "Ceramic",
+    "status": "concept"
+  }
+]
