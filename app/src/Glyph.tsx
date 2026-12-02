@@ -1,6 +1,6 @@
 import sprite from './interface-icons.png';
 
-const icons=['search','gear','refresh','sliders','plus','folder','unlink','remove'] as const;
+const icons=['search','gear','refresh','sliders','plus','folder','unlink','remove','restore','source-folder'] as const;
 
 export function Glyph({kind}:{kind:typeof icons[number]}) {
  const index=icons.indexOf(kind);

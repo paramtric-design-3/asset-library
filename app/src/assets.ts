@@ -9,3 +9,9 @@ const normalize=(s:string)=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u
 export function assetKind(a:Asset){return (!a.localFolder&&families[a.id]?.kind)||'static'}
 export function filterAssets(items:Asset[],query:string,category:string,material='',kind=''){const terms=normalize(query).split(' ').filter(Boolean);return items.filter(a=>{if(category&&a.category!==category||material&&a.material!==material||kind&&assetKind(a)!==kind)return false;const f=!a.localFolder?families[a.id]:undefined;const text=normalize([a.name,a.id,a.material,a.category,metadata(a).group,metadata(a).subcategory,metadata(a).brand,metadata(a).collection,a.dimensions,a.status,a.obj?'obj':'',a.rhino?'3dm':'',assetKind(a),!a.localFolder?aliases[a.id]:'',f?Object.keys(f.presets).join(' '):'',f?Object.values(f.presets).flat().join(' ')+' mm':''].filter(Boolean).join(' '));return terms.every(t=>(translations[t]||t).split(' ').some(word=>text.includes(word)))})}
 export function assetUrl(path:string){if(path.startsWith('blob:'))return path;return import.meta.env.BASE_URL+path.replace(/^assets\//,'')}
+
+export function catalogueTitle(name:string){
+ const title=name.replace(/_+/g,' ').replace(/\s+/g,' ').trim();
+ if(title!==title.toUpperCase()||!name.includes('_'))return title||name;
+ return title.split(' ').map(word=>word.length<=2?word:word[0]+word.slice(1).toLowerCase()).join(' ');
+}

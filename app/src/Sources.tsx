@@ -20,9 +20,9 @@ export function Sources({desktop,library,folders,onChange,onLink,onChooseLibrary
   </div>
   {!desktop?<p>Local source browsing requires Asset Library Desktop.</p>:<>
    <ul className="source-folders" aria-label="Library folders">
-    <li><Glyph kind="folder"/><span><strong>{library?folderName(library):'Library'}</strong><small>{library||'Folder unavailable'}</small></span><span className="source-kind">Main library</span><button className="icon-action source-unlink" title="Change main library folder" aria-label="Change main library folder" onClick={onChooseLibrary}><Glyph kind="folder"/></button></li>
+    <li><Glyph kind="source-folder"/><span><strong>{library?folderName(library):'Library'}</strong><small>{library||'Folder unavailable'}</small></span><span className="source-kind">Main library</span><button className="icon-action source-unlink" title="Change main library folder" aria-label="Change main library folder" onClick={onChooseLibrary}><Glyph kind="folder"/></button></li>
     {folders.map(folder=><li key={pathKey(folder.path)}>
-     <Glyph kind="folder"/>
+     <Glyph kind="source-folder"/>
      <span><strong>{folderName(folder.path)}</strong><small>{folder.path}</small></span>
      {folder.kind==='unassigned'?<button onClick={()=>{setPending(folder.path);dialog.current?.showModal()}}>Choose library</button>:<span className="source-kind">{folder.kind==='objects'?'Objects':'Textures'}</span>}
      <button className="icon-action source-unlink" title="Unlink folder" aria-label={'Unlink '+folder.path} onClick={()=>onChange(folders.filter(row=>row!==folder))}><Glyph kind="unlink"/></button>
