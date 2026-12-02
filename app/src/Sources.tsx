@@ -1,26 +1,12 @@
-import {useRef,useState} from 'react';
-import {open} from '@tauri-apps/plugin-dialog';
+import {useEffect,useRef,useState} from 'react';
 import {Glyph} from './Glyph';
 import {folderName,pathKey,type SourceFolder,type SourceKind} from './sourceFolders';
 
-export function Sources({desktop,library,folders,onChange}:{desktop:boolean;library:string;folders:SourceFolder[];onChange:(folders:SourceFolder[])=>void}) {
+export function Sources({desktop,library,folders,onChange,onLink,linkPath}:{desktop:boolean;library:string;folders:SourceFolder[];onChange:(folders:SourceFolder[])=>void;onLink:()=>void;linkPath:string}) {
  const [pending,setPending]=useState('');
- const [status,setStatus]=useState('');
  const dialog=useRef<HTMLDialogElement>(null);
 
- async function choose() {
-  setStatus('');
-  try {
-   const path=await open({directory:true,multiple:false});
-   if(typeof path!=='string') return;
-   if([library,...folders.map(folder=>folder.path)].some(folder=>pathKey(folder)===pathKey(path))){
-    setStatus('This folder is already listed.');
-    return;
-   }
-   setPending(path);
-   dialog.current?.showModal();
-  } catch(error) {setStatus(String(error));}
- }
+ useEffect(()=>{if(linkPath){setPending(linkPath);dialog.current?.showModal()}},[linkPath]);
 
  function assign(kind:SourceKind) {
   onChange([...folders.filter(folder=>pathKey(folder.path)!==pathKey(pending)),{path:pending,kind}]);
@@ -30,7 +16,7 @@ export function Sources({desktop,library,folders,onChange}:{desktop:boolean;libr
  return <main className="source-library">
   <div className="catalogue-toolbar">
    <div className="catalogue-heading"><h1>Sources</h1></div>
-   {desktop&&<button onClick={()=>void choose()}>Link folder</button>}
+   {desktop&&<button onClick={onLink}>Link folder</button>}
   </div>
   {!desktop?<p>Local source browsing requires Object Archive Desktop.</p>:<>
    <ul className="source-folders" aria-label="Library folders">
@@ -42,7 +28,6 @@ export function Sources({desktop,library,folders,onChange}:{desktop:boolean;libr
      <button className="icon-action source-unlink" title="Unlink folder" aria-label={'Unlink '+folder.path} onClick={()=>onChange(folders.filter(row=>row!==folder))}><Glyph kind="unlink"/></button>
     </li>)}
    </ul>
-   {status&&<p role="status">{status}</p>}
    <dialog className="source-type-dialog" ref={dialog} aria-labelledby="source-type-title">
     <h2 id="source-type-title">Choose a library</h2>
     <p>{pending}</p>
