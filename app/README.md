@@ -7,3 +7,6 @@ Install Node 22, Rust stable, Microsoft C++ Build Tools and WebView2. In app run
 
 ## v0.4 Asset engine
 Three.js OBJ viewer, Z-up orthographic camera, orbit, zoom, reset and wireframe. The dining table is an original dimensioned five-box prototype, not a finished production asset. No 3DM, texture loading, or Rhino validation yet. Build and interactive tests pending.
+
+## v0.5 Local library
+Select a folder, import OBJ or 3DM, refresh to index managed asset folders, edit metadata and export files. Imports are copied into SHA-256 named directories; identical bytes are rejected. Metadata revision increments on edit, not full version history. OBJ previews use local bytes (50 MB limit); 3DM preview, automatic thumbnail generation, arbitrary loose-file scanning and remote sync remain pending. Local OBJ units are assumed millimeters and Z-up; validate before use. Windows runtime tests pending.
