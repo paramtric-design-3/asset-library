@@ -14,6 +14,6 @@ try{
  await fs.writeFile('../assets/'+item.id+'/preview.png',Buffer.from(bytes));item.preview='assets/'+item.id+'/preview.png';
  }
  await fs.writeFile('../assets/index.json',JSON.stringify(manifest,null,2));
- await page.reload();await page.locator('.object').first().waitFor();if(await page.locator('.object').count()!==10)throw Error('Catalogue count mismatch');
+ await page.reload();await page.locator('.object').first().waitFor();if(await page.locator('.object').count()!==13)throw Error('Catalogue count mismatch (10 bundled + 3 parametric)');
  await page.locator('.object').first().click();await page.locator('dialog[open]').waitFor();await page.locator('dialog canvas').waitFor();
 }finally{await browser?.close();server.kill()}
