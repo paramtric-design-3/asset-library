@@ -1,0 +1,3 @@
+# Shared frontend
+
+Install Node.js 22, then run `npm install` and `npm run dev` in `app/`. Run `npm run build` for a type-checked production bundle in `app/dist`. The existing root HTML remains available during migration. The shared asset manifest lives in `assets/index.json`; paths beginning with `assets/` resolve relative to the bundle. This frontend is intended for both browser hosting and a future Tauri shell. No desktop runtime, authentication, synchronization or 3D viewer yet. Concept previews are retained from v0.1. Dependencies are not locked until npm install has run; build and browser tests are pending.
