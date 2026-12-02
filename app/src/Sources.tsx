@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {Glyph} from './Glyph';
 import {folderName,pathKey,type SourceFolder,type SourceKind} from './sourceFolders';
 
-export function Sources({desktop,library,folders,onChange,onLink,linkPath}:{desktop:boolean;library:string;folders:SourceFolder[];onChange:(folders:SourceFolder[])=>void;onLink:()=>void;linkPath:string}) {
+export function Sources({desktop,library,folders,onChange,onLink,onChooseLibrary,linkPath}:{desktop:boolean;library:string;folders:SourceFolder[];onChange:(folders:SourceFolder[])=>void;onLink:()=>void;onChooseLibrary:()=>void;linkPath:string}) {
  const [pending,setPending]=useState('');
  const dialog=useRef<HTMLDialogElement>(null);
 
@@ -16,11 +16,11 @@ export function Sources({desktop,library,folders,onChange,onLink,linkPath}:{desk
  return <main className="source-library">
   <div className="catalogue-toolbar">
    <div className="catalogue-heading"><h1>Sources</h1></div>
-   {desktop&&<button onClick={onLink}>Link folder</button>}
+   {desktop&&<div className="toolbar-actions"><button className="icon-action" title="Link folder" aria-label="Link folder" onClick={onLink}><Glyph kind="plus"/></button></div>}
   </div>
   {!desktop?<p>Local source browsing requires Asset Library Desktop.</p>:<>
    <ul className="source-folders" aria-label="Library folders">
-    <li><Glyph kind="folder"/><span><strong>{library?folderName(library):'Library'}</strong><small>{library||'Folder unavailable'}</small></span><span className="source-kind">Main library</span></li>
+    <li><Glyph kind="folder"/><span><strong>{library?folderName(library):'Library'}</strong><small>{library||'Folder unavailable'}</small></span><span className="source-kind">Main library</span><button className="icon-action source-unlink" title="Change main library folder" aria-label="Change main library folder" onClick={onChooseLibrary}><Glyph kind="folder"/></button></li>
     {folders.map(folder=><li key={pathKey(folder.path)}>
      <Glyph kind="folder"/>
      <span><strong>{folderName(folder.path)}</strong><small>{folder.path}</small></span>

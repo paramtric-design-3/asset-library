@@ -7,7 +7,7 @@ body{margin:0}button,input,select{font:inherit;color:inherit}button,input,select
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 
 /* Editorial catalogue */
-:root{--paper:#fff;background:#fff}header{max-width:1440px;margin:auto;padding:36px 5%;gap:24px}.top-nav{display:flex;gap:14px}.top-nav button{border:0;padding:8px 0}.top-nav button[aria-pressed=true]{border-bottom:1px solid}.search-bar{flex:0 1 350px}.workspace{display:block;max-width:1320px;padding:48px 6% 60px}.catalogue-toolbar{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:36px}.catalogue-toolbar h1,.manage-page h1{font-size:30px;font-weight:500;letter-spacing:-.04em;margin:12px 0 0}.toolbar-actions{display:flex;align-items:center;gap:20px;font-size:12px}.sidebar{border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:20px 0;margin-bottom:32px}.library-tools,.catalogue-filters{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px}.sidebar .eyebrow{margin-top:8px}.catalogue-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:54px 36px}.object{padding:0;overflow:visible}.object .preview{background:#f3f3f1;aspect-ratio:4/5}.object .preview img,.object .preview svg{width:88%;height:88%;object-fit:contain}.label{transform:none;margin:14px 0 0;width:100%;gap:9px;min-height:36px;align-items:start}.num{font-size:12px;padding-right:8px;color:var(--muted)}.label strong{font-size:11px;letter-spacing:0}.label small{font-size:10px;margin-top:3px}.pagination{display:flex;justify-content:space-between;align-items:center;margin-top:64px;font-size:12px}.pagination button{border:0}.manage-actions{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0}.manage-page .management{max-width:900px}.manage-page .management input,.manage-page .management select,.manage-page .management button{margin:4px}footer{max-width:1160px;margin:auto;padding:20px}
+:root{--paper:#fff;background:#fff}header{max-width:1440px;margin:auto;padding:36px 5%;gap:24px}.search-bar{flex:0 1 350px}.workspace{display:block;max-width:1320px;padding:48px 6% 60px}.catalogue-toolbar{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:36px}.catalogue-toolbar h1,.manage-page h1{font-size:30px;font-weight:500;letter-spacing:-.04em;margin:12px 0 0}.toolbar-actions{display:flex;align-items:center;gap:20px;font-size:12px}.sidebar{border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:20px 0;margin-bottom:32px}.library-tools,.catalogue-filters{grid-template-columns:repeat(4,minmax(0,1fr));margin-bottom:16px}.sidebar .eyebrow{margin-top:8px}.catalogue-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:54px 36px}.object{padding:0;overflow:visible}.object .preview{background:#f3f3f1;aspect-ratio:4/5}.object .preview img,.object .preview svg{width:88%;height:88%;object-fit:contain}.label{transform:none;margin:14px 0 0;width:100%;gap:9px;min-height:36px;align-items:start}.num{font-size:12px;padding-right:8px;color:var(--muted)}.label strong{font-size:11px;letter-spacing:0}.label small{font-size:10px;margin-top:3px}.pagination{display:flex;justify-content:space-between;align-items:center;margin-top:64px;font-size:12px}.pagination button{border:0}.manage-actions{display:flex;flex-wrap:wrap;gap:8px;margin:24px 0}.manage-page .management{max-width:900px}.manage-page .management input,.manage-page .management select,.manage-page .management button{margin:4px}footer{max-width:1160px;margin:auto;padding:20px}
 @media(max-width:1000px){.catalogue-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 24px}.library-tools,.catalogue-filters{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:650px){header{padding:20px;gap:12px}.workspace{padding:28px 20px}.search-bar{flex:auto}.catalogue-toolbar{align-items:start;margin-bottom:24px}.toolbar-actions{flex-direction:column;align-items:end;gap:6px}.catalogue-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 16px}.label{transform:none}.num{font-size:11px}.pagination{margin-top:36px}}
 
 /* Shared editorial detail and management system */
@@ -29,7 +29,7 @@ header .settings-menu{position:relative;margin-left:auto} .settings-menu summary
 
 
 /* Compact, color-coded software update status. */
-.updates-panel{display:grid;grid-template-columns:max-content max-content;justify-content:start;align-items:center;gap:10px 12px}.updates-panel h2,.updates-panel .update-status{grid-column:1/-1}.updates-panel h2{margin-bottom:0}.updates-panel .update-status{margin:0 0 4px;font-size:13px;font-weight:500}.update-status--current,.update-status--complete{color:#267448}.update-status--available{color:#b66a12}.update-status--error{color:#b33a32}.update-status--checking,.update-status--busy{color:var(--muted)}.updates-panel .update-install{background:#b66a12;color:#fff;border-color:#b66a12}.updates-panel .update-install:hover:not(:disabled){background:#96540b}.updates-panel button:disabled{opacity:.55;cursor:wait}
+.updates-panel{display:grid;grid-template-columns:max-content max-content;justify-content:start;align-items:center;gap:10px 12px}.updates-panel h1,.updates-panel .update-status{grid-column:1/-1}.updates-panel h1{margin-bottom:0}.updates-panel .update-status{margin:0 0 4px;font-size:13px;font-weight:500}.update-status--current,.update-status--complete{color:#267448}.update-status--available{color:#b66a12}.update-status--error{color:#b33a32}.update-status--checking,.update-status--busy{color:var(--muted)}.updates-panel .update-install{background:#b66a12;color:#fff;border-color:#b66a12}.updates-panel .update-install:hover:not(:disabled){background:#96540b}.updates-panel button:disabled{opacity:.55;cursor:wait}
 
 
 /* Channel-aware updater controls. */
@@ -43,9 +43,9 @@ header .settings-menu{position:relative;margin-left:auto} .settings-menu summary
 .app-header{display:flex;flex-direction:row;align-items:center;justify-content:space-between;max-width:1320px;padding:20px max(20px,6%);gap:16px}
 .app-header .brand-icon{flex:0 0 94px;width:94px;height:auto;line-height:0}
 .app-header .brand-icon{justify-content:flex-start}.app-header .brand-icon img{width:54px;height:auto}
-.top-nav{justify-content:flex-end;gap:18px;max-width:1320px;margin:auto;padding:6px max(20px,6%) 0}
-.top-nav button{padding:9px 0;border:0;border-bottom:1px solid transparent;color:var(--muted)}
-.top-nav button[aria-pressed=true]{border-bottom-color:currentColor;color:var(--ink)}
+
+
+
 .workspace{padding-top:32px}
 .header-controls{position:relative;display:flex;align-items:center;gap:8px}
 .header-controls .search-bar{position:absolute;z-index:19;top:calc(100% + 10px);right:0;width:min(410px,calc(100vw - 40px));padding:10px;background:var(--paper);border:1px solid var(--line);box-shadow:0 6px 20px #0001}
@@ -68,10 +68,13 @@ header .settings-menu{position:relative;margin-left:auto} .settings-menu summary
 
 
 
-@media(max-width:650px){.app-header{padding:14px 20px}.top-nav{padding-inline:20px}}
+@media(max-width:650px){.app-header{padding:14px 20px}}
 .source-folders{list-style:none;padding:0;margin:0;border-top:1px solid var(--line)}
-.source-folders li{display:grid;grid-template-columns:20px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+.source-folders li{display:grid;grid-template-columns:40px minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
 .source-folders strong,.source-folders small{display:block;overflow-wrap:anywhere}
+.source-folders strong{line-height:18px}
+.source-folders small{line-height:14px}
+.source-folders li>.glyph{width:46px;height:46px;align-self:center;margin:-7px 0 -7px -4px}
 .source-folders small,.source-kind{color:var(--muted);font-size:12px}
 .source-type-dialog{width:min(440px,90vw);border-radius:8px}
 .source-type-dialog p{overflow-wrap:anywhere}
@@ -98,8 +101,8 @@ header .settings-menu{position:relative;margin-left:auto} .settings-menu summary
 
 @media(max-width:680px){.sheet-grid{grid-template-columns:1fr}}
 
-.removed-objects{margin-top:24px;border-top:1px solid var(--line);padding-top:16px}
-.removed-objects h2{font-size:20px;font-weight:500;margin:0}
+
+.removed-objects h1,.updates-panel h1{font-size:30px;font-weight:500;letter-spacing:-.04em;margin:0}
 .removed-objects ul{list-style:none;padding:0}
 .removed-objects li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
 
