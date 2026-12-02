@@ -18,12 +18,14 @@ internal static class Library {
  static string Config => Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData),"ObjectArchive","rhino-library.txt");
  public static string Folder => File.Exists(Config)?File.ReadAllText(Config).Trim():"";
  public static void Set(string folder){Directory.CreateDirectory(Path.GetDirectoryName(Config)!);File.WriteAllText(Config,folder);}
+ public static string ReadableName(string name,string id){var clean=new string(name.Select(c=>c<128&&(char.IsLetterOrDigit(c)||c=='-'||c=='_'||c==' ')?c:'_').Take(80).ToArray()).Trim();return (clean.Length==0?"Asset":clean)+" - "+id.Substring(6,12);}
+ public static bool ContainsId(string id){foreach(var dir in Directory.EnumerateDirectories(Folder)){try{using var j=JsonDocument.Parse(File.ReadAllText(Path.Combine(dir,"metadata.json")));if(j.RootElement.GetProperty("id").GetString()==id)return true;}catch{}}return false;}
  public static IEnumerable<(string Name,string Path)> Models(){
  if(!Directory.Exists(Folder))yield break;
- foreach(var dir in Directory.EnumerateDirectories(Folder,"local-*")){
- var model=Path.Combine(dir,"model.3dm");if(!File.Exists(model))continue;
+ foreach(var dir in Directory.EnumerateDirectories(Folder)){
+ var model=Path.Combine(dir,"model.3dm");if(!File.Exists(model)||!File.Exists(Path.Combine(dir,"metadata.json")))continue;
  string name=Path.GetFileName(dir);
- try{using var json=JsonDocument.Parse(File.ReadAllText(Path.Combine(dir,"metadata.json")));name=json.RootElement.GetProperty("name").GetString()??name;}catch{}
+ try{using var json=JsonDocument.Parse(File.ReadAllText(Path.Combine(dir,"metadata.json")));var id=json.RootElement.GetProperty("id").GetString();if(id==null||id.Length!=70||!id.StartsWith("local-")||!id.Substring(6).All(Uri.IsHexDigit)||(Path.GetFileName(dir)!=id&&!Path.GetFileName(dir).EndsWith(" - "+id.Substring(6,12),StringComparison.Ordinal)))continue;name=json.RootElement.GetProperty("name").GetString()??name;}catch{continue;}
  yield return (name,model);
  }}
  public static void List(string query){foreach(var item in Models().Where(x=>x.Name.Contains(query,StringComparison.OrdinalIgnoreCase)))RhinoApp.WriteLine("{0}: {1}",item.Name,item.Path);}
