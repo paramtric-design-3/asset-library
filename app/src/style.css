@@ -101,3 +101,9 @@ header .settings-menu{position:relative;margin-left:auto} .settings-menu summary
 .sheet-actions p{margin:0}
 .sheet-actions .asset-editor{flex-basis:100%}
 @media(max-width:680px){.sheet-grid{grid-template-columns:1fr}.sheet-configurable .sheet-specs{grid-column:1}}
+
+.sheet-actions .remove-object{margin-left:auto}
+.removed-objects{margin-top:24px;border-top:1px solid var(--line);padding-top:16px}
+.removed-objects h2{font-size:20px;font-weight:500;margin:0}
+.removed-objects ul{list-style:none;padding:0}
+.removed-objects li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
