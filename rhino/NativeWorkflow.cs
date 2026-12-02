@@ -25,6 +25,7 @@ public class AssetPublish:Command{
  if(!file.Write(temp,8))return Result.Failure;
  string id="local-"+Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(temp))).ToLowerInvariant();string dir=Path.Combine(Library.Folder,id);if(Directory.Exists(dir))return Result.Failure;
  Directory.CreateDirectory(dir);try{File.Copy(temp,Path.Combine(dir,"model.3dm"));File.WriteAllText(Path.Combine(dir,"metadata.json"),JsonSerializer.Serialize(new{id,name,category="Imported",material="Unspecified",status="published",version=1}));}catch{Directory.Delete(dir,true);throw;}
+ try{using var thumbnail=AssetThumbnail.Create(Path.Combine(dir,"model.3dm"));}catch(Exception e){RhinoApp.WriteLine("Preview: "+e.Message);}
  RhinoApp.WriteLine("Published: "+name);return Result.Success;
  }catch(Exception e){RhinoApp.WriteLine(e.Message);return Result.Failure;}finally{if(File.Exists(temp))File.Delete(temp);}
  }}
