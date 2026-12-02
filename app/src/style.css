@@ -9,3 +9,5 @@
 .configurator{display:grid;gap:12px}.configurator label{display:flex;align-items:center;justify-content:space-between;gap:12px}.configurator input,.configurator select{max-width:60%;padding:8px}.configurator button{padding:9px}.configurator .model-viewer{min-height:240px}
 
 .catalogue-filters{display:flex;flex-wrap:wrap;gap:8px;padding:12px 24px;border-bottom:1px solid #ddd}.catalogue-filters select{padding:8px;background:transparent;color:inherit;border:1px solid #bbb}.technical-data{display:grid;gap:6px}.technical-data div{display:grid;grid-template-columns:1fr 2fr;gap:12px;border-bottom:1px solid #ddd;padding:6px 0}.technical-data dt{text-transform:capitalize;opacity:.65}.technical-data dd{margin:0}
+
+.management{padding:12px 24px;border-bottom:1px solid #ddd}.management summary{cursor:pointer}.management section{padding:12px 0;border-top:1px solid #ddd}.management input,.management select,.management button{margin:4px;padding:8px}.management pre{white-space:pre-wrap;overflow-wrap:anywhere}
