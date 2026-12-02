@@ -8,7 +8,7 @@ export function ModelViewer({asset}:{asset:Asset}){
  const [status,setStatus]=useState('Loading model…'),[wire,setWire]=useState(false);
  useEffect(()=>{const el=host.current;if(!el||!asset.obj)return;let renderer:THREE.WebGLRenderer;
  try{renderer=new THREE.WebGLRenderer({antialias:true})}catch{setStatus('WebGL unavailable');return}
- let alive=true,model:THREE.Group|undefined;const scene=new THREE.Scene();scene.background=new THREE.Color(0xffffff);
+ let alive=true,model:THREE.Group|undefined;const scene=new THREE.Scene();scene.background=new THREE.Color(0xf3f3f1);
  const camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,100000);camera.up.set(0,0,1);
  const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;
  scene.add(new THREE.HemisphereLight(0xffffff,0x777777,2));const light=new THREE.DirectionalLight(0xffffff,3);light.position.set(-2,-3,5);scene.add(light);
@@ -25,5 +25,5 @@ export function ModelViewer({asset}:{asset:Asset}){
  renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera)});
  return()=>{alive=false;observer.disconnect();renderer.setAnimationLoop(null);controls.dispose();if(model)dispose(model);renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();reset.current=()=>{};mode.current=()=>{}};
  },[asset.obj,asset.material]);
- return <section aria-label="Interactive model"><div className="model-viewer" ref={host}/><p role="status">{status}</p><button onClick={()=>reset.current()}>Reset axonometric view</button><button onClick={()=>{mode.current(!wire);setWire(!wire)}}>{wire?'Solid':'Wireframe'}</button></section>
+ return <section className="viewer-shell" aria-label="Interactive model"><div className="model-viewer" ref={host}/><div className="viewer-toolbar"><p role="status">{status}</p><button onClick={()=>reset.current()}>Reset axonometric view</button><button onClick={()=>{mode.current(!wire);setWire(!wire)}}>{wire?'Solid':'Wireframe'}</button></div></section>
 }
