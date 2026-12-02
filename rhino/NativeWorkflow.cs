@@ -23,7 +23,7 @@ public class AssetPublish:Command{
  try{using var file=new File3dm();file.Settings.ModelUnitSystem=doc.ModelUnitSystem;
  foreach(var obj in refs){var g=obj.Geometry()?.Duplicate();if(g==null||!g.IsValid||g is InstanceReferenceGeometry)return Result.Failure;if(!g.Transform(Transform.Translation(Point3d.Origin-origin)))return Result.Failure;file.Objects.Add(g,new ObjectAttributes{ColorSource=ObjectColorSource.ColorFromObject,ObjectColor=obj.Object().Attributes.ObjectColor});}
  if(!file.Write(temp,8))return Result.Failure;
- string id="local-"+Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(temp))).ToLowerInvariant();string dir=Path.Combine(Library.Folder,id);if(Directory.Exists(dir))return Result.Failure;
+ string id="local-"+Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(temp))).ToLowerInvariant();if(Library.ContainsId(id))return Result.Failure;string dir=Path.Combine(Library.Folder,Library.ReadableName(name,id));if(Directory.Exists(dir))return Result.Failure;
  Directory.CreateDirectory(dir);try{File.Copy(temp,Path.Combine(dir,"model.3dm"));File.WriteAllText(Path.Combine(dir,"metadata.json"),JsonSerializer.Serialize(new{id,name,category="Imported",material="Unspecified",status="published",version=1}));}catch{Directory.Delete(dir,true);throw;}
  try{using var thumbnail=AssetThumbnail.Create(Path.Combine(dir,"model.3dm"));}catch(Exception e){RhinoApp.WriteLine("Preview: "+e.Message);}
  RhinoApp.WriteLine("Published: "+name);return Result.Success;
