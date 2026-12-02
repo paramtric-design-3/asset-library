@@ -1,6 +1,8 @@
 import * as T from 'three';
 import {OBJLoader} from 'three/addons/loaders/OBJLoader.js';
-export async function renderPreview(source:string):Promise<Blob>{
+let queue:Promise<unknown>=Promise.resolve();
+export function renderPreview(source:string):Promise<Blob>{const task=queue.then(()=>render(source));queue=task.catch(()=>{});return task}
+async function render(source:string):Promise<Blob>{
  const model=new OBJLoader().parse(source), bounds=new T.Box3().setFromObject(model);
  const size=bounds.getSize(new T.Vector3()),center=bounds.getCenter(new T.Vector3());
  const scene=new T.Scene(), span=Math.max(size.length()*.7,1);
