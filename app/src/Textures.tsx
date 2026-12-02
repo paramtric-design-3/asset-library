@@ -1,14 +1,14 @@
 import {useEffect,useState} from 'react';
 import {invoke} from '@tauri-apps/api/core';
 import {LibraryToolbar} from './LibraryToolbar';
-import {pathKey} from './sourceFolders';
+import {pathKey,type SourceKind} from './sourceFolders';
 type Texture={name:string;relative:string;category:string;bytes:number;folder:string};
 function TextureImage({folder,item,tile=false}:{folder:string;item:Texture;tile?:boolean}){
  const [url,setUrl]=useState(''),[error,setError]=useState(false);
  useEffect(()=>{let active=true,owned='';setUrl('');setError(false);invoke<number[]>('read_texture',{folder,relative:item.relative}).then(bytes=>{if(active){owned=URL.createObjectURL(new Blob([new Uint8Array(bytes)]));setUrl(owned)}}).catch(()=>{if(active)setError(true)});return()=>{active=false;if(owned)URL.revokeObjectURL(owned)}},[folder,item.relative,item.bytes]);
  return <div className={'texture-image'+(tile?' tiled':'')} style={tile&&url?{backgroundImage:'url('+url+')'}:undefined}>{error?'Preview unavailable':!url?'Loading…':!tile?<img src={url} alt={item.name} onError={()=>setError(true)}/>:null}</div>
 }
-export function Textures({folders,onLink,desktop,query,clearQuery}:{folders:string[];onLink:()=>void;desktop:boolean;query:string;clearQuery:()=>void}){
+export function Textures({folders,onLink,desktop,query,clearQuery,onLibraryChange}:{onLibraryChange:(library:SourceKind)=>void;folders:string[];onLink:()=>void;desktop:boolean;query:string;clearQuery:()=>void}){
  const [rows,setRows]=useState<Texture[]>([]),[filtersOpen,setFiltersOpen]=useState(false),[category,setCategory]=useState(''),[page,setPage]=useState(0),[status,setStatus]=useState(''),[selected,setSelected]=useState<Texture|null>(null),[tile,setTile]=useState(false),[revision,setRevision]=useState(0);
  useEffect(()=>{
   let active=true;setRows([]);setSelected(null);setPage(0);setCategory('');
@@ -28,7 +28,7 @@ export function Textures({folders,onLink,desktop,query,clearQuery}:{folders:stri
  async function copyPath(){if(!selected)return;try{await navigator.clipboard.writeText(selected.folder.replace(/[\\/]$/,'')+'\\'+selected.relative);setStatus('Texture path copied')}catch{setStatus('Clipboard unavailable; copy the displayed path manually')}}
  useEffect(()=>setPage(0),[query,category]);
  return <main className="texture-library">
-  <LibraryToolbar title="All textures" count={filtered.length} noun="textures" onRefresh={desktop?()=>setRevision(n=>n+1):undefined} refreshDisabled={!folders.length||status==="Scanning textures…"} onAdd={desktop?onLink:undefined} addLabel="Link texture folder" filtersOpen={filtersOpen} onFilters={()=>setFiltersOpen(value=>!value)}/>
+  <LibraryToolbar title="All textures" count={filtered.length} noun="textures" onLibraryChange={onLibraryChange} onRefresh={desktop?()=>setRevision(n=>n+1):undefined} refreshDisabled={!folders.length||status==="Scanning textures…"} onAdd={desktop?onLink:undefined} addLabel="Link texture folder" filtersOpen={filtersOpen} onFilters={()=>setFiltersOpen(value=>!value)}/>
   {!desktop?<p>Local texture browsing requires Object Archive Desktop.</p>:<>
   {!folders.length&&<p>Link a texture folder to begin.</p>}
   <div hidden={!filtersOpen}><aside className="sidebar"><div className="library-tools">

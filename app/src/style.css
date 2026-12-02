@@ -24,8 +24,7 @@ header .brand-icon{padding:0;border:0;background:transparent;display:flex;align-
 
 header .settings-menu{position:relative;margin-left:auto} .settings-menu summary,.toolbar-actions .icon-action{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;background:transparent;cursor:pointer}.settings-menu summary{list-style:none}.settings-menu summary::-webkit-details-marker{display:none}.settings-menu summary:hover,.toolbar-actions .icon-action:hover,.toolbar-actions .icon-action[aria-expanded=true]{background:#eee}.settings-dropdown{position:absolute;right:0;top:42px;z-index:20;background:white;border:1px solid var(--line);min-width:170px;padding:6px;box-shadow:0 6px 20px #0001}.settings-dropdown button{display:block;width:100%;text-align:left;border:0}.toolbar-actions .icon-action:disabled{opacity:.35;cursor:default}@media(max-width:650px){header .settings-menu{align-self:flex-end}.catalogue-toolbar .toolbar-actions{flex-direction:row;align-items:center}}
 
-/* Align refresh glyph with the bottom of the catalogue title. */
-.catalogue-heading{display:flex;align-items:flex-end;gap:12px}.catalogue-heading h1{line-height:1.1;margin-bottom:0}.catalogue-heading .heading-refresh{width:32px;height:32px;display:flex;align-items:flex-end;justify-content:center;padding:0 0 2px;border:0;background:transparent;color:inherit;cursor:pointer;flex:none}.catalogue-heading .heading-refresh:hover:not(:disabled){opacity:.6}.catalogue-heading .heading-refresh:disabled{opacity:.35;cursor:default}.catalogue-heading .heading-refresh:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.catalogue-heading{display:flex;align-items:flex-end;gap:12px}.catalogue-heading h1{line-height:1.1;margin-bottom:0}
 
 
 
@@ -53,11 +52,11 @@ header .settings-menu{position:relative;margin-left:auto} .settings-menu summary
 .header-controls .search-bar[hidden]{display:none}
 .header-controls .search-bar select{max-width:42%}
 .header-controls .search-toggle:hover,.header-controls .search-toggle[aria-expanded=true]{background:#eeede7}
-.settings-menu summary,.header-controls .icon-action,.toolbar-actions .icon-action,.icon-action.source-unlink,.catalogue-heading .heading-refresh{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:6px;background:transparent;flex:none}
+.settings-menu summary,.header-controls .icon-action,.toolbar-actions .icon-action,.icon-action.source-unlink{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:6px;background:transparent;flex:none}
 .settings-menu summary:focus-visible{outline:2px solid #676e59;outline-offset:3px}
 .catalogue-heading{justify-content:flex-start;align-items:baseline;gap:8px;border:0;padding:0;margin:0}
 .catalogue-heading h1{margin:0}
-.catalogue-heading .heading-refresh{display:inline-grid;transform:translateY(3px)}
+
 .preview,.object .preview,.model-viewer{background:#fff}
 
 
@@ -122,3 +121,14 @@ dialog{overscroll-behavior:contain}
 ::-webkit-scrollbar-thumb{background:#90918a;border:2px solid transparent;background-clip:padding-box;border-radius:12px;min-height:26px;min-width:26px}
 ::-webkit-scrollbar-thumb:hover{background:#64665e;background-clip:padding-box}
 @supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:#90918a transparent}}
+
+.catalogue-heading{position:relative;align-items:center}
+.library-switch summary{display:grid;place-items:center;list-style:none;width:32px;height:32px;border-radius:6px;cursor:pointer}
+.library-switch summary::-webkit-details-marker{display:none}
+.library-switch summary:hover,.library-switch[open] summary{background:#eeede7}
+.library-switch summary:focus-visible{outline:2px solid #676e59;outline-offset:2px}
+.library-chevron{width:8px;height:8px;border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;transform:translateY(-2px) rotate(45deg)}
+.library-switch[open] .library-chevron{transform:translateY(2px) rotate(225deg)}
+.library-options{position:absolute;z-index:18;left:0;top:calc(100% + 6px);min-width:160px;padding:5px;border:1px solid var(--line);border-radius:8px;background:var(--paper);box-shadow:0 6px 20px #0001}
+.library-options button{display:block;width:100%;padding:8px 10px;border:0;border-radius:5px;text-align:left}
+.library-options button[aria-current=page]{font-weight:600;background:#f3f3f1}
