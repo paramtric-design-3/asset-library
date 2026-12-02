@@ -14,6 +14,7 @@
       {
         "label": "main",
         "title": "Object Archive",
+        "theme": "Light",
         "width": 1280,
         "height": 850,
         "minWidth": 640,

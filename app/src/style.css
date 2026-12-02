@@ -97,18 +97,28 @@ header .settings-menu{position:relative;margin-left:auto} .settings-menu summary
 
 
 
-.sheet-actions{display:flex;align-items:start;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:16px}
-.sheet-actions p{margin:0}
-.sheet-actions .asset-editor{flex-basis:100%}
 @media(max-width:680px){.sheet-grid{grid-template-columns:1fr}}
 
-.sheet-actions .remove-object{margin-left:auto}
 .removed-objects{margin-top:24px;border-top:1px solid var(--line);padding-top:16px}
 .removed-objects h2{font-size:20px;font-weight:500;margin:0}
 .removed-objects ul{list-style:none;padding:0}
 .removed-objects li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid var(--line)}
 
 .glyph{display:inline-block;width:23px;height:23px;flex:none;background:currentColor;mask-repeat:no-repeat;vertical-align:middle}
-.remove-object{display:inline-flex;align-items:center;gap:4px}
-.remove-object .glyph{width:18px;height:18px}
 .texture-grid .texture-image{aspect-ratio:4/5}
+
+.sheet-top-actions{display:flex;align-items:center;gap:6px}
+.sheet-top .sheet-bin{display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:6px;color:#b42328}
+.sheet-top .sheet-bin:hover{background:#fceced}
+.sheet-axis{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:10px;border-top:1px solid var(--line);font-size:12px}
+.sheet-axis select{margin:0;padding:5px 8px}
+
+:root{color-scheme:light;scrollbar-gutter:stable}
+:root:has(dialog[open]){overflow:hidden}
+dialog{overscroll-behavior:contain}
+::-webkit-scrollbar{width:9px;height:9px}
+::-webkit-scrollbar-button{display:none}
+::-webkit-scrollbar-track:vertical{background:radial-gradient(circle,#dededb 1px,transparent 1.5px) center top / 6px 6px repeat-y}
+::-webkit-scrollbar-thumb{background:#90918a;border:2px solid transparent;background-clip:padding-box;border-radius:12px;min-height:26px;min-width:26px}
+::-webkit-scrollbar-thumb:hover{background:#64665e;background-clip:padding-box}
+@supports not selector(::-webkit-scrollbar){*{scrollbar-width:thin;scrollbar-color:#90918a transparent}}
