@@ -23,7 +23,7 @@ export function ModelViewer({asset}:{asset:Asset}){
  setStatus([size.x,size.y,size.z].map(n=>Math.round(n)).join(' × ')+' mm (X × Y × Z)');
  },undefined,()=>{if(alive)setStatus('Model could not be loaded')});
  renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera)});
- return()=>{alive=false;observer.disconnect();renderer.setAnimationLoop(null);controls.dispose();if(model)dispose(model);renderer.dispose();renderer.domElement.remove();reset.current=()=>{};mode.current=()=>{}};
+ return()=>{alive=false;observer.disconnect();renderer.setAnimationLoop(null);controls.dispose();if(model)dispose(model);renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove();reset.current=()=>{};mode.current=()=>{}};
  },[asset.obj,asset.material]);
  return <section aria-label="Interactive model"><div className="model-viewer" ref={host}/><p role="status">{status}</p><button onClick={()=>reset.current()}>Reset axonometric view</button><button onClick={()=>{mode.current(!wire);setWire(!wire)}}>{wire?'Solid':'Wireframe'}</button></section>
 }
