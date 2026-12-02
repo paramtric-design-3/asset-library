@@ -4,14 +4,16 @@
     "name": "Modular sofa",
     "category": "Seating",
     "material": "Upholstery",
-    "status": "concept"
+    "status": "prototype",
+    "obj": "assets/001/model.obj"
   },
   {
     "id": "002",
     "name": "Lounge chair",
     "category": "Seating",
     "material": "Upholstery",
-    "status": "concept"
+    "status": "prototype",
+    "obj": "assets/002/model.obj"
   },
   {
     "id": "003",
@@ -27,41 +29,55 @@
     "name": "Coffee table",
     "category": "Tables",
     "material": "Stone",
-    "status": "concept"
+    "status": "prototype",
+    "obj": "assets/004/model.obj"
   },
   {
     "id": "005",
     "name": "Pendant",
     "category": "Lighting",
     "material": "Metal",
-    "status": "concept"
+    "status": "prototype",
+    "obj": "assets/005/model.obj"
   },
   {
     "id": "006",
     "name": "Sideboard",
     "category": "Storage",
     "material": "Oak",
-    "status": "concept"
+    "status": "prototype",
+    "obj": "assets/006/model.obj"
   },
   {
     "id": "007",
     "name": "Dining chair",
     "category": "Seating",
     "material": "Oak",
-    "status": "concept"
+    "status": "prototype",
+    "obj": "assets/007/model.obj"
   },
   {
     "id": "008",
     "name": "Floor lamp",
     "category": "Lighting",
     "material": "Metal",
-    "status": "concept"
+    "status": "prototype",
+    "obj": "assets/008/model.obj"
   },
   {
     "id": "009",
     "name": "Vessel",
     "category": "Accessories",
     "material": "Ceramic",
-    "status": "concept"
+    "status": "prototype",
+    "obj": "assets/009/model.obj"
+  },
+  {
+    "id": "010",
+    "name": "Lounge stool",
+    "category": "Seating",
+    "material": "Upholstery",
+    "status": "prototype",
+    "obj": "assets/010/model.obj"
   }
 ]
