@@ -45,6 +45,7 @@ internal static class ParametricGeometry{
  public static Result Insert(RhinoDoc doc,string json,Transform? placement=null,Guid? replace=null){
  using var j=JsonDocument.Parse(json);var r=j.RootElement;if(r.GetProperty("schema").GetInt32()!=1||r.GetProperty("units").GetString()!="mm")return Result.Failure;var p=r.GetProperty("parameters");string family=r.GetProperty("asset").GetString()??"";
  if(doc.ModelUnitSystem==UnitSystem.None)return Result.Failure;
+ if(family=="013"&&p.GetProperty("length").GetDouble()!=p.GetProperty("width").GetDouble())return Result.Failure;
  var g=Build(family,p.GetProperty("length").GetDouble(),p.GetProperty("width").GetDouble(),p.GetProperty("height").GetDouble(),p.GetProperty("thickness").GetDouble(),p.GetProperty("modules").GetInt32(),RhinoMath.UnitScale(UnitSystem.Millimeters,doc.ModelUnitSystem));
  string material=p.GetProperty("material").GetString()??"Oak";var color=material switch{"Walnut"=>System.Drawing.Color.FromArgb(129,96,74),"Black"=>System.Drawing.Color.FromArgb(69,69,69),"Travertine"=>System.Drawing.Color.FromArgb(222,213,195),_=>System.Drawing.Color.FromArgb(203,178,142)};
  var attrs=g.Select(_=>new ObjectAttributes{LayerIndex=doc.Layers.CurrentLayerIndex,ColorSource=ObjectColorSource.ColorFromObject,ObjectColor=color}).ToList();
