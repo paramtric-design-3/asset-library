@@ -108,9 +108,8 @@ header .settings-menu{position:relative;margin-left:auto} .settings-menu summary
 .glyph{display:inline-block;width:var(--icon-size);height:var(--icon-size);flex:none;background:currentColor;mask-repeat:no-repeat;vertical-align:middle}
 .texture-grid .texture-image{aspect-ratio:4/5}
 
-.sheet-top-actions{display:flex;align-items:center;gap:6px}
-.sheet-top .sheet-bin{display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:6px}.sheet-bin,.bin-delete{color:#b42328}
-.sheet-top .sheet-bin:hover,.bin-delete:hover{background:#fceced}
+.object-sheet .sheet-bin,.sheet-top .sheet-close{display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:6px}.sheet-bin,.bin-delete{color:#b42328}
+.object-sheet .sheet-bin:hover,.bin-delete:hover{background:#fceced}
 .sheet-axis{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:10px;border-top:var(--rule-width) solid var(--line);font-size:12px}
 .sheet-axis select{margin:0;padding:5px 8px}
 
@@ -148,3 +147,9 @@ dialog{overscroll-behavior:contain}
 .catalogue-marker{height:1px}
 .texture-sheet{width:min(720px,94vw)}
 @media(max-width:650px){:root{--app-header-height:68px}}
+
+.glyph.glyph-outline{background:none;fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);stroke-linecap:round;stroke-linejoin:round}
+.source-folders li>.glyph-outline{stroke-width:1.25px}
+.sheet-top .sheet-close:hover{background:#eeede7}
+.sheet-bottom{display:flex;justify-content:flex-end}
+.sheet-bottom .sheet-bin{margin:0}
