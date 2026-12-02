@@ -5,3 +5,5 @@
 .library-tools{margin:0 6%;display:flex;flex-wrap:wrap;gap:12px;align-items:center}.library-path{margin:12px 6%;font-size:11px;overflow-wrap:anywhere}button:disabled{opacity:.4;cursor:not-allowed}
 
 .model-viewer{height:320px;width:100%;touch-action:none}.model-viewer canvas{display:block;max-width:100%}dialog{max-height:90vh;overflow:auto}
+
+.configurator{display:grid;gap:12px}.configurator label{display:flex;align-items:center;justify-content:space-between;gap:12px}.configurator input,.configurator select{max-width:60%;padding:8px}.configurator button{padding:9px}.configurator .model-viewer{min-height:240px}
