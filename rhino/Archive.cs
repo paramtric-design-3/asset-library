@@ -65,3 +65,18 @@ public class AssetInsert:Command{
  uint undo=doc.BeginUndoRecord("Insert archive asset");try{int index=doc.InstanceDefinitions.Add("Archive_"+Guid.NewGuid().ToString("N"),name,Point3d.Origin,geometry,attrs);if(index<0)return Result.Failure;var id=doc.Objects.AddInstanceObject(index,Transform.Translation(point-Point3d.Origin));if(id==Guid.Empty)return Result.Failure;doc.Views.Redraw();return Result.Success;}finally{doc.EndUndoRecord(undo);}
  }
 }
+
+public class AssetMigrateFolders:Command{
+ public override string EnglishName=>"AssetMigrateFolders";
+ protected override Result RunCommand(RhinoDoc doc,RunMode mode){
+ if(!Directory.Exists(Library.Folder))return Result.Failure;
+ string confirm="";if(RhinoGet.GetString("Close desktop app and pause sync; type MIGRATE to rename legacy asset folders",false,ref confirm)!=Result.Success||confirm!="MIGRATE")return Result.Cancel;
+ int moved=0,skipped=0;
+ foreach(var dir in Directory.GetDirectories(Library.Folder,"local-*")){
+ try{if((File.GetAttributes(dir)&FileAttributes.ReparsePoint)!=0){skipped++;continue;}using var j=JsonDocument.Parse(File.ReadAllText(Path.Combine(dir,"metadata.json")));var id=j.RootElement.GetProperty("id").GetString();var name=j.RootElement.GetProperty("name").GetString();if(id==null||name==null||id!=Path.GetFileName(dir)||id.Length!=70||!id.Substring(6).All(Uri.IsHexDigit)||(!File.Exists(Path.Combine(dir,"model.3dm"))&&!File.Exists(Path.Combine(dir,"model.obj")))){skipped++;continue;}
+ var target=Path.Combine(Library.Folder,Library.ReadableName(name,id));if(Directory.Exists(target)||File.Exists(target)){skipped++;continue;}Directory.Move(dir,target);moved++;
+ }catch(Exception e){skipped++;RhinoApp.WriteLine(e.Message);}
+ }
+ RhinoApp.WriteLine("Renamed "+moved+" folders; skipped "+skipped+".");return Result.Success;
+ }
+}
