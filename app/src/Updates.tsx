@@ -26,10 +26,10 @@ export function Updates(){
    setUpdate(next);
    if(next){
     setState('available');
-    setStatus('Version '+installed+' · Update available: '+next.version);
+    setStatus('Installed '+installed+' · Update available');
    }else{
     setState('current');
-    setStatus('Version '+installed+' · '+(target==='development'?'Development':'Stable')+' · Up to date');
+    setStatus('Version '+installed+' · Up to date');
    }
   }catch(e){
    setState('error');
@@ -54,6 +54,7 @@ export function Updates(){
   setStatus('Installing version '+update.version+'…');
   try{
    await invoke('install_channel_update',{channel:channel,expectedVersion:update.version});
+   setUpdate(null);
    setState('complete');
    setStatus('Version '+update.version+' installed. Restart Asset Library if it does not reopen automatically.');
   }catch(e){
@@ -64,17 +65,15 @@ export function Updates(){
   }
  }
 
- return <section className="asset-editor updates-panel">
-  <h1>Software updates</h1>
+ return <section className="updates-panel">
+  <h1>Updates</h1>
   <div className="update-channel-switch" role="group" aria-label="Update channel">
    <button type="button" className={channel==='stable'?'selected':''} aria-pressed={channel==='stable'} disabled={busy} onClick={()=>chooseChannel('stable')}>Stable</button>
    <button type="button" className={channel==='development'?'selected':''} aria-pressed={channel==='development'} disabled={busy} onClick={()=>chooseChannel('development')}>Development</button>
   </div>
-  {channel==='development'&&<p className="update-channel-warning">Development builds may contain unfinished features.</p>}
   <p className={'update-status update-status--'+state} role="status" aria-live="polite">{status}</p>
-  <div className="update-actions">
-   <button disabled={busy} onClick={()=>void refresh()}>{busy?'Please wait…':'Check for updates'}</button>
-   {update&&<button className="update-install" disabled={busy} onClick={()=>void install()}>Update to {update.version}</button>}
-  </div>
+  <button className={update?"update-install":undefined} disabled={busy} onClick={()=>update?void install():void refresh()}>
+   {busy?"Please wait…":update?"Update to "+update.version:"Check for updates"}
+  </button>
  </section>;
 }
