@@ -4,10 +4,41 @@ mod library;
 mod textures;
 mod sources;
 mod updater;
+#[cfg(windows)]
+mod tray;
 #[tauri::command]
 fn library_path(app: tauri::AppHandle) -> Result<String,String> {
  let p=app.path().app_local_data_dir().map_err(|e|e.to_string())?.join("library");
  std::fs::create_dir_all(&p).map_err(|e|e.to_string())?;
  Ok(p.to_string_lossy().into_owned())
 }
-fn main(){tauri::Builder::default().plugin(tauri_plugin_updater::Builder::new().build()).plugin(tauri_plugin_dialog::init()).invoke_handler(tauri::generate_handler![sources::scan_sources,sources::extract_source,textures::scan_textures,textures::read_texture,library_path,library::set_up_axis,library::scan_library,library::model_fingerprints,library::import_model,library::read_model,library::edit_metadata,library::save_preview,library::edit_details,library::metadata_history,library::bulk_import,updater::check_channel_update,updater::install_channel_update]).run(tauri::generate_context!()).expect("desktop runtime failed");}
+fn main() {
+    let builder = tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .plugin(tauri_plugin_dialog::init());
+    #[cfg(windows)]
+    let builder = builder.setup(tray::setup);
+
+    builder
+        .invoke_handler(tauri::generate_handler![
+            sources::scan_sources,
+            sources::extract_source,
+            textures::scan_textures,
+            textures::read_texture,
+            library_path,
+            library::set_up_axis,
+            library::scan_library,
+            library::model_fingerprints,
+            library::import_model,
+            library::read_model,
+            library::edit_metadata,
+            library::save_preview,
+            library::edit_details,
+            library::metadata_history,
+            library::bulk_import,
+            updater::check_channel_update,
+            updater::install_channel_update
+        ])
+        .run(tauri::generate_context!())
+        .expect("desktop runtime failed");
+}
