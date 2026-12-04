@@ -3,7 +3,7 @@ import {invoke} from '@tauri-apps/api/core';
 import {LibraryToolbar} from './LibraryToolbar';
 import {useCatalogueBatch} from './useCatalogueBatch';
 import {catalogueTitle} from './assets';
-import {pathKey,type SourceKind} from './sourceFolders';
+import {missingFolders,pathKey,type SourceKind} from './sourceFolders';
 type Texture={name:string;relative:string;category:string;bytes:number;folder:string};
 function TextureImage({folder,item,tile=false}:{folder:string;item:Texture;tile?:boolean}){
  const [url,setUrl]=useState(''),[error,setError]=useState(false);
@@ -18,7 +18,7 @@ export function Textures({folders,onLink,desktop,query,clearQuery,onLibraryChang
   setStatus('Scanning textures…');
   Promise.all(folders.map(async folder=>{
    try{return {rows:(await invoke<Omit<Texture,'folder'>[]>('scan_textures',{folder})).map(item=>({...item,folder})),error:''}}
-   catch(error){return {rows:[],error:folder+": "+String(error)}}
+   catch(error){return {rows:[],error:(await missingFolders([folder])).size?'':folder+": "+String(error)}}
   })).then(results=>{
    if(!active)return;
    setRows([...new Map(results.flatMap(result=>result.rows).map(item=>[pathKey(item.folder+'/'+item.relative),item])).values()]);

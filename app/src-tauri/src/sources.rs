@@ -12,6 +12,9 @@ fn scan_folder(folder:String,models_only:bool)->Result<Vec<Source>,String>{
  while let Some(dir)=stack.pop(){for item in fs::read_dir(dir).map_err(|e|e.to_string())?{let item=item.map_err(|e|e.to_string())?;let ty=item.file_type().map_err(|e|e.to_string())?;let p=item.path();if ty.is_symlink(){continue}if ty.is_dir(){stack.push(p)}else if ty.is_file()&&(matches!(p.extension().and_then(|e|e.to_str()).map(str::to_ascii_lowercase).as_deref(),Some("obj"|"3dm"))||!models_only&&matches!(p.extension().and_then(|e|e.to_str()).map(str::to_ascii_lowercase).as_deref(),Some("isz"|"iso"|"zip"|"rar"|"7z"|"fbx"|"3ds"|"max"|"c4d"|"skp"|"blend"|"mtl"|"pdf"|"jpg"|"jpeg"|"png"|"webp"|"tif"|"tiff"|"exr"|"hdr"))){rows.push(Source{name:item.file_name().to_string_lossy().into_owned(),path:p.to_string_lossy().into_owned(),relative:p.strip_prefix(&root).map_err(|e|e.to_string())?.to_string_lossy().into_owned(),bytes:item.metadata().map_err(|e|e.to_string())?.len()})}}}
  rows.sort_by(|a,b|a.path.cmp(&b.path));Ok(rows)
 }
+/// Returns the paths that are not reachable folders, so the interface can mark them instead of failing a scan.
+#[tauri::command]
+pub fn missing_folders(paths:Vec<String>)->Vec<String>{paths.into_iter().filter(|p|!Path::new(p).is_dir()).collect()}
 fn run(cmd:&mut Command)->Result<(),String>{let out=cmd.output().map_err(|e|e.to_string())?;if !out.status.success(){return Err(String::from_utf8_lossy(&out.stderr).into_owned())}Ok(())}
 #[tauri::command]
 pub async fn extract_source(source:String,destination:String,converter:String,seven_zip:String)->Result<String,String>{

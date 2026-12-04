@@ -25,6 +25,29 @@ export function migrateSources(prefs:{library:string;textureFolder?:string}) {
  sources.delete(pathKey(main));
  return {library:main,sources:[...sources.values()]};
 }
+/** Path keys of the given folders that cannot be found on disk (moved, renamed or not synced). */
+export async function missingFolders(paths:string[]) {
+ const unique=[...new Set(paths.filter(Boolean))];
+ if(!unique.length)return new Set<string>();
+ try { return new Set((await invoke<string[]>('missing_folders',{paths:unique})).map(pathKey)); }
+ catch { return new Set<string>(); }
+}
+
+/** The folder itself when it exists, otherwise its nearest existing parent: where a folder picker should open. */
+export async function pickerStart(path:string) {
+ const chain:string[]=[];
+ let current=path.replace(/[\\/]+$/,'');
+ while(current){
+  chain.push(/^[a-z]:$/i.test(current)?current+'\\':current);
+  const cut=Math.max(current.lastIndexOf('\\'),current.lastIndexOf('/'));
+  if(cut<=0)break;
+  current=current.slice(0,cut);
+ }
+ if(!chain.length)return undefined;
+ const missing=await missingFolders(chain);
+ return chain.find(folder=>!missing.has(pathKey(folder)));
+}
+
 type ModelFile = {name:string;path:string;relative:string;bytes:number};
 type IndexedModel = {asset:Asset;files:ModelFile[];primary:boolean};
 
@@ -32,6 +55,9 @@ export async function scanObjectFolders(library:string,sources:SourceFolder[]) {
  const folders=new Map<string,string>();
  for(const source of sources) if(source.kind==='objects')folders.set(pathKey(source.path),source.path);
  if(library)folders.set(pathKey(library),library);
+ // Missing folders are marked on the Sources page; scanning them would only produce raw OS errors.
+ const missing=await missingFolders([...folders.values()]);
+ for(const key of missing)folders.delete(key);
  const results=await Promise.all([...folders.values()].map(async folder=>{
   try {
    const [files,managed]=await Promise.all([
@@ -122,5 +148,5 @@ export async function scanObjectFolders(library:string,sources:SourceFolder[]) {
   keys.forEach(key=>seenFiles.add(key));
   if(!primary)items.push(asset);
  }
- return {items,errors};
+ return {items,errors,missing};
 }

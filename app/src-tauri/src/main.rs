@@ -23,6 +23,7 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             sources::scan_sources,
             sources::extract_source,
+            sources::missing_folders,
             textures::scan_textures,
             textures::read_texture,
             library_path,
