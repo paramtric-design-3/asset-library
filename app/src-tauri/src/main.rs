@@ -24,6 +24,7 @@ fn main() {
             sources::scan_sources,
             sources::extract_source,
             sources::missing_folders,
+            sources::list_subfolders,
             textures::scan_textures,
             textures::read_texture,
             library_path,
