@@ -1,0 +1,129 @@
+import {useEffect,useRef,useState} from 'react';
+import {invoke} from '@tauri-apps/api/core';
+import {open} from '@tauri-apps/plugin-dialog';
+import {Glyph} from './Glyph';
+import {folderName,libraries,pathKey,pickerStart,type SourceFolder,type SourceKind} from './sourceFolders';
+
+const missingNote='Folder not found. It may have been moved, renamed or not synced yet.';
+type Listing={names:string[]}|{error:string};
+
+export function Sources({desktop,library,folders,missing,onChange,onLink,onChooseLibrary,linkPath}:{desktop:boolean;library:string;folders:SourceFolder[];missing:Set<string>;onChange:(folders:SourceFolder[])=>void;onLink:()=>void;onChooseLibrary:()=>void;linkPath:string}) {
+ const [pending,setPending]=useState('');
+ // Folders split per subfolder start expanded, so their assignments are visible.
+ const [expanded,setExpanded]=useState(()=>new Set(folders.filter(folder=>folder.kind==='unassigned'||Object.keys(folder.subfolders||{}).length).map(folder=>pathKey(folder.path))));
+ const [listings,setListings]=useState<Record<string,Listing>>({});
+ const dialog=useRef<HTMLDialogElement>(null);
+
+ useEffect(()=>{if(linkPath){setPending(linkPath);dialog.current?.showModal()}},[linkPath]);
+
+ // Reads the subfolders of every expanded folder; again when the folder list or the missing state changes.
+ useEffect(()=>{
+  let active=true;
+  for(const folder of folders){
+   const key=pathKey(folder.path);
+   if(!expanded.has(key)||missing.has(key))continue;
+   invoke<string[]>('list_subfolders',{folder:folder.path})
+    .then(names=>({names}),error=>({error:String(error)}))
+    .then(listing=>{if(active)setListings(current=>({...current,[key]:listing}))});
+  }
+  return()=>{active=false};
+ },[folders,expanded,missing]);
+
+ function update(folder:SourceFolder,next:SourceFolder) {
+  onChange(folders.map(row=>row===folder?next:row));
+ }
+
+ function setKind(folder:SourceFolder,kind:SourceKind|'unassigned') {
+  // A subfolder that now matches its folder needs no assignment of its own.
+  const subfolders=Object.fromEntries(Object.entries(folder.subfolders||{}).filter(([,sub])=>sub!==kind));
+  update(folder,{path:folder.path,kind,...(Object.keys(subfolders).length?{subfolders}:{})});
+  if(kind==='unassigned')setExpanded(current=>new Set(current).add(pathKey(folder.path)));
+ }
+
+ function setSubfolder(folder:SourceFolder,name:string,kind:SourceKind|'') {
+  const subfolders={...folder.subfolders};
+  delete subfolders[name];
+  if(kind&&kind!==folder.kind)subfolders[name]=kind;
+  update(folder,{path:folder.path,kind:folder.kind,...(Object.keys(subfolders).length?{subfolders}:{})});
+ }
+
+ function toggle(folder:SourceFolder) {
+  const key=pathKey(folder.path);
+  setExpanded(current=>{const next=new Set(current);if(next.has(key))next.delete(key);else next.add(key);return next});
+ }
+
+ function assign(kind:SourceKind|'unassigned') {
+  onChange([...folders.filter(folder=>pathKey(folder.path)!==pathKey(pending)),{path:pending,kind}]);
+  if(kind==='unassigned')setExpanded(current=>new Set(current).add(pathKey(pending)));
+  dialog.current?.close();
+ }
+
+ async function locate(folder:SourceFolder) {
+  const path=await open({directory:true,multiple:false,defaultPath:await pickerStart(folder.path)}).catch(()=>null);
+  if(typeof path!=='string')return;
+  onChange(folders.flatMap(row=>row===folder?[{...row,path}]:pathKey(row.path)===pathKey(path)?[]:[row]));
+ }
+ const libraryMissing=!!library&&missing.has(pathKey(library));
+
+ function subfolderRows(folder:SourceFolder) {
+  const listing=listings[pathKey(folder.path)];
+  if(!listing)return <li className="source-subfolder-note"><small>Reading subfolders…</small></li>;
+  if('error' in listing)return <li className="source-subfolder-note"><small>Subfolders could not be read: {listing.error}</small></li>;
+  const assigned=folder.subfolders||{};
+  const present=new Set(listing.names.map(name=>name.toLowerCase()));
+  const gone=Object.keys(assigned).filter(name=>!present.has(name.toLowerCase()));
+  if(!listing.names.length&&!gone.length)return <li className="source-subfolder-note"><small>This folder has no subfolders.</small></li>;
+  const inherit=folder.kind==='unassigned'?'Not used':'Same as folder';
+  return <>
+   {listing.names.map(name=>{
+    const own=Object.entries(assigned).find(([key])=>key.toLowerCase()===name.toLowerCase());
+    return <li key={name}>
+     <span><strong>{name}</strong></span>
+     <select aria-label={'Library for '+name} value={own?.[1]||''} onChange={e=>setSubfolder(folder,own?.[0]||name,e.target.value as SourceKind|'')}>
+      <option value="">{inherit}</option>
+      {libraries.map(item=><option key={item.kind} value={item.kind}>{item.label}</option>)}
+     </select>
+    </li>;
+   })}
+   {gone.map(name=><li key={name} className="missing">
+    <span><strong>{name}</strong><small className="source-missing-note">{missingNote}</small></span>
+    <button className="icon-action source-unlink" title="Remove assignment" aria-label={'Remove assignment for '+name} onClick={()=>setSubfolder(folder,name,'')}><Glyph kind="unlink"/></button>
+   </li>)}
+  </>;
+ }
+
+ return <main className="source-library">
+  <div className="catalogue-toolbar">
+   <div className="catalogue-heading"><h1>Sources</h1></div>
+   {desktop&&<div className="toolbar-actions"><button className="icon-action" title="Link folder" aria-label="Link folder" onClick={onLink}><Glyph kind="plus"/></button></div>}
+  </div>
+  {!desktop?<p>Local source browsing requires Asset Library Desktop.</p>:<>
+   <ul className="source-folders" aria-label="Library folders">
+    <li className={libraryMissing?'missing':undefined}><span><strong>{library?folderName(library):'Library'}</strong><small>{library||'Folder unavailable'}</small>{libraryMissing&&<small className="source-missing-note">{missingNote} Choose the main library folder again.</small>}</span><span className="source-kind">{libraryMissing?<span className="source-missing-label">Main library not found</span>:'Main library'}</span><button className="icon-action source-unlink" title="Change main library folder" aria-label="Change main library folder" onClick={onChooseLibrary}><Glyph kind="folder"/></button></li>
+    {folders.map(folder=>{
+     const key=pathKey(folder.path),lost=missing.has(key),shown=expanded.has(key)&&!lost;
+     return <li key={key} className={'source-row'+(lost?' missing':'')}>
+      <span className="source-main">
+       <button type="button" className="source-expand" aria-expanded={shown} disabled={lost} title={shown?'Hide subfolders':'Show subfolders'} aria-label={(shown?'Hide subfolders of ':'Show subfolders of ')+folderName(folder.path)} onClick={()=>toggle(folder)}><span className="library-chevron" aria-hidden="true"/></button>
+       <span><strong>{folderName(folder.path)}</strong><small>{folder.path}</small>{lost&&<small className="source-missing-note">{missingNote}</small>}</span>
+      </span>
+      {lost?<span className="source-status"><span className="source-missing-label">Not found</span><button className="source-locate" onClick={()=>void locate(folder)}>Locate…</button></span>:
+       <select aria-label={'Library for '+folderName(folder.path)} value={folder.kind==='unassigned'?'':folder.kind} onChange={e=>setKind(folder,(e.target.value||'unassigned') as SourceKind|'unassigned')}>
+        <option value="">Per subfolder</option>
+        {libraries.map(item=><option key={item.kind} value={item.kind}>{item.label}</option>)}
+       </select>}
+      <button className="icon-action source-unlink" title="Unlink folder" aria-label={'Unlink '+folder.path} onClick={()=>onChange(folders.filter(row=>row!==folder))}><Glyph kind="unlink"/></button>
+      {shown&&<ul className="source-subfolders" aria-label={'Subfolders of '+folderName(folder.path)}>{subfolderRows(folder)}</ul>}
+     </li>;
+    })}
+   </ul>
+   <dialog className="source-type-dialog" ref={dialog} aria-labelledby="source-type-title">
+    <h2 id="source-type-title">Choose a library</h2>
+    <p>{pending}</p>
+    {libraries.map(item=><button key={item.kind} onClick={()=>assign(item.kind)}>{item.label}</button>)}
+    <button onClick={()=>assign('unassigned')}>Per subfolder</button>
+    <button onClick={()=>dialog.current?.close()}>Cancel</button>
+   </dialog>
+  </>}
+ </main>;
+}

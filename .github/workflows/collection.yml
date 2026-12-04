@@ -1,9 +1,9 @@
 name: Generate collection
 on:
-  push:
-    branches: [main]
-    paths: ['tools/**', 'assets/index.json', '.github/workflows/collection.yml']
   workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 permissions:
   contents: read
 jobs:
