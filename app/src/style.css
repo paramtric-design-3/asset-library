@@ -68,12 +68,11 @@ header .settings-menu{position:relative;margin-left:auto} .settings-menu summary
 
 
 @media(max-width:650px){.app-header{padding:14px 20px}}
-.source-folders{list-style:none;padding:0;margin:0;border-top:var(--rule-width) solid var(--line)}
-.source-folders li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:12px 0;border-bottom:var(--rule-width) solid var(--line)}
+.source-folders{list-style:none;padding:0;margin:0}
+.source-folders li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;padding:12px 0}
 .source-folders strong,.source-folders small{display:block;overflow-wrap:anywhere}
 .source-folders strong{line-height:18px}
 .source-folders small{line-height:14px}
-.source-folders li>.glyph{width:46px;height:46px;align-self:center;margin:-7px 0 -7px -4px}
 .source-folders small,.source-kind{color:var(--muted);font-size:12px}
 .source-type-dialog{width:min(440px,90vw);border-radius:8px}
 .source-folders li.missing strong,.source-folders li.missing small:not(.source-missing-note){opacity:.5}
@@ -156,7 +155,6 @@ dialog{overscroll-behavior:contain}
 @media(max-width:650px){:root{--app-header-height:68px}}
 
 .glyph.glyph-outline{background:none;fill:none;stroke:currentColor;stroke-width:var(--icon-stroke);stroke-linecap:round;stroke-linejoin:round}
-.source-folders li>.glyph-outline{stroke-width:1.25px}
 .sheet-top .sheet-close:hover{background:#eeede7}
 .sheet-bottom{display:flex;justify-content:flex-end}
 .sheet-bottom .sheet-bin{margin:0}
