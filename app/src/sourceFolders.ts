@@ -33,6 +33,21 @@ export async function missingFolders(paths:string[]) {
  catch { return new Set<string>(); }
 }
 
+/** The folder itself when it exists, otherwise its nearest existing parent: where a folder picker should open. */
+export async function pickerStart(path:string) {
+ const chain:string[]=[];
+ let current=path.replace(/[\\/]+$/,'');
+ while(current){
+  chain.push(/^[a-z]:$/i.test(current)?current+'\\':current);
+  const cut=Math.max(current.lastIndexOf('\\'),current.lastIndexOf('/'));
+  if(cut<=0)break;
+  current=current.slice(0,cut);
+ }
+ if(!chain.length)return undefined;
+ const missing=await missingFolders(chain);
+ return chain.find(folder=>!missing.has(pathKey(folder)));
+}
+
 type ModelFile = {name:string;path:string;relative:string;bytes:number};
 type IndexedModel = {asset:Asset;files:ModelFile[];primary:boolean};
 

@@ -3,7 +3,7 @@ import {Glyph} from './Glyph';
 import {Sources} from './Sources';
 import {LibraryToolbar} from './LibraryToolbar';
 import {useCatalogueBatch} from './useCatalogueBatch';
-import {missingFolders,pathKey,scanObjectFolders,type SourceKind} from './sourceFolders';
+import {missingFolders,pathKey,pickerStart,scanObjectFolders,type SourceKind} from './sourceFolders';
 import {Textures} from './Textures';
 import {Updates} from './Updates';
 import {useState,useEffect,useRef,useMemo} from 'react';
@@ -89,7 +89,7 @@ async function linkSourceFolder(){
  }catch(error){setNotice(String(error))}
 }
 useEffect(()=>{if(mode!=="sources")setSourceLinkPath("")},[mode]);
-async function chooseFolder(){try{const folder=await open({directory:true,multiple:false});if(typeof folder==='string')setPrefs(p=>({...p,library:folder}))}catch(e){setNotice(String(e))}}
+async function chooseFolder(){try{const folder=await open({directory:true,multiple:false,defaultPath:prefs.library?await pickerStart(prefs.library):undefined});if(typeof folder==='string')setPrefs(p=>({...p,library:folder}))}catch(e){setNotice(String(e))}}
 function removeObject(asset:Asset){
  setPrefs(p=>({...p,removedObjects:{...p.removedObjects,[asset.id]:asset.name}}));
  setSelected(null);

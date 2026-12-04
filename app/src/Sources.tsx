@@ -1,7 +1,7 @@
 import {useEffect,useRef,useState} from 'react';
 import {open} from '@tauri-apps/plugin-dialog';
 import {Glyph} from './Glyph';
-import {folderName,pathKey,type SourceFolder,type SourceKind} from './sourceFolders';
+import {folderName,pathKey,pickerStart,type SourceFolder,type SourceKind} from './sourceFolders';
 
 const missingNote='Folder not found. It may have been moved, renamed or not synced yet.';
 
@@ -17,7 +17,7 @@ export function Sources({desktop,library,folders,missing,onChange,onLink,onChoos
  }
 
  async function locate(folder:SourceFolder) {
-  const path=await open({directory:true,multiple:false}).catch(()=>null);
+  const path=await open({directory:true,multiple:false,defaultPath:await pickerStart(folder.path)}).catch(()=>null);
   if(typeof path!=='string')return;
   onChange(folders.flatMap(row=>row===folder?[{...row,path}]:pathKey(row.path)===pathKey(path)?[]:[row]));
  }
