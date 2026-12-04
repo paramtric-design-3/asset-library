@@ -7,7 +7,7 @@ export type SourceFolder = {path:string;kind:SourceKind | 'unassigned';subfolder
 export type ScanFolder = {path:string;exclude:string[]};
 
 export const libraries:{kind:SourceKind;label:string;noun:string}[]=[
- {kind:'objects',label:'Objecten',noun:'objects'},
+ {kind:'objects',label:'3D objecten',noun:'objects'},
  {kind:'objects2d',label:'2D objecten',noun:'2D objects'},
  {kind:'materials',label:'Materialen',noun:'materials'},
 ];
@@ -97,10 +97,14 @@ export async function pickerStart(path:string) {
 type ModelFile = {name:string;path:string;relative:string;bytes:number};
 type IndexedModel = {asset:Asset;files:ModelFile[];primary:boolean};
 
-export async function scanObjectFolders(library:string,sources:SourceFolder[]) {
+/** The main library as a source: it holds 3D objects, except for subfolders assigned to another library. */
+export function librarySource(library:string,subfolders?:Record<string,SourceKind>):SourceFolder {
+ return {path:library,kind:'objects',...(subfolders&&Object.keys(subfolders).length?{subfolders}:{})};
+}
+
+export async function scanObjectFolders(library:string,sources:SourceFolder[],librarySubfolders?:Record<string,SourceKind>) {
  const scans=new Map<string,ScanFolder>();
- for(const scan of scanFolders('objects',sources))scans.set(pathKey(scan.path),scan);
- if(library)scans.set(pathKey(library),{path:library,exclude:[]});
+ for(const scan of scanFolders('objects',library?[librarySource(library,librarySubfolders),...sources]:sources))scans.set(pathKey(scan.path),scan);
  // Missing folders are marked on the Sources page; scanning them would only produce raw OS errors.
  const missing=await missingFolders([...scans.values()].map(scan=>scan.path));
  for(const key of missing)scans.delete(key);
