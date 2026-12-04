@@ -2,15 +2,16 @@ import {useEffect,useRef,useState} from 'react';
 import {invoke} from '@tauri-apps/api/core';
 import {open} from '@tauri-apps/plugin-dialog';
 import {Glyph} from './Glyph';
-import {folderName,libraries,pathKey,pickerStart,type SourceFolder,type SourceKind} from './sourceFolders';
+import {folderName,libraries,libraryLabel,librarySource,pathKey,pickerStart,type SourceFolder,type SourceKind} from './sourceFolders';
 
 const missingNote='Folder not found. It may have been moved, renamed or not synced yet.';
 type Listing={names:string[]}|{error:string};
 
-export function Sources({desktop,library,folders,missing,onChange,onLink,onChooseLibrary,linkPath}:{desktop:boolean;library:string;folders:SourceFolder[];missing:Set<string>;onChange:(folders:SourceFolder[])=>void;onLink:()=>void;onChooseLibrary:()=>void;linkPath:string}) {
+export function Sources({desktop,library,librarySubfolders,onLibrarySubfolders,folders,missing,onChange,onLink,onChooseLibrary,linkPath}:{desktop:boolean;library:string;librarySubfolders?:Record<string,SourceKind>;onLibrarySubfolders:(subfolders:Record<string,SourceKind>)=>void;folders:SourceFolder[];missing:Set<string>;onChange:(folders:SourceFolder[])=>void;onLink:()=>void;onChooseLibrary:()=>void;linkPath:string}) {
  const [pending,setPending]=useState('');
- // Folders split per subfolder start expanded, so their assignments are visible.
- const [expanded,setExpanded]=useState(()=>new Set(folders.filter(folder=>folder.kind==='unassigned'||Object.keys(folder.subfolders||{}).length).map(folder=>pathKey(folder.path))));
+ const main=library?librarySource(library,librarySubfolders):null;
+ // The main library and folders split per subfolder start expanded, so their subfolders are visible.
+ const [expanded,setExpanded]=useState(()=>new Set([...(main?[main]:[]),...folders].filter(folder=>folder===main||folder.kind==='unassigned'||Object.keys(folder.subfolders||{}).length).map(folder=>pathKey(folder.path))));
  const [listings,setListings]=useState<Record<string,Listing>>({});
  const dialog=useRef<HTMLDialogElement>(null);
 
@@ -19,7 +20,7 @@ export function Sources({desktop,library,folders,missing,onChange,onLink,onChoos
  // Reads the subfolders of every expanded folder; again when the folder list or the missing state changes.
  useEffect(()=>{
   let active=true;
-  for(const folder of folders){
+  for(const folder of main?[main,...folders]:folders){
    const key=pathKey(folder.path);
    if(!expanded.has(key)||missing.has(key))continue;
    invoke<string[]>('list_subfolders',{folder:folder.path})
@@ -27,7 +28,7 @@ export function Sources({desktop,library,folders,missing,onChange,onLink,onChoos
     .then(listing=>{if(active)setListings(current=>({...current,[key]:listing}))});
   }
   return()=>{active=false};
- },[folders,expanded,missing]);
+ },[folders,library,expanded,missing]);
 
  function update(folder:SourceFolder,next:SourceFolder) {
   onChange(folders.map(row=>row===folder?next:row));
@@ -44,6 +45,7 @@ export function Sources({desktop,library,folders,missing,onChange,onLink,onChoos
   const subfolders={...folder.subfolders};
   delete subfolders[name];
   if(kind&&kind!==folder.kind)subfolders[name]=kind;
+  if(folder===main){onLibrarySubfolders(subfolders);return}
   update(folder,{path:folder.path,kind:folder.kind,...(Object.keys(subfolders).length?{subfolders}:{})});
  }
 
@@ -73,7 +75,7 @@ export function Sources({desktop,library,folders,missing,onChange,onLink,onChoos
   const present=new Set(listing.names.map(name=>name.toLowerCase()));
   const gone=Object.keys(assigned).filter(name=>!present.has(name.toLowerCase()));
   if(!listing.names.length&&!gone.length)return <li className="source-subfolder-note"><small>This folder has no subfolders.</small></li>;
-  const inherit=folder.kind==='unassigned'?'Not used':'Same as folder';
+  const inherit=folder.kind==='unassigned'?'Not used':'Same as folder ('+libraryLabel(folder.kind)+')';
   return <>
    {listing.names.map(name=>{
     const own=Object.entries(assigned).find(([key])=>key.toLowerCase()===name.toLowerCase());
@@ -99,7 +101,15 @@ export function Sources({desktop,library,folders,missing,onChange,onLink,onChoos
   </div>
   {!desktop?<p>Local source browsing requires Asset Library Desktop.</p>:<>
    <ul className="source-folders" aria-label="Library folders">
-    <li className={libraryMissing?'missing':undefined}><span><strong>{library?folderName(library):'Library'}</strong><small>{library||'Folder unavailable'}</small>{libraryMissing&&<small className="source-missing-note">{missingNote} Choose the main library folder again.</small>}</span><span className="source-kind">{libraryMissing?<span className="source-missing-label">Main library not found</span>:'Main library'}</span><button className="icon-action source-unlink" title="Change main library folder" aria-label="Change main library folder" onClick={onChooseLibrary}><Glyph kind="folder"/></button></li>
+    {(()=>{const shown=!!main&&expanded.has(pathKey(library))&&!libraryMissing;return <li className={'source-row'+(libraryMissing?' missing':'')}>
+     <span className="source-main">
+      <button type="button" className="source-expand" aria-expanded={shown} disabled={!main||libraryMissing} title={shown?'Hide subfolders':'Show subfolders'} aria-label={(shown?'Hide subfolders of ':'Show subfolders of ')+'the main library'} onClick={()=>main&&toggle(main)}><span className="library-chevron" aria-hidden="true"/></button>
+      <span><strong>{library?folderName(library):'Library'}</strong><small>{library||'Folder unavailable'}</small>{libraryMissing&&<small className="source-missing-note">{missingNote} Choose the main library folder again.</small>}</span>
+     </span>
+     <span className="source-kind">{libraryMissing?<span className="source-missing-label">Main library not found</span>:'Main library · '+libraryLabel('objects')}</span>
+     <button className="icon-action source-unlink" title="Change main library folder" aria-label="Change main library folder" onClick={onChooseLibrary}><Glyph kind="folder"/></button>
+     {shown&&main&&<ul className="source-subfolders" aria-label="Subfolders of the main library">{subfolderRows(main)}</ul>}
+    </li>})()}
     {folders.map(folder=>{
      const key=pathKey(folder.path),lost=missing.has(key),shown=expanded.has(key)&&!lost;
      return <li key={key} className={'source-row'+(lost?' missing':'')}>
