@@ -76,6 +76,14 @@ header .settings-menu{position:relative;margin-left:auto} .settings-menu summary
 .source-folders li>.glyph{width:46px;height:46px;align-self:center;margin:-7px 0 -7px -4px}
 .source-folders small,.source-kind{color:var(--muted);font-size:12px}
 .source-type-dialog{width:min(440px,90vw);border-radius:8px}
+.source-folders li.missing>.glyph,.source-folders li.missing strong,.source-folders li.missing small:not(.source-missing-note){opacity:.5}
+.source-folders li.missing>.glyph-outline path{stroke-dasharray:3 3}
+.source-folders .source-missing-note{margin-top:4px;color:#b33a32}
+.source-missing-label{color:#b33a32;font-weight:600}
+.source-status{display:flex;align-items:center;gap:12px;font-size:12px}
+.source-locate{padding:5px 10px;font-size:12px}
+.source-warning{display:flex;align-items:center;gap:12px;margin:0 0 24px;padding:10px 14px;border:var(--rule-width) solid #e3b9b5;background:#fbf1f0;color:#7d2a24;font-size:12px}
+.source-warning button{padding:5px 10px;font-size:12px;border-color:#e3b9b5}
 .source-type-dialog p{overflow-wrap:anywhere}
 
 .object-sheet{width:min(980px,94vw);padding:clamp(20px,4vw,48px);background:#fff}
