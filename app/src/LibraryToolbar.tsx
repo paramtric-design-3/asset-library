@@ -1,11 +1,12 @@
 import type {ReactNode} from 'react';
-import type {SourceKind} from './sourceFolders';
+import {libraries,type SourceKind} from './sourceFolders';
 import {Glyph} from './Glyph';
 
-export function LibraryToolbar({title,count,noun,onLibraryChange,onRefresh,refreshDisabled,onAdd,addLabel,addDisabled,filtersOpen,onFilters,children}:{
- title:string;count:number;noun:SourceKind;onLibraryChange:(library:SourceKind)=>void;onRefresh?:()=>void;refreshDisabled?:boolean;
+export function LibraryToolbar({title,count,library,onLibraryChange,onRefresh,refreshDisabled,onAdd,addLabel,addDisabled,filtersOpen,onFilters,children}:{
+ title:string;count:number;library:SourceKind;onLibraryChange:(library:SourceKind)=>void;onRefresh?:()=>void;refreshDisabled?:boolean;
  onAdd?:()=>void;addLabel:string;addDisabled?:boolean;filtersOpen:boolean;onFilters:()=>void;children?:ReactNode;
 }) {
+ const noun=libraries.find(item=>item.kind===library)?.noun||library;
  return <div className="catalogue-toolbar library-toolbar">
   <div className="catalogue-heading">
    <h1>{title}</h1>
@@ -16,10 +17,10 @@ export function LibraryToolbar({title,count,noun,onLibraryChange,onRefresh,refre
    }}>
     <summary aria-label="Switch library" title="Switch library"><span className="library-chevron" aria-hidden="true"/></summary>
     <div className="library-options">
-     {(["objects","textures"] as const).map(library=><button type="button" key={library} aria-current={library===noun?"page":undefined} onClick={e=>{
-      const menu=e.currentTarget.closest("details");if(menu){menu.open=false;if(library===noun)menu.querySelector("summary")?.focus()}
-      onLibraryChange(library);
-     }}>{library==="objects"?"Objects":"Textures"}</button>)}
+     {libraries.map(({kind,label})=><button type="button" key={kind} aria-current={kind===library?"page":undefined} onClick={e=>{
+      const menu=e.currentTarget.closest("details");if(menu){menu.open=false;if(kind===library)menu.querySelector("summary")?.focus()}
+      onLibraryChange(kind);
+     }}>{label}</button>)}
     </div>
    </details>
   </div>

@@ -1,7 +1,53 @@
 import {invoke} from '@tauri-apps/api/core';
 import type {Asset} from './assets';
-export type SourceKind = 'objects' | 'textures';
-export type SourceFolder = {path:string;kind:SourceKind | 'unassigned'};
+export type SourceKind = 'objects' | 'objects2d' | 'materials';
+/** A linked folder. `subfolders` assigns direct subfolders (by name) to a library other than the folder's own. */
+export type SourceFolder = {path:string;kind:SourceKind | 'unassigned';subfolders?:Record<string,SourceKind>};
+/** A folder to scan for one library, skipping the direct subfolders that belong to another library. */
+export type ScanFolder = {path:string;exclude:string[]};
+
+export const libraries:{kind:SourceKind;label:string;noun:string}[]=[
+ {kind:'objects',label:'Objecten',noun:'objects'},
+ {kind:'objects2d',label:'2D objecten',noun:'2D objects'},
+ {kind:'materials',label:'Materialen',noun:'materials'},
+];
+export const libraryLabel=(kind:SourceKind)=>libraries.find(library=>library.kind===kind)?.label||kind;
+
+/** Earlier versions had an Objects and a Textures library; Textures is now Materialen. */
+function migrateKind(kind:unknown):SourceKind|'unassigned' {
+ if(kind==='textures')return 'materials';
+ return libraries.some(library=>library.kind===kind)?kind as SourceKind:'unassigned';
+}
+export function normalizeSources(sources:SourceFolder[]):SourceFolder[] {
+ return sources.filter(source=>source&&typeof source.path==='string').map(source=>{
+  const subfolders=Object.fromEntries(Object.entries(source.subfolders||{}).flatMap(([name,kind])=>{
+   const migrated=migrateKind(kind);
+   return migrated==='unassigned'?[]:[[name,migrated]];
+  }));
+  return {path:source.path,kind:migrateKind(source.kind),...(Object.keys(subfolders).length?{subfolders}:{})};
+ });
+}
+
+export function joinPath(folder:string,name:string) {
+ const separator=folder.includes('\\')||!folder.includes('/')?'\\':'/';
+ return folder.replace(/[\\/]+$/,'')+separator+name;
+}
+
+/** Every folder the Sources page lists: linked folders and their assigned subfolders. */
+export function sourcePaths(sources:SourceFolder[]) {
+ return sources.flatMap(source=>[source.path,...Object.keys(source.subfolders||{}).map(name=>joinPath(source.path,name))]);
+}
+
+/** The folders to scan for one library: whole sources of that kind, plus subfolders assigned to it elsewhere. */
+export function scanFolders(kind:SourceKind,sources:SourceFolder[]):ScanFolder[] {
+ const folders=new Map<string,ScanFolder>();
+ for(const source of sources){
+  const subfolders=Object.entries(source.subfolders||{});
+  if(source.kind===kind)folders.set(pathKey(source.path),{path:source.path,exclude:subfolders.filter(([,sub])=>sub!==kind).map(([name])=>name)});
+  else for(const [name,sub] of subfolders)if(sub===kind){const path=joinPath(source.path,name);folders.set(pathKey(path),{path,exclude:[]})}
+ }
+ return [...folders.values()];
+}
 
 export function pathKey(path:string) {
  return path.replace(/^\\\\\?\\UNC\\/i,'\\\\').replace(/^\\\\\?\\/,'')
@@ -21,7 +67,7 @@ export function migrateSources(prefs:{library:string;textureFolder?:string}) {
  const sources=new Map<string,SourceFolder>();
  for(const path of paths) sources.set(pathKey(path),{path,kind:'unassigned'});
  if(prefs.library&&pathKey(prefs.library)!==pathKey(main)) sources.set(pathKey(prefs.library),{path:prefs.library,kind:'objects'});
- if(prefs.textureFolder) sources.set(pathKey(prefs.textureFolder),{path:prefs.textureFolder,kind:'textures'});
+ if(prefs.textureFolder) sources.set(pathKey(prefs.textureFolder),{path:prefs.textureFolder,kind:'materials'});
  sources.delete(pathKey(main));
  return {library:main,sources:[...sources.values()]};
 }
@@ -52,17 +98,18 @@ type ModelFile = {name:string;path:string;relative:string;bytes:number};
 type IndexedModel = {asset:Asset;files:ModelFile[];primary:boolean};
 
 export async function scanObjectFolders(library:string,sources:SourceFolder[]) {
- const folders=new Map<string,string>();
- for(const source of sources) if(source.kind==='objects')folders.set(pathKey(source.path),source.path);
- if(library)folders.set(pathKey(library),library);
+ const scans=new Map<string,ScanFolder>();
+ for(const scan of scanFolders('objects',sources))scans.set(pathKey(scan.path),scan);
+ if(library)scans.set(pathKey(library),{path:library,exclude:[]});
  // Missing folders are marked on the Sources page; scanning them would only produce raw OS errors.
- const missing=await missingFolders([...folders.values()]);
- for(const key of missing)folders.delete(key);
- const results=await Promise.all([...folders.values()].map(async folder=>{
+ const missing=await missingFolders([...scans.values()].map(scan=>scan.path));
+ for(const key of missing)scans.delete(key);
+ const folders=new Map([...scans].map(([key,scan])=>[key,scan.path]));
+ const results=await Promise.all([...scans.values()].map(async ({path:folder,exclude})=>{
   try {
    const [files,managed]=await Promise.all([
-    invoke<ModelFile[]>('scan_sources',{folder,modelsOnly:true}),
-    invoke<Asset[]>('scan_library',{folder}),
+    invoke<ModelFile[]>('scan_sources',{folder,modelsOnly:true,exclude}),
+    invoke<Asset[]>('scan_library',{folder,exclude}),
    ]);
    const byRelative=new Map(files.map(file=>[pathKey(file.relative),file]));
    const used=new Set<string>();

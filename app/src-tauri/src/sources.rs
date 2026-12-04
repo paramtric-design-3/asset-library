@@ -3,13 +3,25 @@ use std::{fs,path::{Path,PathBuf},process::Command};
 #[derive(Serialize)]
 pub struct Source {name:String,path:String,relative:String,bytes:u64}
 #[tauri::command]
-pub async fn scan_sources(folder:String, models_only:Option<bool>)->Result<Vec<Source>,String>{
- tauri::async_runtime::spawn_blocking(move || scan_folder(folder,models_only.unwrap_or(false))).await.map_err(|e|e.to_string())?
+pub async fn scan_sources(folder:String, models_only:Option<bool>, exclude:Option<Vec<String>>)->Result<Vec<Source>,String>{
+ tauri::async_runtime::spawn_blocking(move || scan_folder(folder,models_only.unwrap_or(false),&exclude.unwrap_or_default())).await.map_err(|e|e.to_string())?
 }
-fn scan_folder(folder:String,models_only:bool)->Result<Vec<Source>,String>{
+/// True for a direct subfolder of the scanned root that is assigned to another library on the Sources page.
+pub fn excluded(root:&Path,dir:&Path,exclude:&[String])->bool{
+ dir.parent()==Some(root)&&dir.file_name().map(|n|n.to_string_lossy().to_lowercase()).is_some_and(|n|exclude.iter().any(|e|e.to_lowercase()==n))
+}
+/// Names of the direct subfolders of a source folder, so each can be assigned to a library.
+#[tauri::command]
+pub fn list_subfolders(folder:String)->Result<Vec<String>,String>{
+ let root=PathBuf::from(&folder);if !root.is_absolute()||!root.is_dir(){return Err("Source folder is unavailable".into())}
+ let mut names=vec![];
+ for item in fs::read_dir(&root).map_err(|e|e.to_string())?{let item=item.map_err(|e|e.to_string())?;if item.file_type().map_err(|e|e.to_string())?.is_dir(){names.push(item.file_name().to_string_lossy().into_owned())}}
+ names.sort_by_key(|n|n.to_lowercase());Ok(names)
+}
+fn scan_folder(folder:String,models_only:bool,exclude:&[String])->Result<Vec<Source>,String>{
  let chosen=PathBuf::from(folder);if !chosen.is_absolute(){return Err("Select an absolute source folder".into())}let root=chosen.canonicalize().map_err(|e|e.to_string())?;if !root.is_dir(){return Err("Source folder is unavailable".into())}
  let mut stack=vec![root.clone()];let mut rows=vec![];
- while let Some(dir)=stack.pop(){for item in fs::read_dir(dir).map_err(|e|e.to_string())?{let item=item.map_err(|e|e.to_string())?;let ty=item.file_type().map_err(|e|e.to_string())?;let p=item.path();if ty.is_symlink(){continue}if ty.is_dir(){stack.push(p)}else if ty.is_file()&&(matches!(p.extension().and_then(|e|e.to_str()).map(str::to_ascii_lowercase).as_deref(),Some("obj"|"3dm"))||!models_only&&matches!(p.extension().and_then(|e|e.to_str()).map(str::to_ascii_lowercase).as_deref(),Some("isz"|"iso"|"zip"|"rar"|"7z"|"fbx"|"3ds"|"max"|"c4d"|"skp"|"blend"|"mtl"|"pdf"|"jpg"|"jpeg"|"png"|"webp"|"tif"|"tiff"|"exr"|"hdr"))){rows.push(Source{name:item.file_name().to_string_lossy().into_owned(),path:p.to_string_lossy().into_owned(),relative:p.strip_prefix(&root).map_err(|e|e.to_string())?.to_string_lossy().into_owned(),bytes:item.metadata().map_err(|e|e.to_string())?.len()})}}}
+ while let Some(dir)=stack.pop(){for item in fs::read_dir(dir).map_err(|e|e.to_string())?{let item=item.map_err(|e|e.to_string())?;let ty=item.file_type().map_err(|e|e.to_string())?;let p=item.path();if ty.is_symlink(){continue}if ty.is_dir(){if !excluded(&root,&p,exclude){stack.push(p)}}else if ty.is_file()&&(matches!(p.extension().and_then(|e|e.to_str()).map(str::to_ascii_lowercase).as_deref(),Some("obj"|"3dm"))||!models_only&&matches!(p.extension().and_then(|e|e.to_str()).map(str::to_ascii_lowercase).as_deref(),Some("isz"|"iso"|"zip"|"rar"|"7z"|"fbx"|"3ds"|"max"|"c4d"|"skp"|"blend"|"mtl"|"pdf"|"jpg"|"jpeg"|"png"|"webp"|"tif"|"tiff"|"exr"|"hdr"))){rows.push(Source{name:item.file_name().to_string_lossy().into_owned(),path:p.to_string_lossy().into_owned(),relative:p.strip_prefix(&root).map_err(|e|e.to_string())?.to_string_lossy().into_owned(),bytes:item.metadata().map_err(|e|e.to_string())?.len()})}}}
  rows.sort_by(|a,b|a.path.cmp(&b.path));Ok(rows)
 }
 /// Returns the paths that are not reachable folders, so the interface can mark them instead of failing a scan.
@@ -31,4 +43,22 @@ pub async fn extract_source(source:String,destination:String,converter:String,se
  if ext=="isz"{fs::remove_file(&iso).map_err(|e|e.to_string())?;}Ok(files.to_string_lossy().into_owned())})();
  result
  }).await.map_err(|e|e.to_string())?
+}
+#[cfg(test)]
+mod tests {
+ use super::*;
+ #[test]
+ fn skips_subfolders_assigned_elsewhere(){
+  let root=std::env::temp_dir().join(format!("asset-library-sources-{}",std::process::id()));
+  let _=fs::remove_dir_all(&root);
+  for dir in ["Objecten/Stoel","Materialen","2D Objecten"]{fs::create_dir_all(root.join(dir)).unwrap()}
+  fs::write(root.join("Objecten/Stoel/stoel.obj"),"o").unwrap();
+  fs::write(root.join("Materialen/eiken.obj"),"o").unwrap();
+  fs::write(root.join("los.3dm"),"o").unwrap();
+  assert_eq!(list_subfolders(root.to_string_lossy().into_owned()).unwrap(),vec!["2D Objecten","Materialen","Objecten"]);
+  let names=|exclude:&[&str]|{let mut n:Vec<String>=scan_folder(root.to_string_lossy().into_owned(),true,&exclude.iter().map(|s|s.to_string()).collect::<Vec<_>>()).unwrap().into_iter().map(|s|s.name).collect();n.sort();n};
+  assert_eq!(names(&[]),vec!["eiken.obj","los.3dm","stoel.obj"]);
+  assert_eq!(names(&["materialen"]),vec!["los.3dm","stoel.obj"]);
+  fs::remove_dir_all(&root).unwrap();
+ }
 }
