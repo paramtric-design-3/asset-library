@@ -1,6 +1,10 @@
 import {invoke} from '@tauri-apps/api/core';
 import type {Asset} from './assets';
-export type SourceKind = 'objects' | 'objects2d' | 'materials';
+export type SourceKind = 'objects' | 'objects2d' | 'materials' | 'templates' | 'resources';
+/** The libraries under Products; Templates and Resources stand on their own. */
+export const productKinds:SourceKind[]=['objects','objects2d','materials'];
+export type ImageKind = 'objects2d' | 'materials';
+export type FileKind = 'templates' | 'resources';
 /** A linked folder. `subfolders` assigns direct subfolders (by name) to a library other than the folder's own. */
 export type SourceFolder = {path:string;kind:SourceKind | 'unassigned';subfolders?:Record<string,SourceKind>};
 /** A folder to scan for one library, skipping the direct subfolders that belong to another library. */
@@ -10,6 +14,8 @@ export const libraries:{kind:SourceKind;label:string;noun:string}[]=[
  {kind:'objects',label:'3D objecten',noun:'objects'},
  {kind:'objects2d',label:'2D objecten',noun:'2D objects'},
  {kind:'materials',label:'Materialen',noun:'materials'},
+ {kind:'templates',label:'Templates',noun:'templates'},
+ {kind:'resources',label:'Resources',noun:'resources'},
 ];
 export const libraryLabel=(kind:SourceKind)=>libraries.find(library=>library.kind===kind)?.label||kind;
 

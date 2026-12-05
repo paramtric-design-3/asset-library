@@ -3,6 +3,7 @@ use tauri::Manager;
 mod library;
 mod textures;
 mod sources;
+mod files;
 mod updater;
 mod volumes;
 mod unpack;
@@ -27,6 +28,9 @@ fn main() {
             sources::extract_source,
             sources::missing_folders,
             sources::list_subfolders,
+            files::scan_files,
+            files::open_file,
+            files::reveal_file,
             unpack::find_volumes,
             unpack::volume_status,
             unpack::volume_jobs,
