@@ -3,6 +3,7 @@ use tauri::Manager;
 mod library;
 mod textures;
 mod sources;
+mod files;
 mod updater;
 #[cfg(windows)]
 mod tray;
@@ -25,6 +26,9 @@ fn main() {
             sources::extract_source,
             sources::missing_folders,
             sources::list_subfolders,
+            files::scan_files,
+            files::open_file,
+            files::reveal_file,
             textures::scan_textures,
             textures::read_texture,
             library_path,
