@@ -136,14 +136,21 @@ export async function scanObjectFolders(library:string,sources:SourceFolder[],li
     return {asset,files,primary};
    });
    const loose=new Map<string,ModelFile[]>();
+   // Images next to models (same name, or preview.*) are previews; they are no model files themselves.
+   const images=new Map<string,ModelFile>();
+   const isImage=(file:ModelFile)=>/\.(jpe?g|png|webp)$/i.test(file.name);
    for(const file of files){
+    if(isImage(file)){images.set(pathKey(file.relative).replace(/\.[^.]+$/,''),file);continue}
     if(used.has(pathKey(file.relative)))continue;
     const stem=pathKey(file.relative).replace(/\.[^.]+$/,'');
     const group=loose.get(stem)||[];
     group.push(file);
     loose.set(stem,group);
    }
-   for(const files of loose.values()){
+   const modelsPerFolder=new Map<string,number>();
+   const folderOf=(key:string)=>key.includes('/')?key.replace(/\/[^/]*$/,''):'';
+   for(const stem of loose.keys()){const dir=folderOf(stem);modelsPerFolder.set(dir,(modelsPerFolder.get(dir)||0)+1)}
+   for(const [stem,files] of loose){
     const obj=files.find(file=>/\.obj$/i.test(file.name));
     const rhino=files.find(file=>/\.3dm$/i.test(file.name));
     const representative=obj||rhino;
@@ -154,6 +161,12 @@ export async function scanObjectFolders(library:string,sources:SourceFolder[],li
      linked:true,localFolder:folder,status:'linked',obj:obj?.relative,rhino:rhino?.relative,
      upAxis:/^WF_RES_/i.test(name)?'Y':'Z',
     };
+    const dir=folderOf(stem);
+    const image=images.get(stem)||(modelsPerFolder.get(dir)===1?images.get(dir?dir+'/preview':'preview'):undefined);
+    if(image)asset.preview=image.relative;
+    // Unpacked volumes are laid out as <volume>/<model>/<model>.obj: the volume is the collection.
+    const parts=representative.relative.split(/[\\/]/);
+    if(parts.length>=3)asset.collection=parts[parts.length-3];
     models.push({asset,files,primary:false});
    }
    return {models,error:''};

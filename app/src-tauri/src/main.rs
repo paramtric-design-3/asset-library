@@ -5,6 +5,8 @@ mod textures;
 mod sources;
 mod files;
 mod updater;
+mod volumes;
+mod unpack;
 #[cfg(windows)]
 mod tray;
 #[tauri::command]
@@ -29,6 +31,12 @@ fn main() {
             files::scan_files,
             files::open_file,
             files::reveal_file,
+            unpack::find_volumes,
+            unpack::volume_status,
+            unpack::volume_jobs,
+            unpack::inspect_volume,
+            unpack::queue_volume,
+            unpack::stop_volume,
             textures::scan_textures,
             textures::read_texture,
             library_path,

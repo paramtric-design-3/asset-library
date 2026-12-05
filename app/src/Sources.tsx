@@ -2,12 +2,13 @@ import {useEffect,useRef,useState} from 'react';
 import {invoke} from '@tauri-apps/api/core';
 import {open} from '@tauri-apps/plugin-dialog';
 import {Glyph} from './Glyph';
+import {Volumes} from './Volumes';
 import {folderName,libraries,libraryLabel,librarySource,pathKey,pickerStart,type SourceFolder,type SourceKind} from './sourceFolders';
 
 const missingNote='Folder not found. It may have been moved, renamed or not synced yet.';
 type Listing={names:string[]}|{error:string};
 
-export function Sources({desktop,library,librarySubfolders,onLibrarySubfolders,folders,missing,onChange,onLink,onChooseLibrary,linkPath}:{desktop:boolean;library:string;librarySubfolders?:Record<string,SourceKind>;onLibrarySubfolders:(subfolders:Record<string,SourceKind>)=>void;folders:SourceFolder[];missing:Set<string>;onChange:(folders:SourceFolder[])=>void;onLink:()=>void;onChooseLibrary:()=>void;linkPath:string}) {
+export function Sources({desktop,library,librarySubfolders,onLibrarySubfolders,folders,missing,onChange,onLink,onChooseLibrary,linkPath,unpackFolder,onChooseUnpackFolder,onUnpacked}:{unpackFolder:string;onChooseUnpackFolder:()=>void;onUnpacked:()=>void;desktop:boolean;library:string;librarySubfolders?:Record<string,SourceKind>;onLibrarySubfolders:(subfolders:Record<string,SourceKind>)=>void;folders:SourceFolder[];missing:Set<string>;onChange:(folders:SourceFolder[])=>void;onLink:()=>void;onChooseLibrary:()=>void;linkPath:string}) {
  const [pending,setPending]=useState('');
  const main=library?librarySource(library,librarySubfolders):null;
  // The main library and folders split per subfolder start expanded, so their subfolders are visible.
@@ -127,6 +128,7 @@ export function Sources({desktop,library,librarySubfolders,onLibrarySubfolders,f
      </li>;
     })}
    </ul>
+   <Volumes folders={[...(library&&!libraryMissing?[library]:[]),...folders.filter(folder=>!missing.has(pathKey(folder.path))).map(folder=>folder.path)]} destination={unpackFolder} onChooseDestination={onChooseUnpackFolder} onUnpacked={onUnpacked}/>
    <dialog className="source-type-dialog" ref={dialog} aria-labelledby="source-type-title">
     <h2 id="source-type-title">Choose a library</h2>
     <p>{pending}</p>
