@@ -169,3 +169,20 @@ dialog{overscroll-behavior:contain}
 .sheet-top .sheet-close:hover{background:#eeede7}
 .sheet-bottom{display:flex;justify-content:flex-end}
 .sheet-bottom .sheet-bin{margin:0}
+/* Volumes (.isz / .iso) on the Sources page */
+.volumes{margin-top:48px}
+.volumes-heading{display:flex;justify-content:space-between;align-items:end;gap:16px}
+.volumes-heading h2{margin:0;font-size:18px;font-weight:400}
+.volumes-actions{display:flex;gap:8px}
+.volumes button{padding:5px 10px;font-size:12px}
+.volumes-note{color:var(--muted);font-size:12px;max-width:640px}
+.volumes-destination{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;margin:0}
+.volumes-destination strong,.volumes-destination small,.volume-name strong,.volume-name small{display:block;overflow-wrap:anywhere}
+.volumes-destination small,.volume-name small{color:var(--muted);font-size:12px;line-height:16px}
+.volume-list{list-style:none;margin:0;padding:0}
+.volume-list>li{display:grid;grid-template-columns:minmax(0,1fr) minmax(120px,auto) auto;gap:12px;align-items:center;padding:12px 0}
+.volume-status{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.volume-status.error{color:#b33a32}
+.volume-buttons{display:flex;gap:8px;justify-content:end}
+.volume-name details{font-size:12px;color:var(--muted);margin-top:4px}
+.volume-name details ul{margin:4px 0 0;padding-left:16px;max-height:160px;overflow:auto}
