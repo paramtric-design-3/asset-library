@@ -78,3 +78,25 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 .app-shell.no-nav .workspace>main>.catalogue-toolbar:first-child{padding-top:12px}
 @media(min-width:1600px){.app-shell .catalogue-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
 @media(min-width:1900px){.app-shell .catalogue-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
+
+/* Settings: quiet rows with a label and a value, divided by hairlines. */
+.settings-list{display:block;max-width:720px;border-top:var(--rule-width) solid var(--ink-15)}
+.settings-row{display:grid;grid-template-columns:180px minmax(0,1fr);gap:20px;align-items:baseline;padding:14px 0;border-bottom:var(--rule-width) solid var(--ink-15)}
+.settings-label{color:var(--ink-70)}
+.settings-value{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px}
+.settings-choice{display:flex;gap:16px}
+.settings-choice button,.settings-link{padding:0;border:0;border-radius:0;background:none;color:var(--ink-50)}
+.settings-choice button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+.settings-choice button:hover:not(:disabled),.settings-link:hover:not(:disabled){background:none;color:var(--ink)}
+.settings-link{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+.settings-list .update-status{margin:0;font-family:var(--font-mono);font-size:13px;font-weight:400;color:var(--ink)}
+.settings-list .update-status--available{color:var(--accent)}
+.settings-list .update-status--error{color:#b33a32}
+
+/* Sources: folder icon in front of the name, the expand arrow at the end of the row. */
+.source-folders>li.source-row{grid-template-columns:minmax(0,1fr) auto 36px 36px}
+.source-main{gap:10px}
+.icon-action.source-folder{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:6px;background:transparent;flex:none}
+.source-expand{justify-self:center}
+.source-subfolders{margin-left:18px;padding-left:28px}
+.source-subfolders li{grid-template-columns:minmax(0,1fr) auto 36px 36px}

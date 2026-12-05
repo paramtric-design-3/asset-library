@@ -26,14 +26,14 @@ export function Updates(){
    setUpdate(next);
    if(next){
     setState('available');
-    setStatus('Installed '+installed+' · Update available');
+    setStatus(installed+' · Update available');
    }else{
     setState('current');
-    setStatus('Version '+installed+' · Up to date');
+    setStatus(installed+' · Up to date');
    }
   }catch(e){
    setState('error');
-   setStatus('Version '+(version||'unknown')+' · Update check failed: '+String(e));
+   setStatus((version||'unknown')+' · Update check failed: '+String(e));
   }finally{
    setBusy(false);
   }
@@ -65,15 +65,19 @@ export function Updates(){
   }
  }
 
- return <section className="updates-panel">
-  <h2>Updates</h2>
-  <div className="update-channel-switch" role="group" aria-label="Update channel">
-   <button type="button" className={channel==='stable'?'selected':''} aria-pressed={channel==='stable'} disabled={busy} onClick={()=>chooseChannel('stable')}>Stable</button>
-   <button type="button" className={channel==='development'?'selected':''} aria-pressed={channel==='development'} disabled={busy} onClick={()=>chooseChannel('development')}>Development</button>
+ return <section className="updates-panel settings-list" aria-label="Updates">
+  <div className="settings-row">
+   <span className="settings-label">Update channel</span>
+   <span className="settings-choice" role="group" aria-label="Update channel">
+    {(['stable','development'] as const).map(option=><button key={option} type="button" aria-pressed={channel===option} disabled={busy} onClick={()=>chooseChannel(option)}>{option==='stable'?'Stable':'Development'}</button>)}
+   </span>
   </div>
-  <p className={'update-status update-status--'+state} role="status" aria-live="polite">{status}</p>
-  <button className={update?"update-install":undefined} disabled={busy} onClick={()=>update?void install():void refresh()}>
-   {busy?"Please wait…":update?"Update to "+update.version:"Check for updates"}
-  </button>
+  <div className="settings-row">
+   <span className="settings-label">Version</span>
+   <span className="settings-value">
+    <span className={'update-status update-status--'+state} role="status" aria-live="polite">{status}</span>
+    <button type="button" className="settings-link" disabled={busy} onClick={()=>update?void install():void refresh()}>{busy?"Please wait…":update?"Update to "+update.version:"Check for updates"}</button>
+   </span>
+  </div>
  </section>;
 }
