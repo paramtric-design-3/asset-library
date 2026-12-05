@@ -18,6 +18,7 @@ import {families,obj} from './parametric';
 import {preview} from './preview';
 import {renderPreview} from './renderPreview';
 import './style.css';
+import './fjbc.css';
 import {ModelViewer} from './ModelViewer';
 import {usePreferences} from './preferences';
 import {isTauri,invoke} from '@tauri-apps/api/core';

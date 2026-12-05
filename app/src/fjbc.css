@@ -1,0 +1,45 @@
+/* FJBC design system: the drawing sheet. Tokens and fonts from the FJBC design system (tokens.css, SIL OFL fonts). */
+@font-face{font-family:"BDO Grotesk";src:url(./fonts/BDOGrotesk-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"BDO Grotesk";src:url(./fonts/BDOGrotesk-Medium.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Geist Mono";src:url(./fonts/GeistMono-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Geist Mono";src:url(./fonts/GeistMono-Medium.woff2) format("woff2");font-weight:500;font-display:swap}
+:root{
+ --bg:#eaeaea;--ink:#131313;--ink-70:rgba(19,19,19,.7);--ink-50:rgba(19,19,19,.5);--ink-15:rgba(19,19,19,.15);--accent:#d5593e;--white:#fff;--media-empty:#d6d6d6;
+ --hover:rgba(19,19,19,.06);
+ --font-sans:"BDO Grotesk",-apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif;--font-mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
+ --ease:cubic-bezier(.625,.05,0,1);
+ /* The app's own names point at the FJBC tokens. */
+ --paper:var(--bg);--line:var(--ink-15);--muted:var(--ink-70);
+ font-family:var(--font-sans);color:var(--ink);background:var(--bg);font-size:15px;-webkit-font-smoothing:antialiased;
+}
+body{background:var(--bg)}
+button,input,select{border-radius:3px;border-color:var(--ink-15);transition:background-color .3s var(--ease),border-color .3s var(--ease),color .3s var(--ease)}
+button:hover:not(:disabled){border-color:var(--ink)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:2px}
+h1,h2,.catalogue-heading h1{font-weight:400;letter-spacing:-.01em}
+
+/* Numbers that measure or count are set in Geist Mono. */
+.nav-count,.toolbar-actions>span,.file-size,.file-type,.object .label small,.search-section-head small,.search-results [role=status],.source-folders small,.library-path{font-family:var(--font-mono);font-feature-settings:"zero" 0}
+.object .label small,.file-size,.file-type{font-size:12px}
+
+/* Navigation: an active link gets the orange block with white text. */
+.nav-search{border-radius:4px}
+.nav-search:focus-within,.nav-search.active{border-color:var(--ink)}
+.nav-item{border-radius:2px;font-weight:400}
+.nav-top{font-weight:500}
+.nav-item:hover:not(:disabled){background:var(--hover);border-color:transparent}
+.nav-item[aria-current=page]{background:var(--accent);color:var(--white)}
+.nav-item[aria-current=true]{background:transparent}
+.nav-count{background:var(--ink-15);color:var(--ink);border-radius:3px}
+.nav-item[aria-current=page] .nav-count{background:rgba(255,255,255,.25);color:var(--white)}
+.nav-child{color:var(--ink-70)}
+.nav-child[aria-current=page]{color:var(--white)}
+
+/* Flat surfaces: no shadows on fixed parts; hairlines instead of frames. */
+.library-options,.header-controls .search-bar,.settings-dropdown{box-shadow:none}
+.preview,.texture-image{border-radius:4px;background:var(--media-empty)}
+dialog{background:var(--bg);border:0;border-radius:4px}
+.icon-action:hover:not(:disabled){background:var(--hover)}
+.file-row{border-bottom-color:var(--ink-15)}
+.settings-dropdown,.library-options{background:var(--bg)}
+.nav-item .nav-count,.nav-item[aria-current=true] .nav-count{background:var(--ink-15);color:var(--ink)}
