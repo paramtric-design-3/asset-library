@@ -66,7 +66,7 @@ export function Updates(){
  }
 
  return <section className="updates-panel">
-  <h1>Updates</h1>
+  <h2>Updates</h2>
   <div className="update-channel-switch" role="group" aria-label="Update channel">
    <button type="button" className={channel==='stable'?'selected':''} aria-pressed={channel==='stable'} disabled={busy} onClick={()=>chooseChannel('stable')}>Stable</button>
    <button type="button" className={channel==='development'?'selected':''} aria-pressed={channel==='development'} disabled={busy} onClick={()=>chooseChannel('development')}>Development</button>
