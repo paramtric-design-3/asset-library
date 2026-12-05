@@ -2,6 +2,7 @@ import {useEffect,useRef,useState} from 'react';
 import {invoke} from '@tauri-apps/api/core';
 import {open} from '@tauri-apps/plugin-dialog';
 import {Glyph} from './Glyph';
+import {LinkMenu} from './LinkMenu';
 import {Volumes} from './Volumes';
 import {folderName,libraries,libraryLabel,librarySource,pathKey,pickerStart,type SourceFolder,type SourceKind} from './sourceFolders';
 
@@ -57,7 +58,7 @@ export function Sources({desktop,library,librarySubfolders,onLibrarySubfolders,f
 
  function assign(kind:SourceKind|'unassigned') {
   onChange([...folders.filter(folder=>pathKey(folder.path)!==pathKey(pending)),{path:pending,kind}]);
-  if(kind==='unassigned')setExpanded(current=>new Set(current).add(pathKey(pending)));
+  if(kind==='unassigned'||kind==='objects')setExpanded(current=>new Set(current).add(pathKey(pending)));
   dialog.current?.close();
  }
 
@@ -76,16 +77,14 @@ export function Sources({desktop,library,librarySubfolders,onLibrarySubfolders,f
   const present=new Set(listing.names.map(name=>name.toLowerCase()));
   const gone=Object.keys(assigned).filter(name=>!present.has(name.toLowerCase()));
   if(!listing.names.length&&!gone.length)return <li className="source-subfolder-note"><small>This folder has no subfolders.</small></li>;
-  const inherit=folder.kind==='unassigned'?'Not used':'Same as folder ('+libraryLabel(folder.kind)+')';
+  const inherit=folder.kind==='unassigned'?'Not linked':'Same as folder ('+libraryLabel(folder.kind)+')';
+  const options=[{value:'',label:inherit},...libraries.map(item=>({value:item.kind,label:item.label}))];
   return <>
    {listing.names.map(name=>{
     const own=Object.entries(assigned).find(([key])=>key.toLowerCase()===name.toLowerCase());
     return <li key={name}>
      <span><strong>{name}</strong></span>
-     <select aria-label={'Library for '+name} value={own?.[1]||''} onChange={e=>setSubfolder(folder,own?.[0]||name,e.target.value as SourceKind|'')}>
-      <option value="">{inherit}</option>
-      {libraries.map(item=><option key={item.kind} value={item.kind}>{item.label}</option>)}
-     </select>
+     <LinkMenu label={'Library for '+name} value={own?.[1]||''} linked={!!own||folder.kind!=='unassigned'} options={options} onChange={value=>setSubfolder(folder,own?.[0]||name,value as SourceKind|'')}/>
     </li>;
    })}
    {gone.map(name=><li key={name} className="missing">
@@ -120,10 +119,7 @@ export function Sources({desktop,library,librarySubfolders,onLibrarySubfolders,f
        <span><strong>{folderName(folder.path)}</strong><small>{folder.path}</small>{lost&&<small className="source-missing-note">{missingNote}</small>}</span>
       </span>
       {lost?<span className="source-status"><span className="source-missing-label">Not found</span><button className="source-locate" onClick={()=>void locate(folder)}>Locate…</button></span>:
-       <select aria-label={'Library for '+folderName(folder.path)} value={folder.kind==='unassigned'?'':folder.kind} onChange={e=>setKind(folder,(e.target.value||'unassigned') as SourceKind|'unassigned')}>
-        <option value="">Per subfolder</option>
-        {libraries.map(item=><option key={item.kind} value={item.kind}>{item.label}</option>)}
-       </select>}
+       <LinkMenu label={'Library for '+folderName(folder.path)} value={folder.kind==='unassigned'?'':folder.kind} linked={folder.kind!=='unassigned'} options={[{value:'',label:'Per subfolder'},...libraries.map(item=>({value:item.kind,label:item.label}))]} onChange={value=>setKind(folder,(value||'unassigned') as SourceKind|'unassigned')}/>}
       <button className="icon-action source-unlink" title="Unlink folder" aria-label={'Unlink '+folder.path} onClick={()=>onChange(folders.filter(row=>row!==folder))}><Glyph kind="unlink"/></button>
       <button type="button" className="source-expand" aria-expanded={shown} disabled={lost} title={shown?'Hide subfolders':'Show subfolders'} aria-label={(shown?'Hide subfolders of ':'Show subfolders of ')+folderName(folder.path)} onClick={()=>toggle(folder)}><span className="library-chevron" aria-hidden="true"/></button>
       {shown&&<ul className="source-subfolders" aria-label={'Subfolders of '+folderName(folder.path)}>{subfolderRows(folder)}</ul>}
@@ -134,9 +130,12 @@ export function Sources({desktop,library,librarySubfolders,onLibrarySubfolders,f
    <dialog className="source-type-dialog" ref={dialog} aria-labelledby="source-type-title">
     <h2 id="source-type-title">Choose a library</h2>
     <p>{pending}</p>
-    {libraries.map(item=><button key={item.kind} onClick={()=>assign(item.kind)}>{item.label}</button>)}
-    <button onClick={()=>assign('unassigned')}>Per subfolder</button>
-    <button onClick={()=>dialog.current?.close()}>Cancel</button>
+    <div className="source-type-options">
+     <button onClick={()=>assign('objects')}>Objects<small>3D objecten, 2D objecten and Materialen; split per subfolder with the link icon</small></button>
+     <button onClick={()=>assign('templates')}>Templates</button>
+     <button onClick={()=>assign('resources')}>Resources</button>
+    </div>
+    <button className="source-type-cancel" onClick={()=>dialog.current?.close()}>Cancel</button>
    </dialog>
   </>}
  </main>;
