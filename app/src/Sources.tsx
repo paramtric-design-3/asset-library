@@ -104,18 +104,19 @@ export function Sources({desktop,library,librarySubfolders,onLibrarySubfolders,f
    <ul className="source-folders" aria-label="Library folders">
     {(()=>{const shown=!!main&&expanded.has(pathKey(library))&&!libraryMissing;return <li className={'source-row'+(libraryMissing?' missing':'')}>
      <span className="source-main">
-      <button type="button" className="source-expand" aria-expanded={shown} disabled={!main||libraryMissing} title={shown?'Hide subfolders':'Show subfolders'} aria-label={(shown?'Hide subfolders of ':'Show subfolders of ')+'the main library'} onClick={()=>main&&toggle(main)}><span className="library-chevron" aria-hidden="true"/></button>
+      <button className="icon-action source-folder" title="Change main library folder" aria-label="Change main library folder" onClick={onChooseLibrary}><Glyph kind="folder"/></button>
       <span><strong>{library?folderName(library):'Library'}</strong><small>{library||'Folder unavailable'}</small>{libraryMissing&&<small className="source-missing-note">{missingNote} Choose the main library folder again.</small>}</span>
      </span>
      <span className="source-kind">{libraryMissing?<span className="source-missing-label">Main library not found</span>:'Main library · '+libraryLabel('objects')}</span>
-     <button className="icon-action source-unlink" title="Change main library folder" aria-label="Change main library folder" onClick={onChooseLibrary}><Glyph kind="folder"/></button>
+     <span className="source-spacer" aria-hidden="true"/>
+     <button type="button" className="source-expand" aria-expanded={shown} disabled={!main||libraryMissing} title={shown?'Hide subfolders':'Show subfolders'} aria-label={(shown?'Hide subfolders of ':'Show subfolders of ')+'the main library'} onClick={()=>main&&toggle(main)}><span className="library-chevron" aria-hidden="true"/></button>
      {shown&&main&&<ul className="source-subfolders" aria-label="Subfolders of the main library">{subfolderRows(main)}</ul>}
     </li>})()}
     {folders.map(folder=>{
      const key=pathKey(folder.path),lost=missing.has(key),shown=expanded.has(key)&&!lost;
      return <li key={key} className={'source-row'+(lost?' missing':'')}>
       <span className="source-main">
-       <button type="button" className="source-expand" aria-expanded={shown} disabled={lost} title={shown?'Hide subfolders':'Show subfolders'} aria-label={(shown?'Hide subfolders of ':'Show subfolders of ')+folderName(folder.path)} onClick={()=>toggle(folder)}><span className="library-chevron" aria-hidden="true"/></button>
+       <button className="icon-action source-folder" title="Change folder" aria-label={'Change folder for '+folderName(folder.path)} onClick={()=>void locate(folder)}><Glyph kind="folder"/></button>
        <span><strong>{folderName(folder.path)}</strong><small>{folder.path}</small>{lost&&<small className="source-missing-note">{missingNote}</small>}</span>
       </span>
       {lost?<span className="source-status"><span className="source-missing-label">Not found</span><button className="source-locate" onClick={()=>void locate(folder)}>Locate…</button></span>:
@@ -124,6 +125,7 @@ export function Sources({desktop,library,librarySubfolders,onLibrarySubfolders,f
         {libraries.map(item=><option key={item.kind} value={item.kind}>{item.label}</option>)}
        </select>}
       <button className="icon-action source-unlink" title="Unlink folder" aria-label={'Unlink '+folder.path} onClick={()=>onChange(folders.filter(row=>row!==folder))}><Glyph kind="unlink"/></button>
+      <button type="button" className="source-expand" aria-expanded={shown} disabled={lost} title={shown?'Hide subfolders':'Show subfolders'} aria-label={(shown?'Hide subfolders of ':'Show subfolders of ')+folderName(folder.path)} onClick={()=>toggle(folder)}><span className="library-chevron" aria-hidden="true"/></button>
       {shown&&<ul className="source-subfolders" aria-label={'Subfolders of '+folderName(folder.path)}>{subfolderRows(folder)}</ul>}
      </li>;
     })}
