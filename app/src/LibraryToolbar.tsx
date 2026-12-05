@@ -12,7 +12,6 @@ export function LibraryToolbar({title,count,library,onRefresh,refreshDisabled,on
    <h1>{title}</h1>
   </div>
   <div className="toolbar-actions">
-   <span>{count} {noun}</span>
    {onRefresh&&<button className="icon-action" title="Refresh library" aria-label="Refresh library" disabled={refreshDisabled} onClick={onRefresh}><Glyph kind="refresh"/></button>}
    {children}
    {onAdd&&<button className="icon-action" title={addLabel} aria-label={addLabel} disabled={addDisabled} onClick={onAdd}><Glyph kind="plus"/></button>}

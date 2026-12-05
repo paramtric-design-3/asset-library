@@ -60,3 +60,21 @@ dialog{background:var(--bg);border:0;border-radius:4px}
 .library-toolbar .catalogue-heading h1{line-height:40px;margin:0}
 .app-nav{top:var(--app-header-height)}
 .app-nav{padding-top:44px;top:calc(var(--app-header-height) - 32px)}
+
+/* One layout across the full window: header, navigation and content share the same outer edges. */
+:root{--edge:clamp(20px,3vw,48px)}
+.app-header{max-width:none;margin:0;padding-left:var(--edge);padding-right:var(--edge)}
+.app-shell{max-width:none;padding-left:var(--edge);padding-right:var(--edge)}
+.app-shell .workspace{max-width:none;padding:32px 0 60px 40px}
+.app-shell.no-nav{display:block}
+.app-shell.no-nav .workspace{padding-left:0}
+footer{max-width:none;margin:0 var(--edge);padding:20px 0}
+/* Toolbar icons end on the same right edge as the menu button in the header. */
+.toolbar-actions{gap:8px}
+.library-toolbar{align-items:center}
+/* The Products count stays in the background. */
+.nav-item .nav-count,.nav-item[aria-current=true] .nav-count,.nav-item[aria-current=page] .nav-count{min-width:0;padding:0;background:none;color:var(--ink-50);font-size:11px}
+.settings-page .updates-panel h2{margin:8px 0 16px;font-size:20px;font-weight:400}
+.app-shell.no-nav .workspace>main>.catalogue-toolbar:first-child{padding-top:12px}
+@media(min-width:1600px){.app-shell .catalogue-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(min-width:1900px){.app-shell .catalogue-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
