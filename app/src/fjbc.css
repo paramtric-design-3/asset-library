@@ -19,8 +19,9 @@ button:hover:not(:disabled){border-color:var(--ink)}
 h1,h2,.catalogue-heading h1{font-weight:400;letter-spacing:-.01em}
 
 /* Numbers that measure or count are set in Geist Mono. */
-.nav-count,.toolbar-actions>span,.file-size,.file-type,.object .label small,.search-section-head small,.search-results [role=status],.source-folders small,.library-path{font-family:var(--font-mono);font-feature-settings:"zero" 0}
-.object .label small,.file-size,.file-type{font-size:12px}
+.nav-count,.toolbar-actions>span,.file-size,.file-type,.search-section-head small,.search-results [role=status],.source-folders small,.library-path{font-family:var(--font-mono);font-feature-settings:"zero" 0}
+.file-size,.file-type{font-size:12px}
+.object .label small{font-family:var(--font-sans);font-size:13px;color:var(--ink-70);text-transform:none;letter-spacing:0}
 
 /* Navigation: an active link gets the orange block with white text. */
 .nav-search{border-radius:4px}
@@ -43,3 +44,19 @@ dialog{background:var(--bg);border:0;border-radius:4px}
 .file-row{border-bottom-color:var(--ink-15)}
 .settings-dropdown,.library-options{background:var(--bg)}
 .nav-item .nav-count,.nav-item[aria-current=true] .nav-count{background:var(--ink-15);color:var(--ink)}
+
+/* Alignment: search, Products, children, Templates and Resources share one left line; the nav starts level with the page title. */
+.app-nav{padding-top:12px}
+.nav-search{height:40px;padding:0 12px;margin-bottom:16px}
+.nav-item{padding:8px 12px}
+.nav-children{margin:2px 0 10px 12px;padding-left:0}
+.nav-child{padding-left:12px;border-radius:0 2px 2px 0}
+/* Selection in grey; orange stays for focus and the brand. */
+.nav-item[aria-current=page],.nav-child[aria-current=page]{background:var(--ink-15);color:var(--ink);font-weight:500}
+.nav-item[aria-current=page] .nav-count{background:var(--bg);color:var(--ink)}
+/* The grid sits closer under the title. */
+.library-toolbar{padding:12px 0 8px}
+.catalogue-toolbar{margin-bottom:12px}
+.library-toolbar .catalogue-heading h1{line-height:40px;margin:0}
+.app-nav{top:var(--app-header-height)}
+.app-nav{padding-top:44px;top:calc(var(--app-header-height) - 32px)}
