@@ -100,3 +100,57 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 .source-expand{justify-self:center}
 .source-subfolders{margin-left:18px;padding-left:28px}
 .source-subfolders li{grid-template-columns:minmax(0,1fr) auto 36px 36px}
+
+/* Navigation selection: dark text and a mark on the line, no block. */
+.nav-item[aria-current=page],.nav-child[aria-current=page]{background:none;color:var(--ink);font-weight:500}
+.nav-child[aria-current=page]{box-shadow:-1px 0 0 var(--ink)}
+.nav-top[aria-current=page]{background:var(--hover)}
+.nav-item:not(.nav-top):not([aria-current]){color:var(--ink-70)}
+.nav-item:hover:not(:disabled){color:var(--ink)}
+
+/* Search clear: a thin cross in ink instead of the browser's own. */
+.nav-search input::-webkit-search-cancel-button{-webkit-appearance:none;appearance:none;display:none}
+.nav-search-clear{display:grid;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:2px;background:none;color:var(--ink-70);flex:none}
+.nav-search-clear .glyph{width:14px;height:14px}
+.nav-search-clear:hover:not(:disabled){background:var(--hover);color:var(--ink)}
+
+/* Link menu on Sources rows: one icon, a small menu like the main menu. */
+.link-menu{position:relative}
+.link-menu summary{display:grid;place-items:center;width:36px;height:36px;border-radius:6px;list-style:none;cursor:pointer;color:var(--ink-50)}
+.link-menu summary::-webkit-details-marker{display:none}
+.link-menu.linked summary{color:var(--ink)}
+.link-menu summary:hover,.link-menu[open] summary{background:var(--hover);color:var(--ink)}
+.link-menu summary .glyph{width:18px;height:18px}
+.link-options{position:absolute;z-index:20;right:0;top:calc(100% + 6px);min-width:220px;padding:5px;border:var(--rule-width) solid var(--ink-15);border-radius:4px;background:var(--bg)}
+.link-options button{display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border:0;border-radius:2px;background:none;text-align:left;white-space:nowrap}
+.link-options button:hover:not(:disabled){background:var(--hover)}
+.link-check{display:grid;place-items:center;width:16px;height:16px}
+.link-check .glyph{width:14px;height:14px}
+.source-folders>li.source-row{grid-template-columns:minmax(0,1fr) auto 36px 36px}
+.source-subfolders li{grid-template-columns:minmax(0,1fr) 36px 36px}
+
+/* Choose a library: quiet text choices. */
+.source-type-dialog{width:min(460px,90vw);padding:28px;border:var(--rule-width) solid var(--ink-15);border-radius:4px;background:var(--bg)}
+.source-type-dialog h2{margin:0 0 6px;font-size:24px;font-weight:400}
+.source-type-dialog>p{margin:0 0 18px;color:var(--ink-70);font-family:var(--font-mono);font-size:12px}
+.source-type-options{border-top:var(--rule-width) solid var(--ink-15)}
+.source-type-options button{display:block;width:100%;padding:12px 0;border:0;border-bottom:var(--rule-width) solid var(--ink-15);border-radius:0;background:none;text-align:left;font-size:16px}
+.source-type-options button small{display:block;margin-top:2px;color:var(--ink-70);font-size:12px}
+.source-type-options button:hover:not(:disabled){background:none;padding-left:6px;transition:padding .45s var(--ease)}
+.source-type-cancel{margin-top:16px;padding:0;border:0;background:none;color:var(--ink-70);text-decoration:underline;text-underline-offset:4px}
+.source-type-cancel:hover:not(:disabled){background:none;color:var(--ink)}
+
+/* Active filters under the title. */
+.library-toolbar{flex-wrap:wrap}
+.active-filters{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.filter-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 10px;border:var(--rule-width) solid var(--ink-15);border-radius:3px;background:none;font-size:13px}
+.filter-chip .glyph{width:12px;height:12px;color:var(--ink-70)}
+.filter-clear{padding:4px 6px;border:0;background:none;color:var(--ink-70);font-size:13px;text-decoration:underline;text-underline-offset:3px}
+.filter-clear:hover:not(:disabled){background:none;color:var(--ink)}
+
+/* Refresh: the icon turns while it runs, then a short confirmation. */
+.icon-action.refreshing .glyph{animation:refresh-turn .9s var(--ease) infinite}
+@keyframes refresh-turn{to{transform:rotate(360deg)}}
+.refresh-note{color:var(--ink-70);font-size:13px}
+@media(prefers-reduced-motion:reduce){.icon-action.refreshing .glyph{animation:none;opacity:.5}}
+.toolbar-actions>.refresh-note{font-family:var(--font-sans)}

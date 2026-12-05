@@ -25,7 +25,7 @@ export function Textures({library,rows,status:scanStatus,onRefresh,hasFolders,on
   else if(!selected&&details.current?.open)details.current.close();
  },[selected]);
  return <main className="texture-library">
-  <LibraryToolbar title={label} count={filtered.length} library={library} onRefresh={desktop?()=>{setNote('');onRefresh()}:undefined} refreshDisabled={!hasFolders||status===scanning} onAdd={desktop?onLink:undefined} addLabel="Link folder" filtersOpen={filtersOpen} onFilters={()=>{if(!filtersOpen)window.scrollTo({top:0});setFiltersOpen(!filtersOpen)}}/>
+  <LibraryToolbar title={label} count={filtered.length} library={library} onRefresh={desktop?()=>{setNote('');onRefresh()}:undefined} refreshDisabled={!hasFolders||status===scanning} filters={[query&&{label:'“'+query+'”',clear:clearQuery},category&&{label:category,clear:()=>setCategory('')}].filter((f):f is {label:string;clear:()=>void}=>!!f)} onAdd={desktop?onLink:undefined} addLabel="Link folder" filtersOpen={filtersOpen} onFilters={()=>{if(!filtersOpen)window.scrollTo({top:0});setFiltersOpen(!filtersOpen)}}/>
   {!desktop?<p>Local browsing requires Asset Library Desktop.</p>:<>
   {!hasFolders&&<p>No folder is assigned to {label} yet. Assign a folder or subfolder on the Sources page.</p>}
   <div hidden={!filtersOpen}><aside className="sidebar"><div className="library-tools">
