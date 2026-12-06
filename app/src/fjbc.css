@@ -154,3 +154,24 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 .refresh-note{color:var(--ink-70);font-size:13px}
 @media(prefers-reduced-motion:reduce){.icon-action.refreshing .glyph{animation:none;opacity:.5}}
 .toolbar-actions>.refresh-note{font-family:var(--font-sans)}
+/* Unlink sits at the end of the link menu, under a thin rule. */
+.link-options .link-unlink{margin-top:5px;border-top:var(--rule-width) solid var(--ink-15);border-radius:0;padding-top:9px}
+/* Sources: the folder icon sits on the line of the folder name, and the name uses the real Medium weight. */
+.source-folders .source-main{align-items:flex-start}
+.source-folders .source-main .icon-action.source-folder{margin-top:-9px;margin-bottom:-9px}
+.source-folders strong{font-weight:500}
+/* Scrollbar: no dotted track, and the same 9px gutter on the left as the scrollbar takes on the right. */
+:root{scrollbar-gutter:stable both-edges}
+::-webkit-scrollbar-track:vertical{background:none}
+/* Updates: "Up to date" in green, and a reload icon to check again. */
+.settings-list .update-current{color:#2f7a45}
+.settings-value .icon-action.update-check{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:6px;background:transparent;align-self:center;margin:-9px 0 -9px -10px;color:var(--ink-70)}
+.settings-value .icon-action.update-check:hover:not(:disabled){background:var(--hover);color:var(--ink)}
+.settings-value .update-check:disabled{opacity:1}
+/* Folder rows: the link icon, then the chevron, so every link icon sits in one column with those of the subfolders. */
+.source-folders>li.source-row{grid-template-columns:minmax(0,1fr) auto 36px}
+.source-folders>li.source-row>.link-menu{justify-self:end}
+/* Link menu groups, as in the library menu: Objects with its parts indented on a guide line. */
+.link-options .link-group{display:block;padding:7px 10px 4px 34px;color:var(--ink);font-weight:500}
+.link-options .link-child{margin-left:18px;width:calc(100% - 18px);padding-left:12px;border-left:var(--rule-width) solid var(--ink-15);border-radius:0 2px 2px 0}
+.link-options .link-child .link-check{margin-left:-6px}
