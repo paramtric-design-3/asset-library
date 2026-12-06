@@ -11,10 +11,10 @@ export function Nav({current,counts,query,onQuery,onOpen,searchRef}:{
  const [open,setOpen]=useState(()=>productKinds.includes(current as SourceKind)||localStorage.getItem('archive.navObjects')==='open');
  const toggle=()=>setOpen(was=>{try{localStorage.setItem('archive.navObjects',was?'closed':'open')}catch{/* only for this session then */}return !was});
  const item=(kind:SourceKind,className='')=><button type="button" className={'nav-item '+className} aria-current={current===kind?'page':undefined} onClick={()=>onOpen(kind)}>{libraryLabel(kind)}</button>;
- return <nav className="app-nav" aria-label="Libraries">
-  <label className={'nav-search'+(current==='search'?' active':'')}><Glyph kind="search"/><input ref={searchRef} type="search" placeholder="Search" aria-label="Search everything (Ctrl+K)" value={query} onChange={e=>onQuery(e.target.value)} onFocus={()=>{if(query)onQuery(query)}}/>{query&&<button type="button" className="nav-search-clear" title="Clear search" aria-label="Clear search" onClick={e=>{e.preventDefault();onQuery('')}}><Glyph kind="close"/></button>}</label>
+ return <nav className="app-nav" aria-label="Bibliotheken">
+  <label className={'nav-search'+(current==='search'?' active':'')}><Glyph kind="search"/><input ref={searchRef} type="search" placeholder="Zoeken" aria-label="Alles doorzoeken (Ctrl+K)" value={query} onChange={e=>onQuery(e.target.value)} onFocus={()=>{if(query)onQuery(query)}}/>{query&&<button type="button" className="nav-search-clear" title="Zoekopdracht wissen" aria-label="Zoekopdracht wissen" onClick={e=>{e.preventDefault();onQuery('')}}><Glyph kind="close"/></button>}</label>
   <div className="nav-group">
-   <button type="button" className="nav-item nav-top nav-fold" aria-expanded={open} aria-controls="nav-objects" aria-current={productKinds.includes(current as SourceKind)?'true':undefined} onClick={toggle}><span>Objects</span><span className="nav-count">{products}</span><span className="library-chevron" aria-hidden="true"/></button>
+   <button type="button" className="nav-item nav-top nav-fold" aria-expanded={open} aria-controls="nav-objects" aria-current={productKinds.includes(current as SourceKind)?'true':undefined} onClick={toggle}><span>Objecten</span><span className="nav-count">{products}</span><span className="library-chevron" aria-hidden="true"/></button>
    <div className="nav-children" id="nav-objects" hidden={!open}>{productKinds.map(kind=><span key={kind}>{item(kind,'nav-child')}</span>)}</div>
   </div>
   {item('templates','nav-top')}

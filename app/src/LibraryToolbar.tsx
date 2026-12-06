@@ -25,16 +25,16 @@ export function LibraryToolbar({title,library,onRefresh,refreshDisabled,onAdd,ad
    <h1>{title}</h1>
   </div>
   <div className="toolbar-actions">
-   {phase==='done'&&<span className="refresh-note" role="status">Updated</span>}
-   {onRefresh&&<button className={'icon-action'+(phase==='busy'?' refreshing':'')} title="Refresh library" aria-label="Refresh library" aria-busy={phase==='busy'} disabled={refreshDisabled||phase==='busy'} onClick={()=>void refresh()}><Glyph kind="refresh"/></button>}
+   {phase==='done'&&<span className="refresh-note" role="status">Bijgewerkt</span>}
+   {onRefresh&&<button className={'icon-action'+(phase==='busy'?' refreshing':'')} title="Bibliotheek vernieuwen" aria-label="Bibliotheek vernieuwen" aria-busy={phase==='busy'} disabled={refreshDisabled||phase==='busy'} onClick={()=>void refresh()}><Glyph kind="refresh"/></button>}
    {children}
    {onAdd&&<button className="icon-action" title={addLabel} aria-label={addLabel} disabled={addDisabled} onClick={onAdd}><Glyph kind="plus"/></button>}
    <ViewMenu/>
    {onFilters&&<button className="icon-action" title={'Filter '+noun} aria-label={'Filter '+noun} aria-expanded={filtersOpen} onClick={onFilters}><Glyph kind="sliders"/></button>}
   </div>
-  {filters.length>0&&<div className="active-filters" aria-label="Active filters">
-   {filters.map(filter=><button type="button" key={filter.label} className="filter-chip" title={'Remove filter '+filter.label} onClick={filter.clear}>{filter.label}<Glyph kind="close"/></button>)}
-   {filters.length>1&&<button type="button" className="filter-clear" onClick={()=>filters.forEach(filter=>filter.clear())}>Clear all</button>}
+  {filters.length>0&&<div className="active-filters" aria-label="Actieve filters">
+   {filters.map(filter=><button type="button" key={filter.label} className="filter-chip" title={'Filter verwijderen: '+filter.label} onClick={filter.clear}>{filter.label}<Glyph kind="close"/></button>)}
+   {filters.length>1&&<button type="button" className="filter-clear" onClick={()=>filters.forEach(filter=>filter.clear())}>Alles wissen</button>}
   </div>}
  </div>;
 }

@@ -23,7 +23,7 @@ export function useLibraryIndex(desktop:boolean,folders:Record<Kinds,ScanFolder[
    let active=true;
    setRows(current=>({...current,[kind]:[]}));
    if(!desktop||!list.length){setStatus(current=>({...current,[kind]:''}));return}
-   setStatus(current=>({...current,[kind]:'Scanning '+libraryLabel(kind).toLowerCase()+'…'}));
+   setStatus(current=>({...current,[kind]:'Scannen van '+libraryLabel(kind).toLowerCase()+'…'}));
    const image=kind==='objects2d'||kind==='materials';
    Promise.all(list.map(async ({path:folder,exclude})=>{
     try{
