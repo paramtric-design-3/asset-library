@@ -7,7 +7,10 @@ import {libraryLabel,type FileKind} from './sourceFolders';
 import {matches,type FileItem} from './useLibraryIndex';
 import {TextureImage} from './Textures';
 import {useLibraryView,viewClass} from './libraryView';
-import {fileThumbnail,pdfThumbnail} from './pdfThumbnail';
+import {fileText,fileThumbnail,pdfThumbnail} from './pdfThumbnail';
+
+/** Files shown as their opening text on a page. */
+const textTypes=new Set(['txt','doc','docx']);
 
 const images=new Set(['jpg','jpeg','png','webp','gif','bmp','svg']);
 
@@ -28,17 +31,19 @@ export function FileRow({item,onError}:{item:FileItem;onError:(message:string)=>
  * The file type label shows until then, and stays when the file has no preview. */
 function FilePreview({item}:{item:FileItem}) {
  const extension=item.extension.toLowerCase();
- const box=useRef<HTMLDivElement>(null),[url,setUrl]=useState('');
+ const box=useRef<HTMLDivElement>(null),[url,setUrl]=useState(''),[text,setText]=useState('');
  useEffect(()=>{
   let active=true;const el=box.current;if(!el)return;
   const watch=new IntersectionObserver(entries=>{
    if(!entries.some(entry=>entry.isIntersecting))return;
    watch.disconnect();
-   (extension==='pdf'?pdfThumbnail:fileThumbnail)(item.root,item.relative).then(found=>{if(active)setUrl(found)},()=>undefined);
+   if(textTypes.has(extension))void fileText(item.root,item.relative).then(found=>{if(active)setText(found)},()=>undefined);
+   else (extension==='pdf'?pdfThumbnail:fileThumbnail)(item.root,item.relative).then(found=>{if(active)setUrl(found)},()=>undefined);
   },{rootMargin:'400px'});
   watch.observe(el);
   return()=>{active=false;watch.disconnect()};
  },[item.root,item.relative]);
+ if(text)return <div className="file-preview file-preview-page file-preview-text" ref={box}><div className="file-text-page" aria-hidden="true">{text}</div></div>;
  return <div className={'file-preview'+(url?' file-preview-page':'')+(url&&extension==='dwg'?' file-preview-drawing':'')} ref={box}>{url?<img src={url} alt="" loading="lazy" onError={()=>setUrl('')}/>:<span>{extension||'—'}</span>}</div>;
 }
 

@@ -108,3 +108,20 @@ pub async fn file_thumbnail(folder:String,relative:String)->Result<Vec<u8>,Strin
  }
  crate::thumbnails::shell_thumbnail(&p,512)
 }
+
+/// The opening text of a .txt, .docx or .doc file, read inside the folder, for a page preview.
+#[tauri::command]
+pub async fn file_text(folder:String,relative:String)->Result<String,String>{
+ use std::io::Read;
+ let p=inside(&folder,&relative)?;
+ let extension=p.extension().and_then(|e|e.to_str()).unwrap_or("").to_ascii_lowercase();
+ let mut bytes=Vec::new();
+ let limit=if extension=="txt"{64*1024}else{40*1024*1024};
+ std::fs::File::open(&p).map_err(|e|e.to_string())?.take(limit).read_to_end(&mut bytes).map_err(|e|e.to_string())?;
+ let text=match extension.as_str(){
+  "docx"=>crate::textpreview::docx(&bytes)?,
+  "doc"=>crate::textpreview::doc(&bytes),
+  _=>crate::textpreview::plain(&bytes),
+ };
+ if text.is_empty(){Err("Geen tekst gevonden".into())}else{Ok(text)}
+}
