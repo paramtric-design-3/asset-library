@@ -103,7 +103,7 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 
 /* Navigation selection: dark text and a mark on the line, no block. */
 .nav-item[aria-current=page],.nav-child[aria-current=page]{background:none;color:var(--ink);font-weight:500}
-.nav-child[aria-current=page]{box-shadow:-1px 0 0 var(--ink)}
+.nav-child[aria-current=page]{box-shadow:-1px 0 0 var(--ink),inset 1px 0 0 var(--ink)}
 .nav-top[aria-current=page]{background:var(--hover)}
 .nav-item:not(.nav-top):not([aria-current]){color:var(--ink-70)}
 .nav-item:hover:not(:disabled){color:var(--ink)}
