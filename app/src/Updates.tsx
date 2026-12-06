@@ -1,6 +1,7 @@
 import {useEffect,useState} from 'react';
 import {getVersion} from '@tauri-apps/api/app';
 import {invoke} from '@tauri-apps/api/core';
+import {Glyph} from './Glyph';
 
 type Channel='stable'|'development';
 type UpdateInfo={version:string;notes?:string|null};
@@ -75,8 +76,9 @@ export function Updates(){
   <div className="settings-row">
    <span className="settings-label">Version</span>
    <span className="settings-value">
-    <span className={'update-status update-status--'+state} role="status" aria-live="polite">{status}</span>
-    <button type="button" className="settings-link" disabled={busy} onClick={()=>update?void install():void refresh()}>{busy?"Please wait…":update?"Update to "+update.version:"Check for updates"}</button>
+    <span className={'update-status update-status--'+state} role="status" aria-live="polite">{state==='current'&&status.endsWith(' · Up to date')?<>{status.slice(0,-' · Up to date'.length)} · <span className="update-current">Up to date</span></>:status}</span>
+    {update?<button type="button" className="settings-link" disabled={busy} onClick={()=>void install()}>{busy?"Please wait…":"Update to "+update.version}</button>:
+     <button type="button" className={'icon-action update-check'+(state==='checking'?' refreshing':'')} title="Check for updates" aria-label="Check for updates" aria-busy={state==='checking'} disabled={busy} onClick={()=>void refresh()}><Glyph kind="refresh"/></button>}
    </span>
   </div>
  </section>;
