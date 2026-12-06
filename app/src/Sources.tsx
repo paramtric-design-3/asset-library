@@ -85,7 +85,8 @@ export function Sources({desktop,library,librarySubfolders,libraryKind,onLibrary
   return <>
    {listing.names.map(name=>{
     const own=Object.entries(assigned).find(([key])=>key.toLowerCase()===name.toLowerCase());
-    return <li key={name}>
+    // Only a subfolder with its own library shows the link icon; the others show it on hover.
+    return <li key={name} className={own?'source-own':'source-inherit'}>
      <span><strong>{name}</strong></span>
      <LinkMenu label={'Bibliotheek voor '+name} value={own?.[1]||''} linked={!!own||folder.kind!=='unassigned'} options={options} onChange={value=>setSubfolder(folder,own?.[0]||name,value as SourceKind|'')}/>
     </li>;
