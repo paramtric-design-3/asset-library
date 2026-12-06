@@ -13,7 +13,7 @@ export function Search({query,objects,images,files,renderObject,onOpen,onError}:
  query:string;objects:Asset[];images:Record<ImageKind,ImageItem[]>;files:Record<FileKind,FileItem[]>;
  renderObject:(asset:Asset)=>ReactNode;onOpen:(kind:SourceKind)=>void;onError:(message:string)=>void;
 }) {
- if(!query.trim())return <main className="search-results"><div className="catalogue-toolbar"><div className="catalogue-heading"><h1>Zoeken</h1></div></div><p>Typ in het zoekveld om 3D objecten, 2D objecten, Materialen, Sjablonen en Bronnen tegelijk te doorzoeken.</p></main>;
+ if(!query.trim())return <main className="search-results"><div className="catalogue-toolbar"><div className="catalogue-heading"><h1>Zoeken</h1></div></div><p>Typ in het zoekveld om 3D objecten, 2D objecten, Materialen, Templates en Bronnen tegelijk te doorzoeken.</p></main>;
  const imageHits=(['objects2d','materials'] as const).map(kind=>({kind,hits:images[kind].filter(item=>matches(query,item.relative))}));
  const fileHits=(['templates','resources'] as const).map(kind=>({kind,hits:files[kind].filter(item=>matches(query,item.relative,item.extension))}));
  const total=objects.length+imageHits.reduce((n,s)=>n+s.hits.length,0)+fileHits.reduce((n,s)=>n+s.hits.length,0);

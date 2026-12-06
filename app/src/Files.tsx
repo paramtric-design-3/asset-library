@@ -1,4 +1,4 @@
-import {useState} from 'react';
+import {useEffect,useRef,useState} from 'react';
 import {invoke} from '@tauri-apps/api/core';
 import {LibraryToolbar} from './LibraryToolbar';
 import {useCatalogueBatch} from './useCatalogueBatch';
@@ -7,6 +7,7 @@ import {libraryLabel,type FileKind} from './sourceFolders';
 import {matches,type FileItem} from './useLibraryIndex';
 import {TextureImage} from './Textures';
 import {useLibraryView,viewClass} from './libraryView';
+import {pdfThumbnail} from './pdfThumbnail';
 
 const images=new Set(['jpg','jpeg','png','webp','gif','bmp','svg']);
 
@@ -23,11 +24,27 @@ export function FileRow({item,onError}:{item:FileItem;onError:(message:string)=>
  </li>;
 }
 
+/** The first page of a PDF, drawn once the tile scrolls into view; the type label shows until then or when drawing fails. */
+function PdfPreview({item}:{item:FileItem}) {
+ const box=useRef<HTMLDivElement>(null),[url,setUrl]=useState('');
+ useEffect(()=>{
+  let active=true;const el=box.current;if(!el)return;
+  const watch=new IntersectionObserver(entries=>{
+   if(!entries.some(entry=>entry.isIntersecting))return;
+   watch.disconnect();
+   pdfThumbnail(item.root,item.relative).then(found=>{if(active)setUrl(found)},()=>undefined);
+  },{rootMargin:'400px'});
+  watch.observe(el);
+  return()=>{active=false;watch.disconnect()};
+ },[item.root,item.relative]);
+ return <div className={'file-preview'+(url?' file-preview-page':'')} ref={box}>{url?<img src={url} alt="" loading="lazy"/>:<span>pdf</span>}</div>;
+}
+
 /** One file as a gallery tile: the image itself for pictures, otherwise a tile with the file type. Opens the file. */
 export function FileTile({item,onError}:{item:FileItem;onError:(message:string)=>void}) {
  const extension=item.extension.toLowerCase();
  return <button type="button" className="object file-tile" title={'Openen: '+item.relative} onClick={()=>void invoke('open_file',{folder:item.root,relative:item.relative}).catch(error=>onError(String(error)))}>
-  {images.has(extension)?<TextureImage folder={item.root} item={{name:item.name,relative:item.relative,category:'',bytes:item.bytes,folder:item.root}}/>:<div className="file-preview"><span>{extension||'—'}</span></div>}
+  {images.has(extension)?<TextureImage folder={item.root} item={{name:item.name,relative:item.relative,category:'',bytes:item.bytes,folder:item.root}}/>:extension==='pdf'?<PdfPreview item={item}/>:<div className="file-preview"><span>{extension||'—'}</span></div>}
   <span className="label"><strong>{catalogueTitle(item.name)}</strong><small>{[item.folder,fileSize(item.bytes)].filter(Boolean).join(' · ')}</small></span>
  </button>;
 }
