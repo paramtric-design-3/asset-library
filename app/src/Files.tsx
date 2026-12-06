@@ -39,7 +39,7 @@ function FilePreview({item}:{item:FileItem}) {
   watch.observe(el);
   return()=>{active=false;watch.disconnect()};
  },[item.root,item.relative]);
- return <div className={'file-preview'+(url?' file-preview-page':'')} ref={box}>{url?<img src={url} alt="" loading="lazy" onError={()=>setUrl('')}/>:<span>{extension||'—'}</span>}</div>;
+ return <div className={'file-preview'+(url?' file-preview-page':'')+(url&&extension==='dwg'?' file-preview-drawing':'')} ref={box}>{url?<img src={url} alt="" loading="lazy" onError={()=>setUrl('')}/>:<span>{extension||'—'}</span>}</div>;
 }
 
 /** One file as a gallery tile: the image itself for pictures, otherwise a tile with the file type. Opens the file. */
