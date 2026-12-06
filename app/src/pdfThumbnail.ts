@@ -38,3 +38,19 @@ export function pdfThumbnail(folder:string,relative:string) {
  }
  return found;
 }
+
+const shellCache=new Map<string,Promise<string>>();
+
+/** A preview for any other file: the image stored in a DWG, or the Windows thumbnail (Office, AutoCAD). */
+export function fileThumbnail(folder:string,relative:string) {
+ const key=folder+'\n'+relative;
+ let found=shellCache.get(key);
+ if(!found){
+  found=slot(async()=>{
+   const bytes=await invoke<number[]>('file_thumbnail',{folder,relative});
+   return URL.createObjectURL(new Blob([new Uint8Array(bytes)]));
+  });
+  shellCache.set(key,found);
+ }
+ return found;
+}

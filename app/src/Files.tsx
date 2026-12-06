@@ -7,7 +7,7 @@ import {libraryLabel,type FileKind} from './sourceFolders';
 import {matches,type FileItem} from './useLibraryIndex';
 import {TextureImage} from './Textures';
 import {useLibraryView,viewClass} from './libraryView';
-import {pdfThumbnail} from './pdfThumbnail';
+import {fileThumbnail,pdfThumbnail} from './pdfThumbnail';
 
 const images=new Set(['jpg','jpeg','png','webp','gif','bmp','svg']);
 
@@ -24,29 +24,38 @@ export function FileRow({item,onError}:{item:FileItem;onError:(message:string)=>
  </li>;
 }
 
-/** The first page of a PDF, drawn once the tile scrolls into view; the type label shows until then or when drawing fails. */
-function PdfPreview({item}:{item:FileItem}) {
+/** A preview drawn once the tile scrolls into view: the first page of a PDF, the image in a DWG, or the Windows thumbnail.
+ * The file type label shows until then, and stays when the file has no preview. */
+function FilePreview({item}:{item:FileItem}) {
+ const extension=item.extension.toLowerCase();
  const box=useRef<HTMLDivElement>(null),[url,setUrl]=useState('');
  useEffect(()=>{
   let active=true;const el=box.current;if(!el)return;
   const watch=new IntersectionObserver(entries=>{
    if(!entries.some(entry=>entry.isIntersecting))return;
    watch.disconnect();
-   pdfThumbnail(item.root,item.relative).then(found=>{if(active)setUrl(found)},()=>undefined);
+   (extension==='pdf'?pdfThumbnail:fileThumbnail)(item.root,item.relative).then(found=>{if(active)setUrl(found)},()=>undefined);
   },{rootMargin:'400px'});
   watch.observe(el);
   return()=>{active=false;watch.disconnect()};
  },[item.root,item.relative]);
- return <div className={'file-preview'+(url?' file-preview-page':'')} ref={box}>{url?<img src={url} alt="" loading="lazy"/>:<span>pdf</span>}</div>;
+ return <div className={'file-preview'+(url?' file-preview-page':'')} ref={box}>{url?<img src={url} alt="" loading="lazy" onError={()=>setUrl('')}/>:<span>{extension||'—'}</span>}</div>;
 }
 
 /** One file as a gallery tile: the image itself for pictures, otherwise a tile with the file type. Opens the file. */
 export function FileTile({item,onError}:{item:FileItem;onError:(message:string)=>void}) {
  const extension=item.extension.toLowerCase();
  return <button type="button" className="object file-tile" title={'Openen: '+item.relative} onClick={()=>void invoke('open_file',{folder:item.root,relative:item.relative}).catch(error=>onError(String(error)))}>
-  {images.has(extension)?<TextureImage folder={item.root} item={{name:item.name,relative:item.relative,category:'',bytes:item.bytes,folder:item.root}}/>:extension==='pdf'?<PdfPreview item={item}/>:<div className="file-preview"><span>{extension||'—'}</span></div>}
+  {images.has(extension)?<TextureImage folder={item.root} item={{name:item.name,relative:item.relative,category:'',bytes:item.bytes,folder:item.root}}/>:<FilePreview item={item}/>}
   <span className="label"><strong>{catalogueTitle(item.name)}</strong><small>{[item.folder,fileSize(item.bytes)].filter(Boolean).join(' · ')}</small></span>
  </button>;
+}
+
+/** Files grouped by the top folder they sit in, sorted by name; files in the root folder go under Overig, last. */
+function groups(items:FileItem[],top:(item:FileItem)=>string) {
+ const byFolder=new Map<string,FileItem[]>();
+ for(const item of items){const name=top(item)||'Overig';byFolder.set(name,[...(byFolder.get(name)||[]),item])}
+ return [...byFolder].sort(([a],[b])=>a==='Overig'?1:b==='Overig'?-1:a.localeCompare(b,'nl',{numeric:true}));
 }
 
 export function Files({library,rows,status,onRefresh,hasFolders,onLink,desktop,query,clearQuery}:{library:FileKind;rows:FileItem[];status:string;onRefresh:()=>void;hasFolders:boolean;onLink:()=>void;desktop:boolean;query:string;clearQuery:()=>void}) {
@@ -65,8 +74,11 @@ export function Files({library,rows,status,onRefresh,hasFolders,onLink,desktop,q
     <button onClick={()=>{setFolder('');setType('');clearQuery()}}>Filters wissen</button>
    </div></aside></div>
    <p role="status" style={{whiteSpace:'pre-wrap'}}>{note||status}</p>
-   {layout.layout==='list'?<ul className="file-list" aria-label={label}>{filtered.slice(0,limit).map(item=><FileRow key={item.root+'/'+item.relative} item={item} onError={setNote}/>)}</ul>:
-    <section className={'catalogue-grid texture-grid file-grid'+viewClass(layout)} aria-label={label}>{filtered.slice(0,limit).map(item=><FileTile key={item.root+'/'+item.relative} item={item} onError={setNote}/>)}</section>}
+   {groups(filtered.slice(0,limit),top).map(([name,items])=><section key={name} className="file-group" aria-label={name}>
+    <h2 className="file-group-title">{name}</h2>
+    {layout.layout==='list'?<ul className="file-list">{items.map(item=><FileRow key={item.root+'/'+item.relative} item={item} onError={setNote}/>)}</ul>:
+     <div className={'catalogue-grid texture-grid file-grid'+viewClass(layout)}>{items.map(item=><FileTile key={item.root+'/'+item.relative} item={item} onError={setNote}/>)}</div>}
+   </section>)}
    {!status&&hasFolders&&!filtered.length&&<p>Geen resultaten.</p>}
    {hasMore&&<div className="catalogue-marker" ref={marker} aria-hidden="true"/>}
   </>}
