@@ -99,6 +99,10 @@ pub fn read_document(folder:String,relative:String)->Result<Vec<u8>,String>{
 pub async fn file_thumbnail(folder:String,relative:String)->Result<Vec<u8>,String>{
  let p=inside(&folder,&relative)?;
  let extension=p.extension().and_then(|e|e.to_str()).unwrap_or("").to_ascii_lowercase();
+ if extension=="epub"{
+  let bytes=std::fs::read(&p).map_err(|e|e.to_string())?;
+  return crate::epub::cover(bytes);
+ }
  if extension=="dwg"{
   use std::io::Read;
   // The preview sits near the start of the file; 8 MB covers it without reading large drawings whole.
@@ -124,4 +128,13 @@ pub async fn file_text(folder:String,relative:String)->Result<String,String>{
   _=>crate::textpreview::plain(&bytes),
  };
  if text.is_empty(){Err("Geen tekst gevonden".into())}else{Ok(text)}
+}
+
+/// An EPUB book in reading order, for the built-in reader.
+#[tauri::command]
+pub async fn epub_book(folder:String,relative:String)->Result<crate::epub::Contents,String>{
+ let p=inside(&folder,&relative)?;
+ let bytes=std::fs::read(&p).map_err(|e|e.to_string())?;
+ if bytes.len()>200*1024*1024{return Err("Boek is te groot".into())}
+ crate::epub::contents(bytes)
 }

@@ -41,8 +41,8 @@ export function ModelViewer({asset,source}:{asset:Asset;source?:ModelSource}){
  const host=useRef<HTMLDivElement>(null), setView=useRef<(view:View)=>void>(()=>{}), mode=useRef<(wire:boolean)=>void>(()=>{});
  const [status,setStatus]=useState('Model laden…'),[wire,setWire]=useState(false);
  useEffect(()=>{const el=host.current;if(!el||!asset.obj)return;setStatus('Model laden…');setWire(false);let renderer:THREE.WebGLRenderer;
- try{renderer=new THREE.WebGLRenderer({antialias:true})}catch{setStatus('WebGL niet beschikbaar');return}
- let alive=true,model:THREE.Group|undefined,ground:THREE.Mesh|undefined;const scene=new THREE.Scene();scene.background=new THREE.Color(0xffffff);
+ try{renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});renderer.setClearColor(0xffffff,0)}catch{setStatus('WebGL niet beschikbaar');return}
+ let alive=true,model:THREE.Group|undefined,ground:THREE.Mesh|undefined;const scene=new THREE.Scene();
  const camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,100000);camera.up.set(0,0,1);
  const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;
  scene.add(new THREE.HemisphereLight(0xffffff,0xa0a0a0,1.55));const light=new THREE.DirectionalLight(0xffffff,2);light.castShadow=true;light.shadow.mapSize.set(1024,1024);scene.add(light,light.target);
