@@ -188,3 +188,12 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 .file-preview span{font-family:var(--font-mono);font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-70)}
 .view-list .file-preview span{font-size:10px}
 .view-menu summary.icon-action{border:0;background:none}
+/* Sidebar guide line: 2px along its whole length; the active item only darkens its own part. */
+.nav-children{border-left:2px solid var(--ink-15)}
+.nav-child[aria-current=page]{box-shadow:-2px 0 0 var(--ink)}
+/* Objects folds open: the count, then a chevron that points down when open. */
+.nav-fold .nav-count{margin-left:auto;margin-right:12px}
+.nav-fold .library-chevron{width:6px;height:6px;border-width:0 1.5px 1.5px 0;transform:translateX(-1px) rotate(-45deg);transition:transform .15s var(--ease)}
+.nav-fold[aria-expanded=true] .library-chevron{transform:translateY(-2px) rotate(45deg)}
+.nav-children[hidden]{display:none}
+.nav-search .glyph{width:18px;height:18px}
