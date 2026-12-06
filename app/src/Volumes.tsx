@@ -83,8 +83,9 @@ export function Volumes({folders,destination,onChooseDestination,onUnpacked}:{fo
  if(volumes!==null&&!volumes.length)return null;
  const open=(volumes||[]).filter(volume=>!statuses[volume.path]?.finished);
  const parent=(path:string)=>path.replace(/[\\/][^\\/]*$/,'');
- const dirs=[...new Set((volumes||[]).map(volume=>parent(volume.path)))];
- const shared=dirs.length===1?dirs[0]:'';
+ // Volumes grouped per folder: the folder is shown once, each row only names the volume.
+ const groups=new Map<string,{path:string;items:VolumeFile[]}>();
+ for(const volume of volumes||[]){const path=parent(volume.path),key=pathKey(path);const group=groups.get(key)||{path,items:[]};group.items.push(volume);groups.set(key,group)}
  const count=volumes?.length??0;
  return <section className="attention" aria-labelledby="attention-title">
   <div className="attention-heading">
@@ -95,25 +96,28 @@ export function Volumes({folders,destination,onChooseDestination,onUnpacked}:{fo
    </span>}
    <button type="button" className="source-expand" aria-expanded={expanded} aria-controls="attention-list" title={expanded?'Inklappen':'Uitklappen'} aria-label={expanded?'Bestanden verbergen':'Bestanden tonen'} onClick={()=>setExpanded(!expanded)}><span className="library-chevron" aria-hidden="true"/></button>
   </div>
-  <p className="attention-note">Asset Library kan onderstaande bestanden niet uitlezen. Pak uit of converteer naar een van de volgende bestandstypen: <code>.obj</code> en <code>.3dm</code> voor 3D objecten, <code>.jpg</code>, <code>.png</code>, <code>.webp</code>, <code>.bmp</code> en <code>.svg</code> voor 2D objecten en materialen.</p>
+  <p className="attention-note">Asset Library kan onderstaande bestanden niet uitlezen. Pak uit of converteer naar een van de volgende bestandstypen: <code>.obj</code> <code>.3dm</code> voor 3D objecten, <code>.jpg</code> <code>.png</code> <code>.webp</code> <code>.bmp</code> <code>.svg</code> voor 2D objecten en materialen.</p>
   {expanded&&<div id="attention-list">
-   <p className="attention-meta">{shared&&<span>Map <code title={shared}>{shared}</code></span>}<span>Uitpakken naar <code title={destination}>{destination||'geen map gekozen'}</code> <button className="text-action" onClick={onChooseDestination}>Wijzigen</button></span></p>
-   {volumes===null?<p className="attention-meta">Gekoppelde mappen doorzoeken…</p>:
-   <ul className="volume-list">
-    {volumes.map(volume=>{
-     const state=describe(volume),status=statuses[volume.path],content=contents[volume.path];
-     const notes=[...(status?.skippedModels||[]).map(s=>'Overgeslagen '+s.model+': '+s.reason),...(status?.warnings||[])];
-     return <li key={volume.path}>
-      <span className="volume-name"><strong>{volume.name.replace(/\.(isz|iso)$/i,'')}</strong>
-       <small><code>.{volume.name.split('.').pop()?.toLowerCase()} · {size(volume.bytes)}{shared?'':' · '+parent(volume.path)}</code></small>
-       {content&&<small>{typeof content==='string'?content:`${content.models} OBJ-modellen · ${content.files} bestanden · `+Object.entries(content.formats).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([ext,n])=>`${n} ${ext||'overig'}`).join(', ')}</small>}
-       {notes.length>0&&<details><summary>{notes.length} {notes.length===1?'melding':'meldingen'}</summary><ul>{notes.slice(0,50).map((note,i)=><li key={i}>{note}</li>)}</ul></details>}
-      </span>
-      <span className={'volume-status'+(state.error?' error':'')} role="status">{state.text}</span>
-      <span className="volume-buttons">{!content&&<button className="text-action" onClick={()=>void inspect(volume.path)}>Inhoud</button>}{state.action}</span>
-     </li>;
-    })}
-   </ul>}
+   <dl className="attention-target"><dt>Uitpakken naar</dt><dd><code title={destination}>{destination||'Geen map gekozen'}</code></dd><dd><button className="text-action" onClick={onChooseDestination}>Wijzigen</button></dd></dl>
+   {volumes===null?<p className="attention-note">Gekoppelde mappen doorzoeken…</p>:[...groups.values()].map(group=><section className="volume-group" key={group.path} aria-label={group.path}>
+    <h3 title={group.path}><span>{group.path.split(/[\\/]/).filter(Boolean).pop()}</span><small>{group.items.length} · {size(group.items.reduce((sum,v)=>sum+v.bytes,0))}</small></h3>
+    <ul className="volume-list">
+     {group.items.map(volume=>{
+      const state=describe(volume),status=statuses[volume.path],content=contents[volume.path];
+      const notes=[...(status?.skippedModels||[]).map(s=>'Overgeslagen '+s.model+': '+s.reason),...(status?.warnings||[])];
+      return <li key={volume.path} className={state.text?'has-status':''}>
+       <span className="volume-name">{volume.name.replace(/\.(isz|iso)$/i,'')}</span>
+       <code className="volume-size">.{volume.name.split('.').pop()?.toLowerCase()} · {size(volume.bytes)}</code>
+       <span className={'volume-status'+(state.error?' error':'')} role="status">{state.text}</span>
+       <span className="volume-buttons">{!content&&<button className="text-action" onClick={()=>void inspect(volume.path)}>Inhoud</button>}{state.action}</span>
+       {(content||notes.length>0)&&<div className="volume-details">
+        {content&&<small>{typeof content==='string'?content:`${content.models} OBJ-modellen · ${content.files} bestanden · `+Object.entries(content.formats).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([ext,n])=>`${n} ${ext||'overig'}`).join(', ')}</small>}
+        {notes.length>0&&<details><summary>{notes.length} {notes.length===1?'melding':'meldingen'}</summary><ul>{notes.slice(0,50).map((note,i)=><li key={i}>{note}</li>)}</ul></details>}
+       </div>}
+      </li>;
+     })}
+    </ul>
+   </section>)}
   </div>}
  </section>;
 }
