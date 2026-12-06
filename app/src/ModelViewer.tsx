@@ -39,9 +39,9 @@ async function loadMaterials(objText:string,source:ModelSource,urls:string[]){
 }
 export function ModelViewer({asset,source}:{asset:Asset;source?:ModelSource}){
  const host=useRef<HTMLDivElement>(null), setView=useRef<(view:View)=>void>(()=>{}), mode=useRef<(wire:boolean)=>void>(()=>{});
- const [status,setStatus]=useState('Loading model…'),[wire,setWire]=useState(false);
- useEffect(()=>{const el=host.current;if(!el||!asset.obj)return;setStatus('Loading model…');setWire(false);let renderer:THREE.WebGLRenderer;
- try{renderer=new THREE.WebGLRenderer({antialias:true})}catch{setStatus('WebGL unavailable');return}
+ const [status,setStatus]=useState('Model laden…'),[wire,setWire]=useState(false);
+ useEffect(()=>{const el=host.current;if(!el||!asset.obj)return;setStatus('Model laden…');setWire(false);let renderer:THREE.WebGLRenderer;
+ try{renderer=new THREE.WebGLRenderer({antialias:true})}catch{setStatus('WebGL niet beschikbaar');return}
  let alive=true,model:THREE.Group|undefined,ground:THREE.Mesh|undefined;const scene=new THREE.Scene();scene.background=new THREE.Color(0xffffff);
  const camera=new THREE.OrthographicCamera(-1,1,1,-1,.1,100000);camera.up.set(0,0,1);
  const controls=new OrbitControls(camera,renderer.domElement);controls.enableDamping=true;
@@ -53,12 +53,12 @@ export function ModelViewer({asset,source}:{asset:Asset;source?:ModelSource}){
  function dispose(obj:THREE.Object3D){obj.traverse(o=>{if(o instanceof THREE.Mesh){o.geometry.dispose();for(const m of Array.isArray(o.material)?o.material:[o.material]){for(const value of Object.values(m))if(value instanceof THREE.Texture)value.dispose();m.dispose()}}})}
  const urls:string[]=[];
  (async()=>{
-  const text=await fetch(assetUrl(asset.obj!)).then(r=>{if(!r.ok)throw Error('Model unavailable');return r.text()});
+  const text=await fetch(assetUrl(asset.obj!)).then(r=>{if(!r.ok)throw Error('Model niet beschikbaar');return r.text()});
   const materials=source?await loadMaterials(text,source,urls).catch(()=>undefined):undefined;
   if(!alive)return;
   const loader=new OBJLoader();if(materials)loader.setMaterials(materials);
   const obj=loader.parse(text);
-  if(!alive){dispose(obj);return}model=obj;if(asset.upAxis==='Y')obj.rotation.x=Math.PI/2;const bounds=new THREE.Box3().setFromObject(obj),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());if(bounds.isEmpty()){dispose(obj);setStatus('Empty model');return}
+  if(!alive){dispose(obj);return}model=obj;if(asset.upAxis==='Y')obj.rotation.x=Math.PI/2;const bounds=new THREE.Box3().setFromObject(obj),size=bounds.getSize(new THREE.Vector3()),center=bounds.getCenter(new THREE.Vector3());if(bounds.isEmpty()){dispose(obj);setStatus('Leeg model');return}
  // With an MTL the model keeps its own materials and textures; otherwise it gets the neutral surface.
  obj.traverse(o=>{if(o instanceof THREE.Mesh){if(!materials){const old=Array.isArray(o.material)?o.material:[o.material];old.forEach(m=>m.dispose());o.material=new THREE.MeshStandardMaterial(modelSurface)}o.castShadow=true;o.receiveShadow=true}});scene.add(obj);
  const shadowSpan=Math.max(size.length(),1);
@@ -69,10 +69,10 @@ export function ModelViewer({asset,source}:{asset:Asset;source?:ModelSource}){
  ground.position.set(center.x,center.y,bounds.min.z-shadowSpan*.001);ground.receiveShadow=true;scene.add(ground);
  setView.current=(view)=>{span=Math.max(size.length()*.65,1);camera.position.copy(center).add(new THREE.Vector3(...directions[view]).normalize().multiplyScalar(span*4));camera.zoom=1;controls.target.copy(center);resize();controls.update()};setView.current("axonometric");
  mode.current=value=>{if(ground)ground.visible=!value;obj.traverse(o=>{if(o instanceof THREE.Mesh)for(const m of Array.isArray(o.material)?o.material:[o.material])if('wireframe' in m)(m as THREE.MeshStandardMaterial).wireframe=value})};
- setStatus([size.x,size.y,size.z].map(n=>Math.round(n)).join(' × ')+' mm (X × Y × Z)'+(materials?' · materials from MTL':''));
- })().catch(()=>{if(alive)setStatus('Model could not be loaded')});
+ setStatus([size.x,size.y,size.z].map(n=>Math.round(n)).join(' × ')+' mm (X × Y × Z)'+(materials?' · materialen uit MTL':''));
+ })().catch(()=>{if(alive)setStatus('Model kan niet worden geladen')});
  renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera)});
  return()=>{alive=false;observer.disconnect();renderer.setAnimationLoop(null);controls.dispose();if(model)dispose(model);if(ground)dispose(ground);light.shadow.dispose();renderer.dispose();renderer.forceContextLoss();urls.forEach(url=>URL.revokeObjectURL(url));renderer.domElement.remove();setView.current=()=>{};mode.current=()=>{}};
  },[asset.obj,asset.upAxis,source?.folder,source?.relative]);
- return <section className="viewer-shell" aria-label="Interactive model"><div className="model-viewer" ref={host}/><div className="viewer-toolbar"><p role="status">{status}</p><div className="viewer-views" role="group" aria-label="Model views"><button onClick={()=>setView.current("axonometric")}>3D view</button><button onClick={()=>setView.current("front")}>Front</button><button onClick={()=>setView.current("side")}>Side</button><button onClick={()=>setView.current("top")}>Top</button></div><button onClick={()=>{mode.current(!wire);setWire(!wire)}}>{wire?'Solid':'Wireframe'}</button></div></section>
+ return <section className="viewer-shell" aria-label="Interactief model"><div className="model-viewer" ref={host}/><div className="viewer-toolbar"><p role="status">{status}</p><div className="viewer-views" role="group" aria-label="Modelweergaven"><button onClick={()=>setView.current("axonometric")}>3D-weergave</button><button onClick={()=>setView.current("front")}>Voor</button><button onClick={()=>setView.current("side")}>Zij</button><button onClick={()=>setView.current("top")}>Boven</button></div><button onClick={()=>{mode.current(!wire);setWire(!wire)}}>{wire?'Massief':'Draadmodel'}</button></div></section>
 }

@@ -11,7 +11,7 @@ export function Updates(){
  const [channel,setChannel]=useState<Channel>(()=>localStorage.getItem('archive.updateChannel')==='development'?'development':'stable');
  const [update,setUpdate]=useState<UpdateInfo|null>(null);
  const [version,setVersion]=useState('');
- const [status,setStatus]=useState('Checking for updates…');
+ const [status,setStatus]=useState('Controleren op updates…');
  const [state,setState]=useState<UpdateState>('checking');
  const [busy,setBusy]=useState(false);
 
@@ -19,7 +19,7 @@ export function Updates(){
   setBusy(true);
   setUpdate(null);
   setState('checking');
-  setStatus('Checking for updates…');
+  setStatus('Controleren op updates…');
   try{
    const installed=await getVersion();
    setVersion(installed);
@@ -27,14 +27,14 @@ export function Updates(){
    setUpdate(next);
    if(next){
     setState('available');
-    setStatus(installed+' · Update available');
+    setStatus(installed+' · Update beschikbaar');
    }else{
     setState('current');
-    setStatus(installed+' · Up to date');
+    setStatus(installed+' · Actueel');
    }
   }catch(e){
    setState('error');
-   setStatus((version||'unknown')+' · Update check failed: '+String(e));
+   setStatus((version||'unknown')+' · Controle op updates mislukt: '+String(e));
   }finally{
    setBusy(false);
   }
@@ -52,15 +52,15 @@ export function Updates(){
   if(!update||busy)return;
   setBusy(true);
   setState('busy');
-  setStatus('Installing version '+update.version+'…');
+  setStatus('Versie '+update.version+' installeren…');
   try{
    await invoke('install_channel_update',{channel:channel,expectedVersion:update.version});
    setUpdate(null);
    setState('complete');
-   setStatus('Version '+update.version+' installed. Restart Asset Library if it does not reopen automatically.');
+   setStatus('Versie '+update.version+' geïnstalleerd. Start Asset Library opnieuw als de app niet vanzelf opent.');
   }catch(e){
    setState('error');
-   setStatus('Update failed: '+String(e));
+   setStatus('Update mislukt: '+String(e));
   }finally{
    setBusy(false);
   }
@@ -68,17 +68,17 @@ export function Updates(){
 
  return <section className="updates-panel settings-list" aria-label="Updates">
   <div className="settings-row">
-   <span className="settings-label">Update channel</span>
-   <span className="settings-choice" role="group" aria-label="Update channel">
-    {(['stable','development'] as const).map(option=><button key={option} type="button" aria-pressed={channel===option} disabled={busy} onClick={()=>chooseChannel(option)}>{option==='stable'?'Stable':'Development'}</button>)}
+   <span className="settings-label">Updatekanaal</span>
+   <span className="settings-choice" role="group" aria-label="Updatekanaal">
+    {(['stable','development'] as const).map(option=><button key={option} type="button" aria-pressed={channel===option} disabled={busy} onClick={()=>chooseChannel(option)}>{option==='stable'?'Stabiel':'Ontwikkeling'}</button>)}
    </span>
   </div>
   <div className="settings-row">
-   <span className="settings-label">Version</span>
+   <span className="settings-label">Versie</span>
    <span className="settings-value">
-    <span className={'update-status update-status--'+state} role="status" aria-live="polite">{state==='current'&&status.endsWith(' · Up to date')?<>{status.slice(0,-' · Up to date'.length)} · <span className="update-current">Up to date</span></>:status}</span>
-    {update?<button type="button" className="settings-link" disabled={busy} onClick={()=>void install()}>{busy?"Please wait…":"Update to "+update.version}</button>:
-     <button type="button" className={'icon-action update-check'+(state==='checking'?' refreshing':'')} title="Check for updates" aria-label="Check for updates" aria-busy={state==='checking'} disabled={busy} onClick={()=>void refresh()}><Glyph kind="refresh"/></button>}
+    <span className={'update-status update-status--'+state} role="status" aria-live="polite">{state==='current'&&status.endsWith(' · Actueel')?<>{status.slice(0,-' · Actueel'.length)} · <span className="update-current">Actueel</span></>:status}</span>
+    {update?<button type="button" className="settings-link" disabled={busy} onClick={()=>void install()}>{busy?"Even geduld…":"Bijwerken naar "+update.version}</button>:
+     <button type="button" className={'icon-action update-check'+(state==='checking'?' refreshing':'')} title="Controleren op updates" aria-label="Controleren op updates" aria-busy={state==='checking'} disabled={busy} onClick={()=>void refresh()}><Glyph kind="refresh"/></button>}
    </span>
   </div>
  </section>;
