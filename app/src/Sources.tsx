@@ -106,11 +106,10 @@ export function Sources({desktop,library,librarySubfolders,libraryKind,onLibrary
    <ul className="source-folders" aria-label="Library folders">
     {(()=>{const shown=!!main&&expanded.has(pathKey(library))&&!libraryMissing;return <li className={'source-row'+(libraryMissing?' missing':'')}>
      <span className="source-main">
-      <button className="icon-action source-folder" title="Change folder" aria-label={"Change folder for "+(library?folderName(library):"the library")} onClick={onChooseLibrary}><Glyph kind="folder"/></button>
+      {main&&!libraryMissing?<button type="button" className="source-expand" aria-expanded={shown} title={shown?'Hide subfolders':'Show subfolders'} aria-label={(shown?'Hide subfolders of ':'Show subfolders of ')+folderName(library)} onClick={()=>toggle(main)}><span className="library-chevron" aria-hidden="true"/></button>:<span className="source-expand-space" aria-hidden="true"/>}
       <span><strong>{library?folderName(library):'Folder'}</strong><small>{library||'Folder unavailable'}</small>{libraryMissing&&<small className="source-missing-note">{missingNote} Choose the folder again.</small>}</span>
      </span>
-     {libraryMissing||!main?<span className="source-status"><span className="source-missing-label">Not found</span></span>:<LinkMenu label={'Library for '+folderName(library)} value={main.kind} linked options={libraryOptions} onChange={value=>setKind(main,value as SourceKind)}/>}
-     <button type="button" className="source-expand" aria-expanded={shown} disabled={!main||libraryMissing} title={shown?'Hide subfolders':'Show subfolders'} aria-label={(shown?'Hide subfolders of ':'Show subfolders of ')+folderName(library)} onClick={()=>main&&toggle(main)}><span className="library-chevron" aria-hidden="true"/></button>
+     {libraryMissing||!main?<span className="source-status"><span className="source-missing-label">Not found</span><button className="source-locate" onClick={onChooseLibrary}>Locate…</button></span>:<LinkMenu label={'Library for '+folderName(library)} value={main.kind} linked options={libraryOptions} onChange={value=>setKind(main,value as SourceKind)} onRelocate={onChooseLibrary}/>}
      {shown&&main&&<ul className="source-subfolders" aria-label={"Subfolders of "+folderName(library)}>{subfolderRows(main)}</ul>}
     </li>})()}
     {folders.map(folder=>{
@@ -120,12 +119,11 @@ export function Sources({desktop,library,librarySubfolders,libraryKind,onLibrary
      const unlink=()=>onChange(folders.filter(row=>row!==folder));
      return <li key={key} className={'source-row'+(lost?' missing':'')}>
       <span className="source-main">
-       <button className="icon-action source-folder" title="Change folder" aria-label={'Change folder for '+folderName(folder.path)} onClick={()=>void locate(folder)}><Glyph kind="folder"/></button>
+       {fileLibrary||lost?<span className="source-expand-space" aria-hidden="true"/>:<button type="button" className="source-expand" aria-expanded={shown} title={shown?'Hide subfolders':'Show subfolders'} aria-label={(shown?'Hide subfolders of ':'Show subfolders of ')+folderName(folder.path)} onClick={()=>toggle(folder)}><span className="library-chevron" aria-hidden="true"/></button>}
        <span><strong>{folderName(folder.path)}</strong><small>{folder.path}</small>{lost&&<small className="source-missing-note">{missingNote}</small>}</span>
       </span>
       {lost?<span className="source-status"><span className="source-missing-label">Not found</span><button className="source-locate" onClick={()=>void locate(folder)}>Locate…</button><button className="icon-action source-unlink" title="Unlink folder" aria-label={'Unlink '+folder.path} onClick={unlink}><Glyph kind="unlink"/></button></span>:
-       <LinkMenu label={'Library for '+folderName(folder.path)} value={folder.kind==='unassigned'?'':folder.kind} linked={folder.kind!=='unassigned'} options={libraryOptions} onChange={value=>setKind(folder,(value||'unassigned') as SourceKind|'unassigned')} onUnlink={unlink}/>}
-      {fileLibrary?<span className="source-spacer" aria-hidden="true"/>:<button type="button" className="source-expand" aria-expanded={shown} disabled={lost} title={shown?'Hide subfolders':'Show subfolders'} aria-label={(shown?'Hide subfolders of ':'Show subfolders of ')+folderName(folder.path)} onClick={()=>toggle(folder)}><span className="library-chevron" aria-hidden="true"/></button>}
+       <LinkMenu label={'Library for '+folderName(folder.path)} value={folder.kind==='unassigned'?'':folder.kind} linked={folder.kind!=='unassigned'} options={libraryOptions} onChange={value=>setKind(folder,(value||'unassigned') as SourceKind|'unassigned')} onRelocate={()=>void locate(folder)} onUnlink={unlink}/>}
       {shown&&!fileLibrary&&<ul className="source-subfolders" aria-label={'Subfolders of '+folderName(folder.path)}>{subfolderRows(folder)}</ul>}
      </li>;
     })}

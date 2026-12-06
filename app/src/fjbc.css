@@ -212,3 +212,12 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 .view-label{padding:6px 2px 0;border-top:var(--rule-width) solid var(--ink-15);color:var(--ink-50);font-size:12px}
 .view-columns{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
 .view-options .view-columns button{display:grid;place-items:center;font-family:var(--font-mono)}
+.link-options .link-unlink+.link-unlink{margin-top:0;border-top:0;padding-top:7px}
+/* Sources: the fold chevron takes the place of the folder icon; rows end with the link icon. */
+.source-folders>li.source-row{grid-template-columns:minmax(0,1fr) auto}
+.source-folders .source-main{align-items:flex-start}
+.source-main .source-expand,.source-main .source-expand-space{display:grid;place-items:center;width:36px;height:36px;margin:-9px 0;flex:none;border:0;background:none;padding:0}
+.source-main .source-expand:hover{background:var(--hover)}
+.source-subfolders li{grid-template-columns:minmax(0,1fr) 36px}
+.source-subfolders .source-unlink{grid-column:2}
+.source-folders .source-status{grid-column:2;justify-self:end}

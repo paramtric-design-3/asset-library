@@ -5,7 +5,7 @@ import {Glyph} from './Glyph';
 export type LinkOption={value:string;label:string;group?:string};
 
 /** A link icon that opens a small menu in the style of the main menu; the chosen library is marked. */
-export function LinkMenu({label,value,options,onChange,linked,onUnlink}:{label:string;value:string;options:LinkOption[];onChange:(value:string)=>void;linked:boolean;onUnlink?:()=>void}) {
+export function LinkMenu({label,value,options,onChange,linked,onRelocate,onUnlink}:{label:string;value:string;options:LinkOption[];onChange:(value:string)=>void;linked:boolean;onRelocate?:()=>void;onUnlink?:()=>void}) {
  const menu=useRef<HTMLDetailsElement>(null);
  const current=options.find(option=>option.value===value)?.label||'';
  return <details className={'link-menu'+(linked?' linked':'')} ref={menu} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false}} onKeyDown={e=>{if(e.key==='Escape'&&e.currentTarget.open){e.preventDefault();e.currentTarget.open=false;e.currentTarget.querySelector('summary')?.focus()}}}>
@@ -17,6 +17,7 @@ export function LinkMenu({label,value,options,onChange,linked,onUnlink}:{label:s
      <span className="link-check">{option.value===value&&<Glyph kind="check"/>}</span>{option.label}
     </button>
    </Fragment>)}
+   {onRelocate&&<button type="button" role="menuitem" className="link-unlink" onClick={()=>{if(menu.current)menu.current.open=false;onRelocate()}}><span className="link-check"><Glyph kind="folder"/></span>Change folder…</button>}
    {onUnlink&&<button type="button" role="menuitem" className="link-unlink" onClick={()=>{if(menu.current)menu.current.open=false;onUnlink()}}><span className="link-check"><Glyph kind="unlink"/></span>Unlink folder</button>}
   </div>
  </details>;
