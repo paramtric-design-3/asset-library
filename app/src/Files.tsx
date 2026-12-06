@@ -17,16 +17,16 @@ export function FileRow({item,onError}:{item:FileItem;onError:(message:string)=>
  const run=(command:string)=>invoke(command,{folder:item.root,relative:item.relative}).catch(error=>onError(String(error)));
  return <li className="file-row">
   <span className="file-type">{item.extension||'—'}</span>
-  <button type="button" className="file-name" title={'Open '+item.relative} onClick={()=>void run('open_file')}><strong>{catalogueTitle(item.name)}</strong>{item.folder&&<small>{item.folder}</small>}</button>
+  <button type="button" className="file-name" title={'Openen: '+item.relative} onClick={()=>void run('open_file')}><strong>{catalogueTitle(item.name)}</strong>{item.folder&&<small>{item.folder}</small>}</button>
   <span className="file-size">{fileSize(item.bytes)}</span>
-  <button type="button" className="file-reveal" onClick={()=>void run('reveal_file')}>Show in folder</button>
+  <button type="button" className="file-reveal" onClick={()=>void run('reveal_file')}>Toon in map</button>
  </li>;
 }
 
 /** One file as a gallery tile: the image itself for pictures, otherwise a tile with the file type. Opens the file. */
 export function FileTile({item,onError}:{item:FileItem;onError:(message:string)=>void}) {
  const extension=item.extension.toLowerCase();
- return <button type="button" className="object file-tile" title={'Open '+item.relative} onClick={()=>void invoke('open_file',{folder:item.root,relative:item.relative}).catch(error=>onError(String(error)))}>
+ return <button type="button" className="object file-tile" title={'Openen: '+item.relative} onClick={()=>void invoke('open_file',{folder:item.root,relative:item.relative}).catch(error=>onError(String(error)))}>
   {images.has(extension)?<TextureImage folder={item.root} item={{name:item.name,relative:item.relative,category:'',bytes:item.bytes,folder:item.root}}/>:<div className="file-preview"><span>{extension||'—'}</span></div>}
   <span className="label"><strong>{catalogueTitle(item.name)}</strong><small>{[item.folder,fileSize(item.bytes)].filter(Boolean).join(' · ')}</small></span>
  </button>;
@@ -39,18 +39,18 @@ export function Files({library,rows,status,onRefresh,hasFolders,onLink,desktop,q
  const filtered=rows.filter(item=>(!folder||top(item)===folder)&&(!type||item.extension===type)&&matches(query,item.relative));
  const {limit,marker,hasMore}=useCatalogueBatch(filtered.length,JSON.stringify([library,rows.length,query,folder,type]));
  return <main className="file-library">
-  <LibraryToolbar title={label} count={filtered.length} library={library} onRefresh={desktop?()=>{setNote('');onRefresh()}:undefined} refreshDisabled={!hasFolders||status.startsWith('Scanning')} filters={[query&&{label:'“'+query+'”',clear:clearQuery},folder&&{label:folder,clear:()=>setFolder('')},type&&{label:type,clear:()=>setType('')}].filter((f):f is {label:string;clear:()=>void}=>!!f)} onAdd={desktop?onLink:undefined} addLabel="Link folder" filtersOpen={filtersOpen} onFilters={()=>{if(!filtersOpen)window.scrollTo({top:0});setFiltersOpen(!filtersOpen)}}/>
-  {!desktop?<p>Local browsing requires Asset Library Desktop.</p>:<>
-   {!hasFolders&&<p>No folder is assigned to {label} yet. Assign a folder or subfolder on the Sources page.</p>}
+  <LibraryToolbar title={label} count={filtered.length} library={library} onRefresh={desktop?()=>{setNote('');onRefresh()}:undefined} refreshDisabled={!hasFolders||status.startsWith('Scannen')} filters={[query&&{label:'“'+query+'”',clear:clearQuery},folder&&{label:folder,clear:()=>setFolder('')},type&&{label:type,clear:()=>setType('')}].filter((f):f is {label:string;clear:()=>void}=>!!f)} onAdd={desktop?onLink:undefined} addLabel="Map koppelen" filtersOpen={filtersOpen} onFilters={()=>{if(!filtersOpen)window.scrollTo({top:0});setFiltersOpen(!filtersOpen)}}/>
+  {!desktop?<p>Lokaal bladeren werkt alleen in Asset Library Desktop.</p>:<>
+   {!hasFolders&&<p>Er is nog geen map gekoppeld aan {label}. Koppel een map of submap op de pagina Mappen.</p>}
    <div hidden={!filtersOpen}><aside className="sidebar"><div className="library-tools">
-    <select aria-label="Folder" value={folder} onChange={e=>setFolder(e.target.value)}><option value="">All folders</option>{[...new Set(rows.map(top).filter(Boolean))].sort().map(name=><option key={name}>{name}</option>)}</select>
-    <select aria-label="File type" value={type} onChange={e=>setType(e.target.value)}><option value="">All file types</option>{[...new Set(rows.map(item=>item.extension).filter(Boolean))].sort().map(ext=><option key={ext}>{ext}</option>)}</select>
-    <button onClick={()=>{setFolder('');setType('');clearQuery()}}>Clear filters</button>
+    <select aria-label="Map" value={folder} onChange={e=>setFolder(e.target.value)}><option value="">Alle mappen</option>{[...new Set(rows.map(top).filter(Boolean))].sort().map(name=><option key={name}>{name}</option>)}</select>
+    <select aria-label="Bestandstype" value={type} onChange={e=>setType(e.target.value)}><option value="">Alle bestandstypen</option>{[...new Set(rows.map(item=>item.extension).filter(Boolean))].sort().map(ext=><option key={ext}>{ext}</option>)}</select>
+    <button onClick={()=>{setFolder('');setType('');clearQuery()}}>Filters wissen</button>
    </div></aside></div>
    <p role="status" style={{whiteSpace:'pre-wrap'}}>{note||status}</p>
    {layout.layout==='list'?<ul className="file-list" aria-label={label}>{filtered.slice(0,limit).map(item=><FileRow key={item.root+'/'+item.relative} item={item} onError={setNote}/>)}</ul>:
     <section className={'catalogue-grid texture-grid file-grid'+viewClass(layout)} aria-label={label}>{filtered.slice(0,limit).map(item=><FileTile key={item.root+'/'+item.relative} item={item} onError={setNote}/>)}</section>}
-   {!status&&hasFolders&&!filtered.length&&<p>Nothing matches.</p>}
+   {!status&&hasFolders&&!filtered.length&&<p>Geen resultaten.</p>}
    {hasMore&&<div className="catalogue-marker" ref={marker} aria-hidden="true"/>}
   </>}
  </main>;

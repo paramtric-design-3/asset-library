@@ -17,8 +17,8 @@ export function LinkMenu({label,value,options,onChange,linked,onRelocate,onUnlin
      <span className="link-check">{option.value===value&&<Glyph kind="check"/>}</span>{option.label}
     </button>
    </Fragment>)}
-   {onRelocate&&<button type="button" role="menuitem" className="link-unlink" onClick={()=>{if(menu.current)menu.current.open=false;onRelocate()}}><span className="link-check"><Glyph kind="folder"/></span>Change folder…</button>}
-   {onUnlink&&<button type="button" role="menuitem" className="link-unlink" onClick={()=>{if(menu.current)menu.current.open=false;onUnlink()}}><span className="link-check"><Glyph kind="unlink"/></span>Unlink folder</button>}
+   {onRelocate&&<button type="button" role="menuitem" className="link-unlink" onClick={()=>{if(menu.current)menu.current.open=false;onRelocate()}}><span className="link-check"><Glyph kind="folder"/></span>Andere map kiezen…</button>}
+   {onUnlink&&<button type="button" role="menuitem" className="link-unlink" onClick={()=>{if(menu.current)menu.current.open=false;onUnlink()}}><span className="link-check"><Glyph kind="unlink"/></span>Map ontkoppelen</button>}
   </div>
  </details>;
 }
