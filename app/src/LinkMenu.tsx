@@ -1,15 +1,14 @@
 import {Fragment,useRef} from 'react';
-import {Glyph} from './Glyph';
 
 /** An option; options with the same group sit indented under that group's name, as in the library menu. */
 export type LinkOption={value:string;label:string;group?:string};
 
-/** A link icon that opens a small menu in the style of the main menu; the chosen library is marked. */
+/** The name of the linked library in small grey text, or Koppelen; a click opens a small menu in the style of the main menu; the chosen library is marked. */
 export function LinkMenu({label,value,options,onChange,linked,onRelocate,onUnlink}:{label:string;value:string;options:LinkOption[];onChange:(value:string)=>void;linked:boolean;onRelocate?:()=>void;onUnlink?:()=>void}) {
  const menu=useRef<HTMLDetailsElement>(null);
- const current=options.find(option=>option.value===value)?.label||'';
+ const current=value&&options.find(option=>option.value===value)?.label||'';
  return <details className={'link-menu'+(linked?' linked':'')} ref={menu} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false}} onKeyDown={e=>{if(e.key==='Escape'&&e.currentTarget.open){e.preventDefault();e.currentTarget.open=false;e.currentTarget.querySelector('summary')?.focus()}}}>
-  <summary title={label+': '+current} aria-label={label+': '+current}><Glyph kind="link"/></summary>
+  <summary title={label+': '+(current||'niet gekoppeld')} aria-label={label+': '+(current||'niet gekoppeld')}>{current||'Koppelen'}</summary>
   <div className="settings-dropdown link-options" role="menu">
    {options.map((option,index)=><Fragment key={option.value}>
     {option.group&&option.group!==options[index-1]?.group&&<span className="link-group" role="presentation">{option.group}</span>}

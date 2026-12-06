@@ -92,3 +92,19 @@ pub fn read_document(folder:String,relative:String)->Result<Vec<u8>,String>{
  if std::fs::metadata(&p).map_err(|e|e.to_string())?.len()>80*1024*1024{return Err("PDF exceeds 80 MB preview limit".into())}
  std::fs::read(p).map_err(|e|e.to_string())
 }
+
+/// A preview image for a file that is not a picture or a PDF: the preview stored in a DWG,
+/// otherwise the thumbnail Windows shows in Explorer. Runs off the main thread.
+#[tauri::command]
+pub async fn file_thumbnail(folder:String,relative:String)->Result<Vec<u8>,String>{
+ let p=inside(&folder,&relative)?;
+ let extension=p.extension().and_then(|e|e.to_str()).unwrap_or("").to_ascii_lowercase();
+ if extension=="dwg"{
+  use std::io::Read;
+  // The preview sits near the start of the file; 8 MB covers it without reading large drawings whole.
+  let mut head=Vec::new();
+  std::fs::File::open(&p).map_err(|e|e.to_string())?.take(8*1024*1024).read_to_end(&mut head).map_err(|e|e.to_string())?;
+  if let Some(image)=crate::thumbnails::dwg_preview(&head){return Ok(image)}
+ }
+ crate::thumbnails::shell_thumbnail(&p,512)
+}

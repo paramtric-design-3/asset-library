@@ -251,3 +251,14 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 .source-subfolders{margin-left:0;padding-left:14px;border-left:2px solid var(--ink-15)}
 /* One line weight for every icon and chevron in the app. */
 :root{--icon-stroke:1.25px}
+/* Mappen: a little more room between folder name and path. */
+.source-folders strong{margin-bottom:3px}
+/* Mappen: the linked library as small grey text in place of the link icon; Koppelen when nothing is linked. A click opens the menu. */
+.link-menu summary{display:flex;align-items:center;width:auto;height:28px;padding:0 8px;margin-right:-8px;font-size:12px;line-height:1;white-space:nowrap;color:var(--ink-50)}
+.link-menu.linked summary{color:var(--ink-50)}
+.link-menu summary:hover,.link-menu[open] summary{color:var(--ink)}
+.source-subfolders li{grid-template-columns:minmax(0,1fr) auto}
+.source-folders>li.source-row{grid-template-columns:minmax(0,1fr) auto}
+/* Bronnen and Templates: files grouped by the folder they sit in. */
+.file-group+.file-group{margin-top:28px}
+.file-group-title{margin:0 0 12px;font-size:13px;font-weight:500;color:var(--ink)}
