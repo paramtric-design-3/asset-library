@@ -221,3 +221,10 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 .source-subfolders li{grid-template-columns:minmax(0,1fr) 36px}
 .source-subfolders .source-unlink{grid-column:2}
 .source-folders .source-status{grid-column:2;justify-self:end}
+/* Settings rows without dividers between or under them. */
+.settings-list .settings-row{border-bottom:0}
+/* Settings rows: label, values and the reload icon centred on one line, with equal row heights. */
+.settings-list .settings-row{align-items:center;min-height:36px;padding:8px 0}
+.settings-list .settings-value,.settings-list .settings-choice{display:flex;align-items:center;min-height:36px}
+.settings-list .update-status{line-height:1}
+.settings-value .icon-action.update-check{margin:0 0 0 -10px}
