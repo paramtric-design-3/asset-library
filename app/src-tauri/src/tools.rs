@@ -1,0 +1,269 @@
+//! The Tools library: Grasshopper definitions and Rhino scripts, with optional metadata and a preview,
+//! and a way to start them in Rhino through the Asset Library Rhino plugin.
+use serde::{Deserialize, Serialize};
+use std::{fs, io::Read, path::{Path, PathBuf}};
+
+/// File types that count as a tool.
+const TOOL_TYPES: [&str; 4] = ["gh", "ghx", "py", "rvb"];
+const IMAGE_TYPES: [&str; 4] = ["png", "jpg", "jpeg", "webp"];
+const LIMIT: usize = 5000;
+
+/// Metadata from a JSON file next to the tool with the same name, such as `Schaduwstudie.json`.
+/// Dutch and English keys are both read.
+#[derive(Deserialize, Default)]
+struct Sidecar {
+    #[serde(alias = "naam")] name: Option<String>,
+    #[serde(alias = "beschrijving")] description: Option<String>,
+    #[serde(alias = "categorie")] category: Option<String>,
+    #[serde(alias = "auteur")] author: Option<String>,
+    #[serde(alias = "versie")] version: Option<String>,
+    #[serde(alias = "invoer")] inputs: Option<Vec<String>>,
+    plugins: Option<Vec<String>>,
+    rhino: Option<String>,
+}
+
+/// One tool as the app shows it.
+#[derive(Serialize)]
+pub struct Tool {
+    name: String,
+    relative: String,
+    folder: String,
+    extension: String,
+    bytes: u64,
+    description: String,
+    category: String,
+    author: String,
+    version: String,
+    inputs: Vec<String>,
+    plugins: Vec<String>,
+    rhino: String,
+    /// A picture next to the tool with the same name, relative to the library folder.
+    preview: Option<String>,
+}
+
+fn extension(p: &Path) -> String {
+    p.extension().map(|e| e.to_string_lossy().to_ascii_lowercase()).unwrap_or_default()
+}
+
+fn sibling_image(p: &Path) -> Option<PathBuf> {
+    IMAGE_TYPES.iter().map(|ext| p.with_extension(ext)).find(|candidate| candidate.is_file())
+}
+
+/// Lists the tools in a folder and its subfolders, skipping direct subfolders assigned to another library.
+#[tauri::command]
+pub async fn scan_tools(folder: String, exclude: Option<Vec<String>>) -> Result<Vec<Tool>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let base = crate::files::root(&folder)?;
+        let exclude = exclude.unwrap_or_default();
+        let mut stack = vec![base.clone()];
+        let mut rows = vec![];
+        while let Some(dir) = stack.pop() {
+            for item in fs::read_dir(&dir).map_err(|e| e.to_string())? {
+                let item = item.map_err(|e| e.to_string())?;
+                let ty = item.file_type().map_err(|e| e.to_string())?;
+                let p = item.path();
+                let name = item.file_name().to_string_lossy().into_owned();
+                if ty.is_symlink() || crate::files::hidden(&name) { continue }
+                if ty.is_dir() { if !crate::sources::excluded(&base, &p, &exclude) { stack.push(p) } continue }
+                if !ty.is_file() || !TOOL_TYPES.contains(&extension(&p).as_str()) { continue }
+                let relative = p.strip_prefix(&base).map_err(|e| e.to_string())?;
+                let meta: Sidecar = fs::read_to_string(p.with_extension("json")).ok()
+                    .and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default();
+                let folder = relative.parent().map(|f| f.to_string_lossy().into_owned()).unwrap_or_default();
+                rows.push(Tool {
+                    name: meta.name.unwrap_or_else(|| p.file_stem().unwrap_or_default().to_string_lossy().into_owned()),
+                    relative: relative.to_string_lossy().into_owned(),
+                    category: meta.category.unwrap_or_else(|| folder.split(['\\', '/']).next().unwrap_or("").to_string()),
+                    folder,
+                    extension: extension(&p).to_ascii_uppercase(),
+                    bytes: item.metadata().map_err(|e| e.to_string())?.len(),
+                    description: meta.description.unwrap_or_default(),
+                    author: meta.author.unwrap_or_default(),
+                    version: meta.version.unwrap_or_default(),
+                    inputs: meta.inputs.unwrap_or_default(),
+                    plugins: meta.plugins.unwrap_or_default(),
+                    rhino: meta.rhino.unwrap_or_default(),
+                    preview: sibling_image(&p).and_then(|image| image.strip_prefix(&base).ok().map(|r| r.to_string_lossy().into_owned())),
+                });
+                if rows.len() >= LIMIT { break }
+            }
+            if rows.len() >= LIMIT { break }
+        }
+        rows.sort_by(|a, b| a.relative.to_lowercase().cmp(&b.relative.to_lowercase()));
+        Ok(rows)
+    }).await.map_err(|e| e.to_string())?
+}
+
+/// The preview of a tool: a picture next to it with the same name, otherwise the thumbnail
+/// Grasshopper stores in a .gh or .ghx file when it is saved.
+#[tauri::command]
+pub async fn tool_thumbnail(folder: String, relative: String) -> Result<Vec<u8>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let p = crate::files::inside(&folder, &relative)?;
+        if let Some(image) = sibling_image(&p) { return fs::read(image).map_err(|e| e.to_string()) }
+        let bytes = fs::read(&p).map_err(|e| e.to_string())?;
+        let found = match extension(&p).as_str() {
+            "ghx" => ghx_thumbnail(&String::from_utf8_lossy(&bytes)),
+            "gh" => gh_thumbnail(&bytes),
+            _ => None,
+        };
+        found.ok_or_else(|| "Geen voorbeeld".to_string())
+    }).await.map_err(|e| e.to_string())?
+}
+
+/// A .ghx file is XML; the thumbnail is a base64 bitmap in the item named Thumbnail.
+fn ghx_thumbnail(xml: &str) -> Option<Vec<u8>> {
+    let start = xml.find("name=\"Thumbnail\"")?;
+    let rest = &xml[start..];
+    let open = rest.find("<bitmap")?;
+    let body = &rest[open..];
+    let from = body.find('>')? + 1;
+    let to = body.find("</bitmap>")?;
+    let image = base64_decode(&body[from..to])?;
+    is_image(&image).then_some(image)
+}
+
+/// A .gh file is the same archive in binary form, compressed with deflate. The thumbnail is kept as
+/// PNG or JPEG bytes inside it; the largest picture found is taken.
+fn gh_thumbnail(bytes: &[u8]) -> Option<Vec<u8>> {
+    let mut candidates = vec![bytes.to_vec()];
+    let mut raw = vec![];
+    if flate2::read::DeflateDecoder::new(bytes).take(256 * 1024 * 1024).read_to_end(&mut raw).is_ok() && !raw.is_empty() { candidates.push(raw) }
+    let mut zlib = vec![];
+    if flate2::read::ZlibDecoder::new(bytes).take(256 * 1024 * 1024).read_to_end(&mut zlib).is_ok() && !zlib.is_empty() { candidates.push(zlib) }
+    candidates.iter().flat_map(|data| embedded_images(data)).max_by_key(|image| image.len())
+}
+
+fn is_image(bytes: &[u8]) -> bool {
+    bytes.starts_with(b"\x89PNG\r\n\x1a\n") || bytes.starts_with(&[0xff, 0xd8, 0xff])
+}
+
+/// PNG and JPEG pictures stored whole inside a larger block of bytes.
+fn embedded_images(data: &[u8]) -> Vec<Vec<u8>> {
+    let mut found = vec![];
+    let find = |from: usize, needle: &[u8]| data.get(from..).and_then(|rest| rest.windows(needle.len()).position(|w| w == needle)).map(|i| i + from);
+    let mut at = 0;
+    while let Some(start) = find(at, b"\x89PNG\r\n\x1a\n") {
+        match find(start, b"IEND") { Some(end) if end + 8 <= data.len() => { found.push(data[start..end + 8].to_vec()); at = end + 8 } _ => break }
+    }
+    at = 0;
+    while let Some(start) = find(at, &[0xff, 0xd8, 0xff]) {
+        match find(start + 3, &[0xff, 0xd9]) { Some(end) => { found.push(data[start..end + 2].to_vec()); at = end + 2 } None => break }
+    }
+    found.retain(|image| image.len() > 256);
+    found
+}
+
+fn base64_decode(text: &str) -> Option<Vec<u8>> {
+    let mut out = Vec::with_capacity(text.len() * 3 / 4);
+    let (mut buffer, mut bits) = (0u32, 0u32);
+    for c in text.bytes() {
+        let value = match c {
+            b'A'..=b'Z' => c - b'A', b'a'..=b'z' => c - b'a' + 26, b'0'..=b'9' => c - b'0' + 52,
+            b'+' => 62, b'/' => 63, b'=' => break, b' ' | b'\n' | b'\r' | b'\t' => continue, _ => return None,
+        };
+        buffer = (buffer << 6) | value as u32;
+        bits += 6;
+        if bits >= 8 { bits -= 8; out.push((buffer >> bits) as u8); buffer &= (1 << bits) - 1 }
+    }
+    Some(out)
+}
+
+/// The folder the app and the Rhino plugin share: requests go in, the plugin writes `listener.json` while Rhino runs.
+fn queue_folder() -> Result<PathBuf, String> {
+    let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).or_else(|| std::env::var_os("HOME").map(PathBuf::from)).ok_or("Geen gebruikersmap gevonden")?;
+    let folder = local.join("ObjectArchive").join("rhino-tools");
+    fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
+    Ok(folder)
+}
+
+/// True when a Rhino with the Asset Library plugin is running and listening for tools.
+fn listener_running(folder: &Path) -> bool {
+    #[derive(Deserialize)]
+    struct Listener { pid: u32 }
+    let Some(listener) = fs::read_to_string(folder.join("listener.json")).ok().and_then(|t| serde_json::from_str::<Listener>(&t).ok()) else { return false };
+    process_running(listener.pid)
+}
+
+#[cfg(windows)]
+fn process_running(pid: u32) -> bool {
+    use std::os::windows::process::CommandExt;
+    std::process::Command::new("tasklist").args(["/FI", &format!("PID eq {pid}"), "/FO", "CSV", "/NH"])
+        .creation_flags(0x0800_0000).output()
+        .map(|out| String::from_utf8_lossy(&out.stdout).contains(&format!("\"{pid}\""))).unwrap_or(false)
+}
+#[cfg(not(windows))]
+fn process_running(pid: u32) -> bool { Path::new(&format!("/proc/{pid}")).exists() }
+
+/// Rhino.exe in its default place, newest version first.
+fn rhino_exe() -> Option<PathBuf> {
+    let program_files = std::env::var_os("ProgramFiles").map(PathBuf::from).unwrap_or_else(|| PathBuf::from(r"C:\Program Files"));
+    ["Rhino 9", "Rhino 8", "Rhino 7"].iter().map(|v| program_files.join(v).join("System").join("Rhino.exe")).find(|p| p.is_file())
+}
+
+/// Starts a tool in Rhino. The request is written to the shared folder; a running Rhino with the plugin
+/// picks it up straight away. Without one, Rhino is started and the plugin picks it up when it loads.
+/// Returns a short Dutch status line.
+#[tauri::command]
+pub fn run_tool(folder: String, relative: String) -> Result<String, String> {
+    let p = crate::files::inside(&folder, &relative)?;
+    if !TOOL_TYPES.contains(&extension(&p).as_str()) { return Err("Dit bestand is geen tool".into()) }
+    let queue = queue_folder()?;
+    let running = listener_running(&queue);
+    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
+    let request = serde_json::json!({"path": p.to_string_lossy(), "requested": stamp}).to_string();
+    // Written under another name first, so the plugin never reads half a request.
+    let temporary = queue.join(format!("{stamp}.tmp"));
+    fs::write(&temporary, request).map_err(|e| e.to_string())?;
+    fs::rename(&temporary, queue.join(format!("{stamp}.request"))).map_err(|e| e.to_string())?;
+    if running { return Ok("Verstuurd naar Rhino.".into()) }
+    if let Some(rhino) = rhino_exe() {
+        std::process::Command::new(rhino).arg("/nosplash").spawn().map_err(|e| e.to_string())?;
+        return Ok("Rhino wordt gestart; de tool opent zodra de Asset Library-plugin geladen is.".into());
+    }
+    // No Rhino found in its default place: a Grasshopper file still opens through the file association.
+    let _ = fs::remove_file(queue.join(format!("{stamp}.request")));
+    if matches!(extension(&p).as_str(), "gh" | "ghx") {
+        crate::files::open_file(folder, relative)?;
+        return Ok("Geopend met het standaardprogramma.".into());
+    }
+    Err("Rhino is niet gevonden. Start Rhino met de Asset Library-plugin en probeer het opnieuw.".into())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn reads_tools_with_metadata_and_preview() {
+        let root = std::env::temp_dir().join(format!("asset-library-tools-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("Analyse")).unwrap();
+        fs::write(root.join("Analyse/Schaduw.gh"), "x").unwrap();
+        fs::write(root.join("Analyse/Schaduw.json"), r#"{"naam":"Schaduwstudie","beschrijving":"Zon per uur","invoer":["Datum"]}"#).unwrap();
+        fs::write(root.join("Analyse/Schaduw.png"), "x").unwrap();
+        fs::write(root.join("los.py"), "x").unwrap();
+        fs::write(root.join("notities.txt"), "x").unwrap();
+        let rows = tauri::async_runtime::block_on(scan_tools(root.to_string_lossy().into_owned(), None)).unwrap();
+        assert_eq!(rows.len(), 2);
+        assert_eq!(rows[0].name, "Schaduwstudie");
+        assert_eq!(rows[0].category, "Analyse");
+        assert_eq!(rows[0].inputs, vec!["Datum"]);
+        assert!(rows[0].preview.as_deref().unwrap().ends_with("Schaduw.png"));
+        assert_eq!(rows[1].extension, "PY");
+        fs::remove_dir_all(&root).unwrap();
+    }
+    #[test]
+    fn finds_thumbnails_in_ghx_and_gh() {
+        let png = [b"\x89PNG\r\n\x1a\n".as_slice(), &[7u8; 300], b"IEND\xae\x42\x60\x82"].concat();
+        let encoded = {
+            const T: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+            png.chunks(3).map(|c| { let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32;
+                (0..4).map(|i| if i <= c.len() { T[(n >> (18 - 6 * i) & 63) as usize] as char } else { '=' }).collect::<String>() }).collect::<String>()
+        };
+        let xml = format!("<item name=\"Thumbnail\" type_name=\"gh_drawing_bitmap\"><bitmap length=\"1\">{encoded}</bitmap></item>");
+        assert_eq!(ghx_thumbnail(&xml).unwrap(), png);
+        let mut compressed = flate2::write::DeflateEncoder::new(vec![], flate2::Compression::default());
+        std::io::Write::write_all(&mut compressed, &[b"header".as_slice(), &png, b"rest"].concat()).unwrap();
+        assert_eq!(gh_thumbnail(&compressed.finish().unwrap()).unwrap(), png);
+    }
+}

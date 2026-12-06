@@ -14,3 +14,6 @@ See app/README.md and rhino/README.md for setup and limitations. Models remain d
 - GitHub Actions builds the Windows installer and Rhino plugin on pushes to `develop` and pull requests targeting it. Download the development artifact from the Actions run and test both components before promoting a change.
 - Keep `main` as the default stable branch. Promote tested changes through a `develop` → `main` pull request after maintainer approval.
 - After separate release approval, manually run **Signed updater release** from `main`. Development builds are Actions artifacts and do not feed the stable updater.
+
+## Tools
+The Tools library lists Grasshopper definitions (.gh, .ghx) and Rhino scripts (.py, .rvb) from folders linked to Tools. A JSON file with the same name adds description, inputs and plug-ins; an image with the same name, or the thumbnail Grasshopper stores in the file, is the preview. Starten in Rhino writes a request to `%LOCALAPPDATA%\ObjectArchive\rhino-tools`; the Rhino plugin (now loaded at startup) opens the definition in Grasshopper or runs the script, and the app starts Rhino first when no listening Rhino runs. See toolcollectie/README.md. Rhino runtime tests pending.

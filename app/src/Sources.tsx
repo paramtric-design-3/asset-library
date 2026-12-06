@@ -114,8 +114,8 @@ export function Sources({desktop,library,librarySubfolders,libraryKind,onLibrary
     </li>})()}
     {folders.map(folder=>{
      const key=pathKey(folder.path),lost=missing.has(key),shown=expanded.has(key)&&!lost;
-     // Templates and Resources are not split per subfolder, so their rows only need the link icon.
-     const fileLibrary=folder.kind==='templates'||folder.kind==='resources';
+     // Templates, Resources and Tools are not split per subfolder, so their rows only need the link icon.
+     const fileLibrary=folder.kind==='templates'||folder.kind==='resources'||folder.kind==='tools';
      const unlink=()=>onChange(folders.filter(row=>row!==folder));
      return <li key={key} className={'source-row'+(lost?' missing':'')}>
       <span className="source-main">
@@ -135,6 +135,7 @@ export function Sources({desktop,library,librarySubfolders,libraryKind,onLibrary
      <button onClick={()=>assign('objects')}>Objecten<small>3D objecten, 2D objecten en Materialen; per submap te verdelen met het link-icoon</small></button>
      <button onClick={()=>assign('templates')}>Templates</button>
      <button onClick={()=>assign('resources')}>Bronnen</button>
+     <button onClick={()=>assign('tools')}>Tools<small>Grasshopper-definities (.gh, .ghx) en Rhino-scripts (.py, .rvb)</small></button>
     </div>
     <button className="source-type-cancel" onClick={()=>dialog.current?.close()}>Annuleren</button>
    </dialog>

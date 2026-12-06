@@ -5,12 +5,12 @@ use std::{fs,path::PathBuf,process::Command};
 #[derive(Serialize)]
 pub struct LibraryFile {name:String,relative:String,folder:String,extension:String,bytes:u64}
 
-fn root(folder:&str)->Result<PathBuf,String>{
+pub(crate) fn root(folder:&str)->Result<PathBuf,String>{
  let p=PathBuf::from(folder);if !p.is_absolute(){return Err("Select an absolute folder".into())}
  let p=p.canonicalize().map_err(|e|e.to_string())?;if !p.is_dir(){return Err("Folder unavailable".into())}Ok(p)
 }
 /// Sync and system files that are never useful in the library.
-fn hidden(name:&str)->bool{
+pub(crate) fn hidden(name:&str)->bool{
  let lower=name.to_ascii_lowercase();
  name.starts_with('.')||name.starts_with("~$")||matches!(lower.as_str(),"desktop.ini"|"thumbs.db")||lower.ends_with(".tmp")
 }
@@ -45,7 +45,7 @@ pub async fn scan_files(folder:String,exclude:Option<Vec<String>>)->Result<Vec<L
  }).await.map_err(|e|e.to_string())?
 }
 
-fn inside(folder:&str,relative:&str)->Result<PathBuf,String>{
+pub(crate) fn inside(folder:&str,relative:&str)->Result<PathBuf,String>{
  let base=root(folder)?;let p=base.join(relative).canonicalize().map_err(|e|e.to_string())?;
  if !p.starts_with(&base)||!p.is_file(){return Err("File outside the library".into())}Ok(p)
 }
