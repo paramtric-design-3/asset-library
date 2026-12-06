@@ -31,6 +31,7 @@ fn main() {
             files::scan_files,
             files::open_file,
             files::reveal_file,
+            files::read_document,
             unpack::find_volumes,
             unpack::volume_status,
             unpack::volume_jobs,

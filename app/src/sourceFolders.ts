@@ -14,7 +14,7 @@ export const libraries:{kind:SourceKind;label:string;noun:string}[]=[
  {kind:'objects',label:'3D objecten',noun:'3D objecten'},
  {kind:'objects2d',label:'2D objecten',noun:'2D objecten'},
  {kind:'materials',label:'Materialen',noun:'materialen'},
- {kind:'templates',label:'Sjablonen',noun:'sjablonen'},
+ {kind:'templates',label:'Templates',noun:'templates'},
  {kind:'resources',label:'Bronnen',noun:'bronnen'},
 ];
 export const libraryLabel=(kind:SourceKind)=>libraries.find(library=>library.kind===kind)?.label||kind;
