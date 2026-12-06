@@ -175,9 +175,11 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 .link-options .link-group{display:block;padding:7px 10px 4px 34px;color:var(--ink);font-weight:500}
 .link-options .link-child{margin-left:18px;width:calc(100% - 18px);padding-left:12px;border-left:var(--rule-width) solid var(--ink-15);border-radius:0 2px 2px 0}
 .link-options .link-child .link-check{margin-left:-6px}
-/* View setting: gallery tiles in three sizes, or a list with a small preview. */
-.catalogue-grid.view-small,.app-shell .catalogue-grid.view-small{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:28px 20px}
-.catalogue-grid.view-large,.app-shell .catalogue-grid.view-large{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}
+/* View setting: a gallery with 3 to 6 tiles per row, or a list with a small preview. */
+.catalogue-grid.view-columns-3,.app-shell .catalogue-grid.view-columns-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.catalogue-grid.view-columns-4,.app-shell .catalogue-grid.view-columns-4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.catalogue-grid.view-columns-5,.app-shell .catalogue-grid.view-columns-5{grid-template-columns:repeat(5,minmax(0,1fr));gap:36px 24px}
+.catalogue-grid.view-columns-6,.app-shell .catalogue-grid.view-columns-6{grid-template-columns:repeat(6,minmax(0,1fr));gap:32px 20px}
 .catalogue-grid.view-list,.app-shell .catalogue-grid.view-list{display:block}
 .catalogue-grid.view-list .object{display:grid;grid-template-columns:64px minmax(0,1fr);gap:16px;align-items:center;width:100%;padding:8px 0;border-bottom:var(--rule-width) solid var(--ink-15);border-radius:0}
 .catalogue-grid.view-list .preview,.catalogue-grid.view-list .texture-image,.catalogue-grid.view-list .file-preview{width:64px;height:64px;aspect-ratio:1;max-height:none}
@@ -187,7 +189,6 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 .file-preview{display:grid;place-items:center;aspect-ratio:4/5;border-radius:4px;background:var(--media-empty)}
 .file-preview span{font-family:var(--font-mono);font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-70)}
 .view-list .file-preview span{font-size:10px}
-.view-menu summary.icon-action{border:0;background:none}
 /* Sidebar guide line: 2px along its whole length; the active item only darkens its own part. */
 .nav-children{border-left:2px solid var(--ink-15)}
 .nav-child[aria-current=page]{box-shadow:-2px 0 0 var(--ink)}
@@ -197,3 +198,17 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 .nav-fold[aria-expanded=true] .library-chevron{transform:translateY(-2px) rotate(45deg)}
 .nav-children[hidden]{display:none}
 .nav-search .glyph{width:18px;height:18px}
+/* Toolbar icons: the view icon matches refresh, plus and filters in size, colour and box. */
+.toolbar-actions .view-menu summary{width:36px;height:36px;color:inherit}
+.toolbar-actions .view-menu summary .glyph{width:var(--icon-size);height:var(--icon-size)}
+/* View menu: two choices side by side and a row of tile counts; the active one has the grey selection. */
+.view-options{position:absolute;z-index:20;right:0;top:calc(100% + 6px);width:220px;padding:10px;border:var(--rule-width) solid var(--ink-15);border-radius:4px;background:var(--bg);display:grid;gap:8px}
+.view-options button{border:0;border-radius:3px;background:none;padding:7px 8px;color:var(--ink-70)}
+.view-options button:hover{background:var(--hover);color:var(--ink)}
+.view-options button[aria-pressed=true]{background:var(--ink-15);color:var(--ink);font-weight:500}
+.view-choice{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.view-choice button{display:flex;align-items:center;justify-content:center;gap:6px}
+.view-choice .glyph{width:16px;height:16px}
+.view-label{padding:6px 2px 0;border-top:var(--rule-width) solid var(--ink-15);color:var(--ink-50);font-size:12px}
+.view-columns{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.view-options .view-columns button{display:grid;place-items:center;font-family:var(--font-mono)}
