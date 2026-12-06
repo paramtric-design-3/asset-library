@@ -1,6 +1,7 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
 import {libraries,type SourceKind} from './sourceFolders';
 import {Glyph} from './Glyph';
+import {ViewMenu} from './ViewMenu';
 
 export type ActiveFilter={label:string;clear:()=>void};
 
@@ -28,6 +29,7 @@ export function LibraryToolbar({title,library,onRefresh,refreshDisabled,onAdd,ad
    {onRefresh&&<button className={'icon-action'+(phase==='busy'?' refreshing':'')} title="Refresh library" aria-label="Refresh library" aria-busy={phase==='busy'} disabled={refreshDisabled||phase==='busy'} onClick={()=>void refresh()}><Glyph kind="refresh"/></button>}
    {children}
    {onAdd&&<button className="icon-action" title={addLabel} aria-label={addLabel} disabled={addDisabled} onClick={onAdd}><Glyph kind="plus"/></button>}
+   <ViewMenu/>
    {onFilters&&<button className="icon-action" title={'Filter '+noun} aria-label={'Filter '+noun} aria-expanded={filtersOpen} onClick={onFilters}><Glyph kind="sliders"/></button>}
   </div>
   {filters.length>0&&<div className="active-filters" aria-label="Active filters">
