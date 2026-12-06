@@ -90,24 +90,27 @@ export function Volumes({folders,destination,onChooseDestination,onUnpacked}:{fo
  return <section className="attention" aria-labelledby="attention-title">
   <div className="attention-heading">
    <h2 id="attention-title">Aandacht vereist{volumes?<span className="attention-count">{open.length<count?`${open.length} van ${count}`:count}</span>:null}</h2>
-   {expanded&&<span className="attention-actions">
-    <button className="text-action" onClick={()=>setRevision(n=>n+1)}>Opnieuw zoeken</button>
-    {open.length>1&&<button className="text-action" onClick={()=>void queue(open.map(volume=>volume.path))}>Alles uitpakken</button>}
-   </span>}
+
    <button type="button" className="source-expand" aria-expanded={expanded} aria-controls="attention-list" title={expanded?'Inklappen':'Uitklappen'} aria-label={expanded?'Bestanden verbergen':'Bestanden tonen'} onClick={()=>setExpanded(!expanded)}><span className="library-chevron" aria-hidden="true"/></button>
   </div>
-  <p className="attention-note">Asset Library kan onderstaande bestanden niet uitlezen. Pak uit of converteer naar een van de volgende bestandstypen: <code>.obj</code> <code>.3dm</code> voor 3D objecten, <code>.jpg</code> <code>.png</code> <code>.webp</code> <code>.bmp</code> <code>.svg</code> voor 2D objecten en materialen.</p>
+  <div className="attention-note">
+   <p>Asset Library kan onderstaande bestanden niet uitlezen.</p>
+   <p>Pak uit of converteer naar een van de volgende bestandstypen:</p>
+   <dl className="attention-types">
+    <dt>3D objecten</dt><dd><code>.obj</code> <code>.3dm</code></dd>
+    <dt>2D objecten en materialen</dt><dd><code>.jpg</code> <code>.png</code> <code>.webp</code> <code>.bmp</code> <code>.svg</code></dd>
+   </dl>
+  </div>
   {expanded&&<div id="attention-list">
    <dl className="attention-target"><dt>Uitpakken naar</dt><dd><code title={destination}>{destination||'Geen map gekozen'}</code></dd><dd><button className="text-action" onClick={onChooseDestination}>Wijzigen</button></dd></dl>
    {volumes===null?<p className="attention-note">Gekoppelde mappen doorzoeken…</p>:[...groups.values()].map(group=><section className="volume-group" key={group.path} aria-label={group.path}>
-    <h3 title={group.path}><span>{group.path.split(/[\\/]/).filter(Boolean).pop()}</span><small>{group.items.length} · {size(group.items.reduce((sum,v)=>sum+v.bytes,0))}</small></h3>
+    <h3 title={group.path}><span>{group.path.split(/[\\/]/).filter(Boolean).pop()}</span><small>{group.items.length} {group.items.length===1?'bestand':'bestanden'} · {size(group.items.reduce((sum,v)=>sum+v.bytes,0))}</small></h3>
     <ul className="volume-list">
      {group.items.map(volume=>{
       const state=describe(volume),status=statuses[volume.path],content=contents[volume.path];
       const notes=[...(status?.skippedModels||[]).map(s=>'Overgeslagen '+s.model+': '+s.reason),...(status?.warnings||[])];
       return <li key={volume.path} className={state.text?'has-status':''}>
-       <span className="volume-name">{volume.name.replace(/\.(isz|iso)$/i,'')}</span>
-       <code className="volume-size">.{volume.name.split('.').pop()?.toLowerCase()} · {size(volume.bytes)}</code>
+       <span className="volume-name">{volume.name.replace(/\.(isz|iso)$/i,'')}<code className="volume-size">.{volume.name.split('.').pop()?.toLowerCase()} · {size(volume.bytes)}</code></span>
        <span className={'volume-status'+(state.error?' error':'')} role="status">{state.text}</span>
        <span className="volume-buttons">{!content&&<button className="text-action" onClick={()=>void inspect(volume.path)}>Inhoud</button>}{state.action}</span>
        {(content||notes.length>0)&&<div className="volume-details">
