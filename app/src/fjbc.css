@@ -274,3 +274,7 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 .file-preview-drawing{padding:8%}
 /* Bronnen and Templates: a thin rule under each folder heading. */
 .file-group-title{padding-bottom:8px;margin-bottom:16px;border-bottom:var(--rule-width) solid var(--ink-15)}
+/* Text files and Word documents: the opening text on a white page, like the first page of a PDF. */
+.file-preview-text{display:flex;align-items:stretch;justify-content:center}
+.file-text-page{width:100%;max-width:78%;aspect-ratio:210/297;max-height:100%;overflow:hidden;padding:9% 8%;background:#fff;box-shadow:0 1px 3px rgba(19,19,19,.18);color:#131313;font-size:6px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;box-sizing:border-box}
+.view-list .file-text-page{font-size:2px;padding:6%}

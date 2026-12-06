@@ -5,6 +5,7 @@ mod textures;
 mod sources;
 mod files;
 mod thumbnails;
+mod textpreview;
 mod updater;
 mod volumes;
 mod unpack;
@@ -33,7 +34,7 @@ fn main() {
             files::open_file,
             files::reveal_file,
             files::read_document,
-            files::file_thumbnail,
+            files::file_thumbnail,files::file_text,
             unpack::find_volumes,
             unpack::volume_status,
             unpack::volume_jobs,

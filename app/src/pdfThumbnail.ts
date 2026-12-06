@@ -86,3 +86,13 @@ export function fileThumbnail(folder:string,relative:string) {
  }
  return found;
 }
+
+const textCache=new Map<string,Promise<string>>();
+
+/** The opening text of a .txt, .docx or .doc file, read by the desktop app. */
+export function fileText(folder:string,relative:string) {
+ const key=folder+'\n'+relative;
+ let found=textCache.get(key);
+ if(!found){found=slot(()=>invoke<string>('file_text',{folder,relative}));textCache.set(key,found)}
+ return found;
+}
