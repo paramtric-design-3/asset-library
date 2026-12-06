@@ -194,7 +194,7 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 .nav-child[aria-current=page]{box-shadow:-2px 0 0 var(--ink)}
 /* Objects folds open: the count, then a chevron that points down when open. */
 .nav-fold .nav-count{margin-left:auto;margin-right:12px}
-.nav-fold .library-chevron{width:6px;height:6px;border-width:0 1.5px 1.5px 0;transform:translateX(-1px) rotate(-45deg);transition:transform .15s var(--ease)}
+.nav-fold .library-chevron{width:6px;height:6px;border-width:0 var(--icon-stroke) var(--icon-stroke) 0;transform:translateX(-1px) rotate(-45deg);transition:transform .15s var(--ease)}
 .nav-fold[aria-expanded=true] .library-chevron{transform:translateY(-2px) rotate(45deg)}
 .nav-children[hidden]{display:none}
 .nav-search .glyph{width:18px;height:18px}
@@ -249,3 +249,5 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 .source-folders strong .source-expand{display:grid;place-items:center;width:22px;height:18px;margin:0;padding:0;border:0;border-radius:3px;background:none;flex:none}
 .source-folders strong .source-expand:hover{background:var(--hover)}
 .source-subfolders{margin-left:0;padding-left:14px;border-left:2px solid var(--ink-15)}
+/* One line weight for every icon and chevron in the app. */
+:root{--icon-stroke:1.25px}
