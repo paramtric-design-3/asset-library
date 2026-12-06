@@ -5,6 +5,10 @@ import {useCatalogueBatch} from './useCatalogueBatch';
 import {catalogueTitle} from './assets';
 import {libraryLabel,type FileKind} from './sourceFolders';
 import {matches,type FileItem} from './useLibraryIndex';
+import {TextureImage} from './Textures';
+import {useLibraryView,viewClass} from './libraryView';
+
+const images=new Set(['jpg','jpeg','png','webp','gif','bmp','svg']);
 
 export const fileSize=(bytes:number)=>bytes<1048576?Math.max(1,Math.round(bytes/1024))+' KB':(bytes/1048576).toFixed(1)+' MB';
 
@@ -19,8 +23,18 @@ export function FileRow({item,onError}:{item:FileItem;onError:(message:string)=>
  </li>;
 }
 
+/** One file as a gallery tile: the image itself for pictures, otherwise a tile with the file type. Opens the file. */
+export function FileTile({item,onError}:{item:FileItem;onError:(message:string)=>void}) {
+ const extension=item.extension.toLowerCase();
+ return <button type="button" className="object file-tile" title={'Open '+item.relative} onClick={()=>void invoke('open_file',{folder:item.root,relative:item.relative}).catch(error=>onError(String(error)))}>
+  {images.has(extension)?<TextureImage folder={item.root} item={{name:item.name,relative:item.relative,category:'',bytes:item.bytes,folder:item.root}}/>:<div className="file-preview"><span>{extension||'—'}</span></div>}
+  <span className="label"><strong>{catalogueTitle(item.name)}</strong><small>{[item.folder,fileSize(item.bytes)].filter(Boolean).join(' · ')}</small></span>
+ </button>;
+}
+
 export function Files({library,rows,status,onRefresh,hasFolders,onLink,desktop,query,clearQuery}:{library:FileKind;rows:FileItem[];status:string;onRefresh:()=>void;hasFolders:boolean;onLink:()=>void;desktop:boolean;query:string;clearQuery:()=>void}) {
  const label=libraryLabel(library),[folder,setFolder]=useState(''),[type,setType]=useState(''),[filtersOpen,setFiltersOpen]=useState(false),[note,setNote]=useState('');
+ const layout=useLibraryView();
  const top=(item:FileItem)=>item.folder.split(/[\\/]/)[0]||'';
  const filtered=rows.filter(item=>(!folder||top(item)===folder)&&(!type||item.extension===type)&&matches(query,item.relative));
  const {limit,marker,hasMore}=useCatalogueBatch(filtered.length,JSON.stringify([library,rows.length,query,folder,type]));
@@ -34,7 +48,8 @@ export function Files({library,rows,status,onRefresh,hasFolders,onLink,desktop,q
     <button onClick={()=>{setFolder('');setType('');clearQuery()}}>Clear filters</button>
    </div></aside></div>
    <p role="status" style={{whiteSpace:'pre-wrap'}}>{note||status}</p>
-   <ul className="file-list" aria-label={label}>{filtered.slice(0,limit).map(item=><FileRow key={item.root+'/'+item.relative} item={item} onError={setNote}/>)}</ul>
+   {layout.layout==='list'?<ul className="file-list" aria-label={label}>{filtered.slice(0,limit).map(item=><FileRow key={item.root+'/'+item.relative} item={item} onError={setNote}/>)}</ul>:
+    <section className={'catalogue-grid texture-grid file-grid'+viewClass(layout)} aria-label={label}>{filtered.slice(0,limit).map(item=><FileTile key={item.root+'/'+item.relative} item={item} onError={setNote}/>)}</section>}
    {!status&&hasFolders&&!filtered.length&&<p>Nothing matches.</p>}
    {hasMore&&<div className="catalogue-marker" ref={marker} aria-hidden="true"/>}
   </>}

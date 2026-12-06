@@ -175,3 +175,16 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 .link-options .link-group{display:block;padding:7px 10px 4px 34px;color:var(--ink);font-weight:500}
 .link-options .link-child{margin-left:18px;width:calc(100% - 18px);padding-left:12px;border-left:var(--rule-width) solid var(--ink-15);border-radius:0 2px 2px 0}
 .link-options .link-child .link-check{margin-left:-6px}
+/* View setting: gallery tiles in three sizes, or a list with a small preview. */
+.catalogue-grid.view-small,.app-shell .catalogue-grid.view-small{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:28px 20px}
+.catalogue-grid.view-large,.app-shell .catalogue-grid.view-large{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}
+.catalogue-grid.view-list,.app-shell .catalogue-grid.view-list{display:block}
+.catalogue-grid.view-list .object{display:grid;grid-template-columns:64px minmax(0,1fr);gap:16px;align-items:center;width:100%;padding:8px 0;border-bottom:var(--rule-width) solid var(--ink-15);border-radius:0}
+.catalogue-grid.view-list .preview,.catalogue-grid.view-list .texture-image,.catalogue-grid.view-list .file-preview{width:64px;height:64px;aspect-ratio:1;max-height:none}
+.catalogue-grid.view-list .label{margin:0;min-height:0}
+.catalogue-grid.view-list .label small{margin-top:2px}
+/* Files without an image preview show their type on an empty tile. */
+.file-preview{display:grid;place-items:center;aspect-ratio:4/5;border-radius:4px;background:var(--media-empty)}
+.file-preview span{font-family:var(--font-mono);font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-70)}
+.view-list .file-preview span{font-size:10px}
+.view-menu summary.icon-action{border:0;background:none}
