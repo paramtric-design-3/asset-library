@@ -20,6 +20,7 @@ export function Volumes({folders,destination,onChooseDestination,onUnpacked}:{fo
  const [jobs,setJobs]=useState<Jobs>({running:null,waiting:[],errors:{}});
  const [contents,setContents]=useState<Record<string,Inspection|string>>({});
  const [revision,setRevision]=useState(0);
+ const [expanded,setExpanded]=useState(false);
  const folderKey=folders.map(pathKey).join('|');
  const active=!!jobs.running||jobs.waiting.length>0;
  const lastRunning=useRef('');
@@ -59,7 +60,7 @@ export function Volumes({folders,destination,onChooseDestination,onUnpacked}:{fo
  }
  async function stop(source:string) {await invoke('stop_volume',{source});setJobs(await invoke<Jobs>('volume_jobs'))}
  async function inspect(source:string) {
-  setContents(current=>({...current,[source]:'Reading contents…'}));
+  setContents(current=>({...current,[source]:'Inhoud lezen…'}));
   const result=await invoke<Inspection>('inspect_volume',{source}).catch(error=>String(error));
   setContents(current=>({...current,[source]:result}));
  }
@@ -67,42 +68,52 @@ export function Volumes({folders,destination,onChooseDestination,onUnpacked}:{fo
  function describe(volume:VolumeFile) {
   const status=statuses[volume.path];
   const error=Object.entries(jobs.errors).find(([source])=>same(source,volume.path))?.[1];
+  const action=(label:string,run:()=>void)=><button className="text-action" onClick={run}>{label}</button>;
   if(jobs.running&&same(jobs.running.source,volume.path)){
    const {done,total,model}=jobs.running;
-   return {text:total?`Unpacking ${done} of ${total}`+(model?' · '+model:''):'Reading volume…',action:<button onClick={()=>void stop(volume.path)}>Pause</button>};
+   return {text:total?`Uitpakken ${done} van ${total}`+(model?' · '+model:''):'Volume lezen…',action:action('Pauzeren',()=>void stop(volume.path))};
   }
-  if(jobs.waiting.some(source=>same(source,volume.path)))return {text:'Queued',action:<button onClick={()=>void stop(volume.path)}>Remove from queue</button>};
-  if(error)return {text:error,error:true,action:<button onClick={()=>void queue([volume.path])}>Try again</button>};
-  if(status?.finished)return {text:`Unpacked · ${status.done} models`+(status.skipped?` · ${status.skipped} skipped`:''),action:null};
-  if(status)return {text:`${status.done} of ${status.total} unpacked`,action:<button onClick={()=>void queue([volume.path])}>Continue</button>};
-  return {text:'Not unpacked',action:<button onClick={()=>void queue([volume.path])}>Unpack</button>};
+  if(jobs.waiting.some(source=>same(source,volume.path)))return {text:'In de wachtrij',action:action('Uit wachtrij',()=>void stop(volume.path))};
+  if(error)return {text:error,error:true,action:action('Opnieuw',()=>void queue([volume.path]))};
+  if(status?.finished)return {text:`Uitgepakt · ${status.done} modellen`+(status.skipped?` · ${status.skipped} overgeslagen`:''),action:null};
+  if(status)return {text:`${status.done} van ${status.total} uitgepakt`,action:action('Verder',()=>void queue([volume.path]))};
+  return {text:'',action:action('Uitpakken',()=>void queue([volume.path]))};
  }
 
+ if(volumes!==null&&!volumes.length)return null;
  const open=(volumes||[]).filter(volume=>!statuses[volume.path]?.finished);
- return <section className="volumes" aria-labelledby="volumes-title">
-  <div className="volumes-heading">
-   <h2 id="volumes-title">Volumes</h2>
-   <div className="volumes-actions">
-    <button onClick={()=>setRevision(n=>n+1)}>Search again</button>
-    {open.length>1&&<button onClick={()=>void queue(open.map(volume=>volume.path))}>Unpack all ({open.length})</button>}
-   </div>
+ const parent=(path:string)=>path.replace(/[\\/][^\\/]*$/,'');
+ const dirs=[...new Set((volumes||[]).map(volume=>parent(volume.path)))];
+ const shared=dirs.length===1?dirs[0]:'';
+ const count=volumes?.length??0;
+ return <section className="attention" aria-labelledby="attention-title">
+  <div className="attention-heading">
+   <h2 id="attention-title">Aandacht vereist{volumes?<span className="attention-count">{open.length<count?`${open.length} van ${count}`:count}</span>:null}</h2>
+   {expanded&&<span className="attention-actions">
+    <button className="text-action" onClick={()=>setRevision(n=>n+1)}>Opnieuw zoeken</button>
+    {open.length>1&&<button className="text-action" onClick={()=>void queue(open.map(volume=>volume.path))}>Alles uitpakken</button>}
+   </span>}
+   <button type="button" className="source-expand" aria-expanded={expanded} aria-controls="attention-list" title={expanded?'Inklappen':'Uitklappen'} aria-label={expanded?'Bestanden verbergen':'Bestanden tonen'} onClick={()=>setExpanded(!expanded)}><span className="library-chevron" aria-hidden="true"/></button>
   </div>
-  <p className="volumes-note">Volumes are unpacked one at a time. Each model gets its own folder with only the OBJ, MTL, textures and preview. A paused volume continues with the next unfinished model.</p>
-  <p className="volumes-destination"><span><strong>Unpack to</strong><small>{destination||'Choose a folder'}</small></span><button onClick={onChooseDestination}>Change…</button></p>
-  {volumes===null?<p className="volumes-note">Searching linked folders for .isz and .iso files…</p>:!volumes.length?<p className="volumes-note">No .isz or .iso files found in the linked folders.</p>:
-  <ul className="volume-list">
-   {volumes.map(volume=>{
-    const state=describe(volume),status=statuses[volume.path],content=contents[volume.path];
-    const notes=[...(status?.skippedModels||[]).map(s=>'Skipped '+s.model+': '+s.reason),...(status?.warnings||[])];
-    return <li key={volume.path}>
-     <span className="volume-name"><strong>{volume.name}</strong><small>{volume.path} · {size(volume.bytes)}</small>
-      {content&&<small>{typeof content==='string'?content:`${content.models} OBJ models · ${content.files} files · ${size(content.bytes)} · `+Object.entries(content.formats).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([ext,n])=>`${n} ${ext||'other'}`).join(', ')}</small>}
-      {notes.length>0&&<details><summary>{notes.length} note{notes.length===1?'':'s'}</summary><ul>{notes.slice(0,50).map((note,i)=><li key={i}>{note}</li>)}</ul></details>}
-     </span>
-     <span className={'volume-status'+(state.error?' error':'')} role="status">{state.text}</span>
-     <span className="volume-buttons">{!content&&<button onClick={()=>void inspect(volume.path)}>Contents</button>}{state.action}</span>
-    </li>;
-   })}
-  </ul>}
+  <p className="attention-note">Asset Library kan onderstaande bestanden niet uitlezen. Pak uit of converteer naar een van de volgende bestandstypen: <code>.obj</code> en <code>.3dm</code> voor 3D objecten, <code>.jpg</code>, <code>.png</code>, <code>.webp</code>, <code>.bmp</code> en <code>.svg</code> voor 2D objecten en materialen.</p>
+  {expanded&&<div id="attention-list">
+   <p className="attention-meta">{shared&&<span>Map <code title={shared}>{shared}</code></span>}<span>Uitpakken naar <code title={destination}>{destination||'geen map gekozen'}</code> <button className="text-action" onClick={onChooseDestination}>Wijzigen</button></span></p>
+   {volumes===null?<p className="attention-meta">Gekoppelde mappen doorzoeken…</p>:
+   <ul className="volume-list">
+    {volumes.map(volume=>{
+     const state=describe(volume),status=statuses[volume.path],content=contents[volume.path];
+     const notes=[...(status?.skippedModels||[]).map(s=>'Overgeslagen '+s.model+': '+s.reason),...(status?.warnings||[])];
+     return <li key={volume.path}>
+      <span className="volume-name"><strong>{volume.name.replace(/\.(isz|iso)$/i,'')}</strong>
+       <small><code>.{volume.name.split('.').pop()?.toLowerCase()} · {size(volume.bytes)}{shared?'':' · '+parent(volume.path)}</code></small>
+       {content&&<small>{typeof content==='string'?content:`${content.models} OBJ-modellen · ${content.files} bestanden · `+Object.entries(content.formats).sort((a,b)=>b[1]-a[1]).slice(0,8).map(([ext,n])=>`${n} ${ext||'overig'}`).join(', ')}</small>}
+       {notes.length>0&&<details><summary>{notes.length} {notes.length===1?'melding':'meldingen'}</summary><ul>{notes.slice(0,50).map((note,i)=><li key={i}>{note}</li>)}</ul></details>}
+      </span>
+      <span className={'volume-status'+(state.error?' error':'')} role="status">{state.text}</span>
+      <span className="volume-buttons">{!content&&<button className="text-action" onClick={()=>void inspect(volume.path)}>Inhoud</button>}{state.action}</span>
+     </li>;
+    })}
+   </ul>}
+  </div>}
  </section>;
 }
