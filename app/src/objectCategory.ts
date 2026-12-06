@@ -1,0 +1,52 @@
+import type {Asset} from './assets';
+
+/** Dutch categories for 3D objects, each with the words in a name that point to it (English and Dutch). */
+const categories:[string,string[]][]=[
+ ['Verlichting',['lamp','lampen','lamps','light','lights','lighting','pendant','chandelier','sconce','luminaire','lantern','spotlight','spot','spots','verlichting','luchter','kroonluchter','lantaarn']],
+ ['Banken',['sofa','sofas','couch','couches','settee','loveseat','bench','benches','bank','banken','zitbank','daybed']],
+ ['Stoelen',['chair','chairs','armchair','armchairs','stool','stools','ottoman','pouf','poef','seat','seats','seating','stoel','stoelen','fauteuil','fauteuils','kruk','krukken']],
+ ['Tafels',['table','tables','desk','desks','tafel','tafels','bureau','bureaus','console']],
+ ['Kasten',['cabinet','cabinets','cupboard','cupboards','wardrobe','wardrobes','sideboard','sideboards','dresser','dressers','shelf','shelves','shelving','bookcase','bookcases','bookshelf','bookshelves','rack','racks','drawer','drawers','storage','nightstand','credenza','locker','kast','kasten','dressoir','commode','rek','plank']],
+ ['Bedden',['bed','beds','bunk','crib','cot','mattress','bedden','matras','wieg']],
+ ['Keuken',['kitchen','oven','fridge','refrigerator','stove','cooktop','hob','dishwasher','microwave','hood','keuken','koelkast','fornuis','afzuigkap','vaatwasser','magnetron']],
+ ['Sanitair',['toilet','toilets','wc','basin','washbasin','bath','bathtub','tub','shower','sink','faucet','tap','bidet','urinal','sanitair','wastafel','douche','bad','kraan']],
+ ['Planten',['plant','plants','tree','trees','flower','flowers','bush','shrub','shrubs','grass','cactus','planter','hedge','planten','boom','bomen','bloem','bloemen','struik','haag']],
+ ['Decoratie',['book','books','vase','vases','vessel','vessels','decor','decoration','frame','frames','mirror','mirrors','clock','sculpture','art','artwork','painting','poster','candle','candles','bowl','bowls','tray','pillow','pillows','cushion','cushions','rug','rugs','carpet','curtain','curtains','blanket','throw','boek','boeken','vaas','vazen','spiegel','klok','beeld','schilderij','kaars','schaal','kussen','kussens','kleed','gordijn','deken','decoratie']],
+ ['Apparatuur',['tv','television','monitor','computer','laptop','speaker','speakers','printer','radiator','televisie']],
+ ['Mensen',['person','people','human','man','woman','child','kid','mens','mensen','vrouw','kind']],
+ ['Voertuigen',['car','cars','bike','bicycle','scooter','vehicle','auto','fiets','fietsen']],
+ ['Bouwdelen',['door','doors','window','windows','stair','stairs','staircase','railing','column','deur','deuren','raam','ramen','trap','trappen','kolom','balustrade']],
+];
+
+/** The category used when a name gives no match. */
+export const otherCategory='Overig';
+
+/** Every category name in the order of the menu, with Overig last. */
+export const objectCategories=[...categories.map(([name])=>name),otherCategory];
+
+const byWord=new Map(categories.flatMap(([name,words])=>words.map(word=>[word,name] as const)));
+// Longest words first, so compounds such as "eettafel" or "bookshelf" find the longest ending.
+const endings=[...byWord.keys()].filter(word=>word.length>=4).sort((a,b)=>b.length-a.length);
+
+/** The words of a name in lower case, split on spaces, symbols, digits and camelCase. */
+function words(name:string) {
+ return name.replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').split(/[^a-z]+/).filter(Boolean);
+}
+
+function wordCategory(word:string) {
+ const exact=byWord.get(word);
+ if(exact)return exact;
+ const ending=endings.find(end=>word.length>end.length&&word.endsWith(end));
+ return ending?byWord.get(ending):undefined;
+}
+
+/**
+ * The category of an object, read from its name. The last word that matches wins,
+ * because the main noun comes last: "Coffee Table" is a table and "Table Lamp" a lamp.
+ * Without a match the object falls in Overig.
+ */
+export function objectCategory(asset:Pick<Asset,'name'>) {
+ const list=words(asset.name);
+ for(let i=list.length-1;i>=0;i--){const found=wordCategory(list[i]);if(found)return found}
+ return otherCategory;
+}

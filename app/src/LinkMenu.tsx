@@ -1,18 +1,23 @@
-import {useRef} from 'react';
+import {Fragment,useRef} from 'react';
 import {Glyph} from './Glyph';
 
-export type LinkOption={value:string;label:string};
+/** An option; options with the same group sit indented under that group's name, as in the library menu. */
+export type LinkOption={value:string;label:string;group?:string};
 
 /** A link icon that opens a small menu in the style of the main menu; the chosen library is marked. */
-export function LinkMenu({label,value,options,onChange,linked}:{label:string;value:string;options:LinkOption[];onChange:(value:string)=>void;linked:boolean}) {
+export function LinkMenu({label,value,options,onChange,linked,onUnlink}:{label:string;value:string;options:LinkOption[];onChange:(value:string)=>void;linked:boolean;onUnlink?:()=>void}) {
  const menu=useRef<HTMLDetailsElement>(null);
  const current=options.find(option=>option.value===value)?.label||'';
  return <details className={'link-menu'+(linked?' linked':'')} ref={menu} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false}} onKeyDown={e=>{if(e.key==='Escape'&&e.currentTarget.open){e.preventDefault();e.currentTarget.open=false;e.currentTarget.querySelector('summary')?.focus()}}}>
   <summary title={label+': '+current} aria-label={label+': '+current}><Glyph kind="link"/></summary>
   <div className="settings-dropdown link-options" role="menu">
-   {options.map(option=><button type="button" role="menuitemradio" aria-checked={option.value===value} key={option.value} onClick={()=>{onChange(option.value);if(menu.current)menu.current.open=false}}>
-    <span className="link-check">{option.value===value&&<Glyph kind="check"/>}</span>{option.label}
-   </button>)}
+   {options.map((option,index)=><Fragment key={option.value}>
+    {option.group&&option.group!==options[index-1]?.group&&<span className="link-group" role="presentation">{option.group}</span>}
+    <button type="button" role="menuitemradio" aria-checked={option.value===value} className={option.group?'link-child':undefined} onClick={()=>{onChange(option.value);if(menu.current)menu.current.open=false}}>
+     <span className="link-check">{option.value===value&&<Glyph kind="check"/>}</span>{option.label}
+    </button>
+   </Fragment>)}
+   {onUnlink&&<button type="button" role="menuitem" className="link-unlink" onClick={()=>{if(menu.current)menu.current.open=false;onUnlink()}}><span className="link-check"><Glyph kind="unlink"/></span>Unlink folder</button>}
   </div>
  </details>;
 }
