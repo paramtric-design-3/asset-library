@@ -83,3 +83,12 @@ mod tests{
   fs::remove_dir_all(&root).unwrap();
  }
 }
+
+/// Reads a PDF from a library folder, so the app can draw its first page as a thumbnail.
+#[tauri::command]
+pub fn read_document(folder:String,relative:String)->Result<Vec<u8>,String>{
+ let p=inside(&folder,&relative)?;
+ if !p.extension().and_then(|e|e.to_str()).is_some_and(|e|e.eq_ignore_ascii_case("pdf")){return Err("Only PDF files have a preview".into())}
+ if std::fs::metadata(&p).map_err(|e|e.to_string())?.len()>80*1024*1024{return Err("PDF exceeds 80 MB preview limit".into())}
+ std::fs::read(p).map_err(|e|e.to_string())
+}

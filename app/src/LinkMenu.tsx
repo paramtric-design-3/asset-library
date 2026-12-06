@@ -14,11 +14,11 @@ export function LinkMenu({label,value,options,onChange,linked,onRelocate,onUnlin
    {options.map((option,index)=><Fragment key={option.value}>
     {option.group&&option.group!==options[index-1]?.group&&<span className="link-group" role="presentation">{option.group}</span>}
     <button type="button" role="menuitemradio" aria-checked={option.value===value} className={option.group?'link-child':undefined} onClick={()=>{onChange(option.value);if(menu.current)menu.current.open=false}}>
-     <span className="link-check">{option.value===value&&<Glyph kind="check"/>}</span>{option.label}
+     {option.label}
     </button>
    </Fragment>)}
-   {onRelocate&&<button type="button" role="menuitem" className="link-unlink" onClick={()=>{if(menu.current)menu.current.open=false;onRelocate()}}><span className="link-check"><Glyph kind="folder"/></span>Andere map kiezen…</button>}
-   {onUnlink&&<button type="button" role="menuitem" className="link-unlink" onClick={()=>{if(menu.current)menu.current.open=false;onUnlink()}}><span className="link-check"><Glyph kind="unlink"/></span>Map ontkoppelen</button>}
+   {onRelocate&&<button type="button" role="menuitem" className="link-unlink" onClick={()=>{if(menu.current)menu.current.open=false;onRelocate()}}>Andere map kiezen…</button>}
+   {onUnlink&&<button type="button" role="menuitem" className="link-unlink" onClick={()=>{if(menu.current)menu.current.open=false;onUnlink()}}>Map ontkoppelen</button>}
   </div>
  </details>;
 }

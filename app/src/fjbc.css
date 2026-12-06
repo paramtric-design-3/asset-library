@@ -234,3 +234,18 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 /* The fold chevron sits on the line of the folder name, 10px before it, like the nav chevron. */
 .source-main .source-expand,.source-main .source-expand-space{width:24px;height:18px;margin:0;border-radius:3px}
 .source-subfolders{margin-left:11px;padding-left:22px}
+/* PDF tiles show their first page, whole, on the empty tile colour. */
+.file-preview-page{padding:10%;overflow:hidden}
+.file-preview-page img{display:block;max-width:100%;max-height:100%;object-fit:contain;box-shadow:0 1px 3px rgba(19,19,19,.18);background:#fff}
+.view-list .file-preview-page{padding:6px}
+/* Link menu: one left edge, no check marks; the active choice has the grey selection, the Objecten parts sit on a guide line. */
+.link-options button{padding:7px 10px;gap:0}
+.link-options button[aria-checked=true]{background:var(--ink-15);color:var(--ink);font-weight:500}
+.link-options .link-group{padding:7px 10px 4px}
+.link-options .link-child{margin-left:10px;width:calc(100% - 10px);padding-left:12px;border-left:2px solid var(--ink-15);border-radius:0 2px 2px 0}
+.link-options .link-child[aria-checked=true]{border-left-color:var(--ink)}
+/* Mappen: the fold chevron follows the folder name, so every name starts on the same line. */
+.source-folders strong{display:flex;align-items:center;gap:6px}
+.source-folders strong .source-expand{display:grid;place-items:center;width:22px;height:18px;margin:0;padding:0;border:0;border-radius:3px;background:none;flex:none}
+.source-folders strong .source-expand:hover{background:var(--hover)}
+.source-subfolders{margin-left:0;padding-left:14px;border-left:2px solid var(--ink-15)}
