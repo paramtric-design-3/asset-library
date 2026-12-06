@@ -228,3 +228,9 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 .settings-list .settings-value,.settings-list .settings-choice{display:flex;align-items:center;min-height:36px}
 .settings-list .update-status{line-height:1}
 .settings-value .icon-action.update-check{margin:0 0 0 -10px}
+/* Mappen: subfolders without their own library hide the link icon until the row is hovered or the menu is in use. */
+.source-subfolders li.source-inherit .link-menu summary{opacity:0}
+.source-subfolders li.source-inherit:hover .link-menu summary,.source-subfolders li.source-inherit .link-menu summary:focus-visible,.source-subfolders li.source-inherit .link-menu[open] summary{opacity:1}
+/* The fold chevron sits on the line of the folder name, 10px before it, like the nav chevron. */
+.source-main .source-expand,.source-main .source-expand-space{width:24px;height:18px;margin:0;border-radius:3px}
+.source-subfolders{margin-left:11px;padding-left:22px}
