@@ -6,6 +6,7 @@ import {catalogueTitle} from './assets';
 import {libraryLabel,type FileKind} from './sourceFolders';
 import {matches,type FileItem} from './useLibraryIndex';
 import {TextureImage} from './Textures';
+import {EpubReader} from './EpubReader';
 import {useLibraryView,viewClass} from './libraryView';
 import {fileText,fileThumbnail,pdfThumbnail} from './pdfThumbnail';
 
@@ -17,11 +18,12 @@ const images=new Set(['jpg','jpeg','png','webp','gif','bmp','svg']);
 export const fileSize=(bytes:number)=>bytes<1048576?Math.max(1,Math.round(bytes/1024))+' KB':(bytes/1048576).toFixed(1)+' MB';
 
 /** One file row with actions; shared by the Templates and Resources pages and the search. */
-export function FileRow({item,onError}:{item:FileItem;onError:(message:string)=>void}) {
+export function FileRow({item,onError,onRead}:{item:FileItem;onError:(message:string)=>void;onRead?:(item:FileItem)=>void}) {
+ const reads=!!onRead&&item.extension.toLowerCase()==='epub';
  const run=(command:string)=>invoke(command,{folder:item.root,relative:item.relative}).catch(error=>onError(String(error)));
  return <li className="file-row">
   <span className="file-type">{item.extension||'—'}</span>
-  <button type="button" className="file-name" title={'Openen: '+item.relative} onClick={()=>void run('open_file')}><strong>{catalogueTitle(item.name)}</strong>{item.folder&&<small>{item.folder}</small>}</button>
+  <button type="button" className="file-name" title={(reads?'Lezen: ':'Openen: ')+item.relative} onClick={()=>reads?onRead!(item):void run('open_file')}><strong>{catalogueTitle(item.name)}</strong>{item.folder&&<small>{item.folder}</small>}</button>
   <span className="file-size">{fileSize(item.bytes)}</span>
   <button type="button" className="file-reveal" onClick={()=>void run('reveal_file')}>Toon in map</button>
  </li>;
@@ -48,9 +50,9 @@ function FilePreview({item}:{item:FileItem}) {
 }
 
 /** One file as a gallery tile: the image itself for pictures, otherwise a tile with the file type. Opens the file. */
-export function FileTile({item,onError}:{item:FileItem;onError:(message:string)=>void}) {
- const extension=item.extension.toLowerCase();
- return <button type="button" className="object file-tile" title={'Openen: '+item.relative} onClick={()=>void invoke('open_file',{folder:item.root,relative:item.relative}).catch(error=>onError(String(error)))}>
+export function FileTile({item,onError,onRead}:{item:FileItem;onError:(message:string)=>void;onRead?:(item:FileItem)=>void}) {
+ const extension=item.extension.toLowerCase(),reads=!!onRead&&extension==='epub';
+ return <button type="button" className="object file-tile" title={(reads?'Lezen: ':'Openen: ')+item.relative} onClick={()=>reads?onRead!(item):void invoke('open_file',{folder:item.root,relative:item.relative}).catch(error=>onError(String(error)))}>
   {images.has(extension)?<TextureImage folder={item.root} item={{name:item.name,relative:item.relative,category:'',bytes:item.bytes,folder:item.root}}/>:<FilePreview item={item}/>}
   <span className="label"><strong>{catalogueTitle(item.name)}</strong><small>{[item.folder,fileSize(item.bytes)].filter(Boolean).join(' · ')}</small></span>
  </button>;
@@ -65,7 +67,7 @@ function groups(items:FileItem[],top:(item:FileItem)=>string) {
 
 export function Files({library,rows,status,onRefresh,hasFolders,onLink,desktop,query,clearQuery}:{library:FileKind;rows:FileItem[];status:string;onRefresh:()=>void;hasFolders:boolean;onLink:()=>void;desktop:boolean;query:string;clearQuery:()=>void}) {
  const label=libraryLabel(library),[folder,setFolder]=useState(''),[type,setType]=useState(''),[filtersOpen,setFiltersOpen]=useState(false),[note,setNote]=useState('');
- const layout=useLibraryView();
+ const layout=useLibraryView(),[reading,setReading]=useState<FileItem|null>(null);
  const top=(item:FileItem)=>item.folder.split(/[\\/]/)[0]||'';
  const filtered=rows.filter(item=>(!folder||top(item)===folder)&&(!type||item.extension===type)&&matches(query,item.relative));
  const {limit,marker,hasMore}=useCatalogueBatch(filtered.length,JSON.stringify([library,rows.length,query,folder,type]));
@@ -81,11 +83,12 @@ export function Files({library,rows,status,onRefresh,hasFolders,onLink,desktop,q
    <p role="status" style={{whiteSpace:'pre-wrap'}}>{note||status}</p>
    {groups(filtered.slice(0,limit),top).map(([name,items])=><section key={name} className="file-group" aria-label={name}>
     <h2 className="file-group-title">{name}</h2>
-    {layout.layout==='list'?<ul className="file-list">{items.map(item=><FileRow key={item.root+'/'+item.relative} item={item} onError={setNote}/>)}</ul>:
-     <div className={'catalogue-grid texture-grid file-grid'+viewClass(layout)}>{items.map(item=><FileTile key={item.root+'/'+item.relative} item={item} onError={setNote}/>)}</div>}
+    {layout.layout==='list'?<ul className="file-list">{items.map(item=><FileRow key={item.root+'/'+item.relative} item={item} onError={setNote} onRead={setReading}/>)}</ul>:
+     <div className={'catalogue-grid texture-grid file-grid'+viewClass(layout)}>{items.map(item=><FileTile key={item.root+'/'+item.relative} item={item} onError={setNote} onRead={setReading}/>)}</div>}
    </section>)}
    {!status&&hasFolders&&!filtered.length&&<p>Geen resultaten.</p>}
    {hasMore&&<div className="catalogue-marker" ref={marker} aria-hidden="true"/>}
+   {reading&&<EpubReader key={reading.root+'/'+reading.relative} folder={reading.root} relative={reading.relative} name={catalogueTitle(reading.name)} onClose={()=>setReading(null)}/>}
   </>}
  </main>;
 }

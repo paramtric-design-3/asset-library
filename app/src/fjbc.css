@@ -278,3 +278,19 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 .file-preview-text{display:flex;align-items:stretch;justify-content:center}
 .file-text-page{width:100%;max-width:78%;aspect-ratio:210/297;max-height:100%;overflow:hidden;padding:9% 8%;background:#fff;box-shadow:0 1px 3px rgba(19,19,19,.18);color:#131313;font-size:6px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;box-sizing:border-box}
 .view-list .file-text-page{font-size:2px;padding:6%}
+/* Object window: the 3D view and preview sit on the window colour, with no lighter panel behind them. */
+dialog .model-viewer,dialog .preview,.sheet-preview .model-viewer,.sheet-preview .preview{background:transparent}
+/* While a window is open, the strips beside the page (the scrollbar gutters) take the same dimmed tone as the backdrop. */
+html:has(dialog[open]){background:color-mix(in srgb,var(--bg) 67%,#24231f 33%)}
+/* EPUB reader: a full window with the book title, the table of contents, and previous and next. */
+dialog.epub-reader{width:min(900px,94vw);height:92vh;max-height:92vh;padding:0;display:flex;flex-direction:column;overflow:hidden;border:var(--rule-width) solid var(--ink-15);border-radius:4px;background:var(--bg)}
+dialog.epub-reader:not([open]){display:none}
+.epub-top{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:var(--rule-width) solid var(--ink-15)}
+.epub-top strong{flex:1;min-width:0;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.epub-top select{max-width:45%;margin:0;padding:6px 8px;border:var(--rule-width) solid var(--ink-15);border-radius:3px;background:transparent}
+.epub-top .sheet-close{display:grid;place-items:center;width:36px;height:36px;margin:0;padding:0;border:0;border-radius:6px;background:transparent}
+.epub-top .sheet-close:hover{background:var(--hover)}
+.epub-page{flex:1;width:100%;border:0;background:var(--bg)}
+.epub-message{padding:28px 20px;color:var(--ink-70)}
+.epub-bottom{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 20px;border-top:var(--rule-width) solid var(--ink-15);font-size:12px;color:var(--ink-70)}
+.epub-bottom button{margin:0;padding:6px 12px;border:var(--rule-width) solid var(--ink-15);border-radius:3px;background:transparent;color:var(--ink)}
