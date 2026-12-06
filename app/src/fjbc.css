@@ -262,3 +262,15 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 /* Bronnen and Templates: files grouped by the folder they sit in. */
 .file-group+.file-group{margin-top:28px}
 .file-group-title{margin:0 0 12px;font-size:13px;font-weight:500;color:var(--ink)}
+/* Sharp lines: icons at 24px on a whole-pixel position, so the 24-unit grid maps 1:1 to pixels, and a 1px stroke.
+ * On 125% and 150% Windows scaling the stroke is set to a whole number of screen pixels. */
+:root{--icon-size:24px;--icon-stroke:1px}
+@media(resolution:1.25dppx){:root{--icon-stroke:.8px}}
+@media(resolution:1.5dppx){:root{--icon-stroke:1.3334px}}
+@media(resolution:1.75dppx){:root{--icon-stroke:1.1429px}}
+.glyph.glyph-outline{shape-rendering:geometricPrecision}
+/* DWG tiles: the drawing in black on white, cut to the drawn part. */
+.file-preview-drawing img{min-width:0;min-height:0}
+.file-preview-drawing{padding:8%}
+/* Bronnen and Templates: a thin rule under each folder heading. */
+.file-group-title{padding-bottom:8px;margin-bottom:16px;border-bottom:var(--rule-width) solid var(--ink-15)}
