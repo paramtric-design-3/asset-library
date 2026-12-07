@@ -55,6 +55,7 @@ fn main() {
             library::model_fingerprints,
             library::import_model,
             library::read_model,
+            library::save_model_as,
             library::edit_metadata,
             library::save_preview,
             library::edit_details,
