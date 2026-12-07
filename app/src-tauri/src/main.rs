@@ -12,6 +12,7 @@ mod updater;
 mod volumes;
 mod unpack;
 mod transfer;
+mod walk;
 #[cfg(windows)]
 mod tray;
 #[tauri::command]

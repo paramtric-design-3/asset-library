@@ -1,5 +1,5 @@
 use serde::Serialize;
-use std::{fs,path::PathBuf,process::Command};
+use std::{path::PathBuf,process::Command};
 
 /// A file in a Templates or Resources folder.
 #[derive(Serialize)]
@@ -21,25 +21,21 @@ const LIMIT:usize=20000;
 pub async fn scan_files(folder:String,exclude:Option<Vec<String>>)->Result<Vec<LibraryFile>,String>{
  tauri::async_runtime::spawn_blocking(move||{
   let base=root(&folder)?;let exclude=exclude.unwrap_or_default();
-  let mut stack=vec![base.clone()];let mut rows=vec![];
-  while let Some(dir)=stack.pop(){
-   for item in fs::read_dir(&dir).map_err(|e|e.to_string())?{
-    let item=item.map_err(|e|e.to_string())?;let ty=item.file_type().map_err(|e|e.to_string())?;let p=item.path();
-    let name=item.file_name().to_string_lossy().into_owned();
-    if ty.is_symlink()||hidden(&name){continue}
-    if ty.is_dir(){if !crate::sources::excluded(&base,&p,&exclude){stack.push(p)}continue}
-    if !ty.is_file(){continue}
+  let mut rows=vec![];
+  'walk: for (dir,files) in crate::walk::walk(&base,&exclude,true)?{
+   for file in files{
+    if hidden(&file.name){continue}
+    let p=dir.join(&file.name);
     let relative=p.strip_prefix(&base).map_err(|e|e.to_string())?;
     rows.push(LibraryFile{
      name:p.file_stem().unwrap_or_default().to_string_lossy().into_owned(),
      folder:relative.parent().map(|f|f.to_string_lossy().into_owned()).unwrap_or_default(),
      relative:relative.to_string_lossy().into_owned(),
      extension:p.extension().map(|e|e.to_string_lossy().to_ascii_uppercase()).unwrap_or_default(),
-     bytes:item.metadata().map_err(|e|e.to_string())?.len(),
+     bytes:file.len,
     });
-    if rows.len()>=LIMIT{break}
+    if rows.len()>=LIMIT{break 'walk}
    }
-   if rows.len()>=LIMIT{break}
   }
   rows.sort_by(|a,b|a.relative.to_lowercase().cmp(&b.relative.to_lowercase()));Ok(rows)
  }).await.map_err(|e|e.to_string())?
@@ -71,6 +67,7 @@ pub fn reveal_file(folder:String,relative:String)->Result<(),String>{
 #[cfg(test)]
 mod tests{
  use super::*;
+ use std::fs;
  #[test]
  fn lists_files_and_skips_hidden_and_excluded(){
   let root=std::env::temp_dir().join(format!("asset-library-files-{}",std::process::id()));
