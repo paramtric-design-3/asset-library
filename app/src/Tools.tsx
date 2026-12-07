@@ -1,0 +1,114 @@
+import {useEffect,useRef,useState} from 'react';
+import {invoke} from '@tauri-apps/api/core';
+import {LibraryToolbar} from './LibraryToolbar';
+import {useCatalogueBatch} from './useCatalogueBatch';
+import {catalogueTitle} from './assets';
+import {Glyph} from './Glyph';
+import {matches,type ToolItem} from './useLibraryIndex';
+import {useLibraryView,viewClass} from './libraryView';
+import {fileSize} from './Files';
+
+/** What a tool is, read from its file type. */
+export const toolType=(item:ToolItem)=>({GH:'Grasshopper-definitie',GHX:'Grasshopper-definitie (XML)',PY:'Python-script',RVB:'RhinoScript'} as Record<string,string>)[item.extension]||item.extension;
+
+/** The tool's preview: the picture next to it, or the thumbnail Grasshopper saved in the file. Loaded once in view. */
+function ToolPreview({item,large=false}:{item:ToolItem;large?:boolean}) {
+ const box=useRef<HTMLDivElement>(null),[url,setUrl]=useState('');
+ useEffect(()=>{
+  let active=true,made='';const el=box.current;if(!el)return;
+  const watch=new IntersectionObserver(entries=>{
+   if(!entries.some(entry=>entry.isIntersecting))return;
+   watch.disconnect();
+   invoke<number[]>('tool_thumbnail',{folder:item.root,relative:item.relative}).then(bytes=>{
+    if(!active)return;
+    const data=new Uint8Array(bytes),type=data[0]===0xff?'image/jpeg':data[0]===0x52?'image/webp':'image/png';
+    made=URL.createObjectURL(new Blob([data],{type}));setUrl(made);
+   },()=>undefined);
+  },{rootMargin:'400px'});
+  watch.observe(el);
+  return()=>{active=false;watch.disconnect();if(made)URL.revokeObjectURL(made)};
+ },[item.root,item.relative,item.preview]);
+ return <div className={'file-preview tool-preview'+(url?' tool-preview-image':'')+(large?' tool-preview-large':'')} ref={box}>{url?<img src={url} alt="" onError={()=>setUrl('')}/>:<span>{item.extension}</span>}</div>;
+}
+
+async function startTool(item:ToolItem,report:(message:string)=>void) {
+ report('Bezig met starten…');
+ try{report(await invoke<string>('run_tool',{folder:item.root,relative:item.relative}))}
+ catch(error){report(String(error))}
+}
+
+/** A tool's details, with buttons to start it in Rhino and to show it in its folder. */
+function ToolSheet({item,onClose}:{item:ToolItem;onClose:()=>void}) {
+ const dialog=useRef<HTMLDialogElement>(null),[note,setNote]=useState('');
+ useEffect(()=>{dialog.current?.showModal()},[]);
+ const facts:[string,string][]=([
+  ['Type',toolType(item)],['Categorie',item.category],['Rhino',item.rhino],['Plug-ins',item.plugins.join(', ')],
+  ['Auteur',item.author],['Versie',item.version],['Bestand',item.relative+' · '+fileSize(item.bytes)],
+ ] as [string,string][]).filter(([,value])=>!!value);
+ return <dialog className="tool-sheet" ref={dialog} onClose={onClose} aria-labelledby="tool-sheet-title">
+  <div className="tool-sheet-head">
+   <h2 id="tool-sheet-title">{catalogueTitle(item.name)}</h2>
+   <button type="button" className="icon-action" title="Sluiten" aria-label="Sluiten" onClick={()=>dialog.current?.close()}><Glyph kind="close"/></button>
+  </div>
+  <div className="tool-sheet-body">
+   <ToolPreview item={item} large/>
+   <div className="tool-sheet-text">
+    {item.description?<p>{item.description}</p>:<p className="tool-sheet-empty">Geen beschrijving. Zet een JSON-bestand met dezelfde naam naast de tool om een beschrijving, invoer en plug-ins toe te voegen.</p>}
+    {item.inputs.length>0&&<><h3>Invoer</h3><ul>{item.inputs.map(input=><li key={input}>{input}</li>)}</ul></>}
+    <dl>{facts.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+    <div className="tool-sheet-actions">
+     <button type="button" className="tool-run" onClick={()=>void startTool(item,setNote)}>Starten in Rhino</button>
+     <button type="button" onClick={()=>invoke('reveal_file',{folder:item.root,relative:item.relative}).catch(error=>setNote(String(error)))}>Toon in map</button>
+    </div>
+    {note&&<p className="tool-sheet-note" role="status">{note}</p>}
+   </div>
+  </div>
+ </dialog>;
+}
+
+/** A tool as a tile: preview, name and category. Opens the details. */
+export function ToolTile({item,onOpen}:{item:ToolItem;onOpen:(item:ToolItem)=>void}) {
+ return <button type="button" className="object file-tile tool-tile" title={'Details: '+item.relative} onClick={()=>onOpen(item)}>
+  <ToolPreview item={item}/>
+  <span className="label"><strong>{catalogueTitle(item.name)}</strong><small>{[item.category,toolType(item)].filter(Boolean).join(' · ')}</small></span>
+ </button>;
+}
+
+function ToolRow({item,onOpen,onNote}:{item:ToolItem;onOpen:(item:ToolItem)=>void;onNote:(message:string)=>void}) {
+ return <li className="file-row">
+  <span className="file-type">{item.extension}</span>
+  <button type="button" className="file-name" title={'Details: '+item.relative} onClick={()=>onOpen(item)}><strong>{catalogueTitle(item.name)}</strong><small>{item.description||item.folder}</small></button>
+  <span className="file-size">{toolType(item)}</span>
+  <button type="button" className="file-reveal" onClick={()=>void startTool(item,onNote)}>Starten in Rhino</button>
+ </li>;
+}
+
+export function Tools({rows,status,onRefresh,hasFolders,onLink,desktop,query,clearQuery}:{rows:ToolItem[];status:string;onRefresh:()=>void;hasFolders:boolean;onLink:()=>void;desktop:boolean;query:string;clearQuery:()=>void}) {
+ const [category,setCategory]=useState(''),[type,setType]=useState(''),[filtersOpen,setFiltersOpen]=useState(false),[note,setNote]=useState('');
+ const layout=useLibraryView(),[open,setOpen]=useState<ToolItem|null>(null);
+ const group=(item:ToolItem)=>item.category||'Overig';
+ const filtered=rows.filter(item=>(!category||group(item)===category)&&(!type||item.extension===type)&&matches(query,item.name,item.relative,item.description,item.category,...item.plugins));
+ const {limit,marker,hasMore}=useCatalogueBatch(filtered.length,JSON.stringify(['tools',rows.length,query,category,type]));
+ const groups=[...filtered.slice(0,limit).reduce((map,item)=>map.set(group(item),[...(map.get(group(item))||[]),item]),new Map<string,ToolItem[]>())]
+  .sort(([a],[b])=>a==='Overig'?1:b==='Overig'?-1:a.localeCompare(b,'nl',{numeric:true}));
+ return <main className="file-library tool-library">
+  <LibraryToolbar title="Tools" count={filtered.length} library="tools" onRefresh={desktop?()=>{setNote('');onRefresh()}:undefined} refreshDisabled={!hasFolders||status.startsWith('Scannen')} filters={[query&&{label:'“'+query+'”',clear:clearQuery},category&&{label:category,clear:()=>setCategory('')},type&&{label:type,clear:()=>setType('')}].filter((f):f is {label:string;clear:()=>void}=>!!f)} onAdd={desktop?onLink:undefined} addLabel="Map koppelen" filtersOpen={filtersOpen} onFilters={()=>{if(!filtersOpen)window.scrollTo({top:0});setFiltersOpen(!filtersOpen)}}/>
+  {!desktop?<p>Tools werken alleen in Asset Library Desktop.</p>:<>
+   {!hasFolders&&<p>Er is nog geen map gekoppeld aan Tools. Koppel een map met Grasshopper-definities (.gh, .ghx) of Rhino-scripts (.py, .rvb) op de pagina Mappen.</p>}
+   <div hidden={!filtersOpen}><aside className="sidebar"><div className="library-tools">
+    <select aria-label="Categorie" value={category} onChange={e=>setCategory(e.target.value)}><option value="">Alle categorieën</option>{[...new Set(rows.map(group))].sort().map(name=><option key={name}>{name}</option>)}</select>
+    <select aria-label="Bestandstype" value={type} onChange={e=>setType(e.target.value)}><option value="">Alle bestandstypen</option>{[...new Set(rows.map(item=>item.extension))].sort().map(ext=><option key={ext}>{ext}</option>)}</select>
+    <button onClick={()=>{setCategory('');setType('');clearQuery()}}>Filters wissen</button>
+   </div></aside></div>
+   <p role="status" style={{whiteSpace:'pre-wrap'}}>{note||status}</p>
+   {groups.map(([name,items])=><section key={name} className="file-group" aria-label={name}>
+    <h2 className="file-group-title">{name}</h2>
+    {layout.layout==='list'?<ul className="file-list">{items.map(item=><ToolRow key={item.root+'/'+item.relative} item={item} onOpen={setOpen} onNote={setNote}/>)}</ul>:
+     <div className={'catalogue-grid texture-grid file-grid'+viewClass(layout)}>{items.map(item=><ToolTile key={item.root+'/'+item.relative} item={item} onOpen={setOpen}/>)}</div>}
+   </section>)}
+   {!status&&hasFolders&&!filtered.length&&<p>Geen resultaten.</p>}
+   {hasMore&&<div className="catalogue-marker" ref={marker} aria-hidden="true"/>}
+   {open&&<ToolSheet key={open.root+'/'+open.relative} item={open} onClose={()=>setOpen(null)}/>}
+  </>}
+ </main>;
+}

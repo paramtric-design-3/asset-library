@@ -2,7 +2,7 @@ import {useState,type RefObject} from 'react';
 import {Glyph} from './Glyph';
 import {libraryLabel,productKinds,type SourceKind} from './sourceFolders';
 
-/** The left navigation: search across everything, Products with its libraries, Templates and Resources. */
+/** The left navigation: search across everything, Products with its libraries, Templates, Resources and Tools. */
 export function Nav({current,counts,query,onQuery,onOpen,searchRef}:{
  current:SourceKind|'search'|'';counts:Record<SourceKind,number>;query:string;onQuery:(query:string)=>void;onOpen:(kind:SourceKind)=>void;searchRef:RefObject<HTMLInputElement|null>;
 }) {
@@ -19,5 +19,6 @@ export function Nav({current,counts,query,onQuery,onOpen,searchRef}:{
   </div>
   {item('templates','nav-top')}
   {item('resources','nav-top')}
+  {item('tools','nav-top')}
  </nav>;
 }

@@ -4,6 +4,7 @@ mod library;
 mod textures;
 mod sources;
 mod files;
+mod tools;
 mod thumbnails;
 mod textpreview;
 mod epub;
@@ -36,6 +37,7 @@ fn main() {
             files::reveal_file,
             files::read_document,
             files::file_thumbnail,files::file_text,files::epub_book,
+            tools::scan_tools,tools::tool_thumbnail,tools::run_tool,
             unpack::find_volumes,
             unpack::volume_status,
             unpack::volume_jobs,

@@ -1,10 +1,12 @@
 import {invoke} from '@tauri-apps/api/core';
 import type {Asset} from './assets';
-export type SourceKind = 'objects' | 'objects2d' | 'materials' | 'templates' | 'resources';
-/** The libraries under Products; Templates and Resources stand on their own. */
+export type SourceKind = 'objects' | 'objects2d' | 'materials' | 'templates' | 'resources' | 'tools';
+/** The libraries under Products; Templates, Resources and Tools stand on their own. */
 export const productKinds:SourceKind[]=['objects','objects2d','materials'];
 export type ImageKind = 'objects2d' | 'materials';
 export type FileKind = 'templates' | 'resources';
+/** Grasshopper definitions and Rhino scripts. */
+export type ToolKind = 'tools';
 /** A linked folder. `subfolders` assigns direct subfolders (by name) to a library other than the folder's own. */
 export type SourceFolder = {path:string;kind:SourceKind | 'unassigned';subfolders?:Record<string,SourceKind>};
 /** A folder to scan for one library, skipping the direct subfolders that belong to another library. */
@@ -16,6 +18,7 @@ export const libraries:{kind:SourceKind;label:string;noun:string}[]=[
  {kind:'materials',label:'Materialen',noun:'materialen'},
  {kind:'templates',label:'Templates',noun:'templates'},
  {kind:'resources',label:'Bronnen',noun:'bronnen'},
+ {kind:'tools',label:'Tools',noun:'tools'},
 ];
 export const libraryLabel=(kind:SourceKind)=>libraries.find(library=>library.kind===kind)?.label||kind;
 
