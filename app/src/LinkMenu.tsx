@@ -7,14 +7,14 @@ export type LinkOption={value:string;label:string;group?:string};
 /**
  * The library a folder is linked to, in small grey text, with a small menu in the style of the detail window.
  * A subfolder only links (`dots` off: the text itself opens the menu). A folder (`dots` on) opens from three dots
- * and also holds Kopiëren naar standaard bibliotheek and Ontkoppelen; with `hideLink`, because its subfolders
+ * and also holds Omzetten naar standaard bibliotheek (Hernoemen en sorteren for this folder) and Ontkoppelen; with `hideLink`, because its subfolders
  * carry their own library, the link part is left out.
  */
 export function LinkMenu({label,value,options,onChange,linked,onRelocate,onUnlink,onTransfer,quiet,dots,hideLink}:{dots?:boolean;hideLink?:boolean;quiet?:boolean;label:string;value:string;options:LinkOption[];onChange:(value:string)=>void;linked:boolean;onRelocate?:()=>void;onUnlink?:()=>void;onTransfer?:()=>void}) {
  const menu=useRef<HTMLDetailsElement>(null);
  const current=value&&options.find(option=>option.value===value)?.label||'';
  const showLink=!dots||!hideLink;
- const actions=dots?[onTransfer&&{label:'Hernoemen en sorteren naar standaard bibliotheek…',run:onTransfer}].filter(Boolean) as {label:string;run:()=>void}[]:[];
+ const actions=dots?[onTransfer&&{label:'Omzetten naar standaard bibliotheek…',run:onTransfer}].filter(Boolean) as {label:string;run:()=>void}[]:[];
  const endings=[!dots&&onRelocate&&{label:'Andere map kiezen…',run:onRelocate},onUnlink&&{label:'Ontkoppelen',run:onUnlink}].filter(Boolean) as {label:string;run:()=>void}[];
  if(!showLink&&!actions.length&&!endings.length)return current?<span className="link-current-only">{current}</span>:null;
  const close=()=>{if(menu.current)menu.current.open=false};
