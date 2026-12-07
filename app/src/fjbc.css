@@ -390,3 +390,9 @@ header .settings-menu .settings-dropdown button .glyph{width:14px;height:14px;co
 }
 /* The line under the header runs from the left edge of the search field to the right edge of the content, like the other rules. */
 .app-header{margin:0 var(--edge);padding-left:0;padding-right:0}
+/* Copy path: the one filled button in the detail window, on the left; a short note confirms the copy. */
+dialog.texture-sheet .texture-sheet-actions{align-items:center}
+dialog.texture-sheet .texture-sheet-actions .copy-path,dialog.texture-sheet .texture-sheet-actions .copy-path:hover:not(:disabled){padding:8px 14px;border:0;border-radius:3px;background:var(--ink);color:var(--white);text-decoration:none}
+dialog.texture-sheet .texture-sheet-actions .copy-path:hover:not(:disabled){background:#454545}
+.texture-sheet .copy-note{font-size:12px;color:var(--ink-70)}
+.texture-sheet .copy-note:empty{display:none}
