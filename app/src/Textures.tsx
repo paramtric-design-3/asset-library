@@ -2,6 +2,7 @@ import {useLibraryView,viewClass} from './libraryView';
 import {useEffect,useMemo,useRef,useState} from 'react';
 import {Glyph} from './Glyph';
 import {invoke} from '@tauri-apps/api/core';
+import {showToast} from './toast';
 import {save} from '@tauri-apps/plugin-dialog';
 import {matches,type ImageItem} from './useLibraryIndex';
 import {LibraryToolbar} from './LibraryToolbar';
@@ -30,7 +31,7 @@ export function TextureImage({folder,item,tile=false,full=false,onSize}:{folder:
 }
 export function Textures({library,rows:allRows,removed,onRemove,status:scanStatus,onRefresh,hasFolders,onLink,desktop,query,clearQuery}:{library:ImageKind;rows:Texture[];removed:(id:string)=>boolean;onRemove:(id:string,name:string)=>void;status:string;onRefresh:()=>void;hasFolders:boolean;onLink:()=>void;desktop:boolean;query:string;clearQuery:()=>void}){
  const label=libraryLabel(library),scanning='Scannen van '+label.toLowerCase()+'…';
- const [filtersOpen,setFiltersOpen]=useState(false),[category,setCategory]=useState(''),[note,setNote]=useState(''),[chosen,setSelected]=useState<Texture|null>(null),[mapView,setMapView]=useState(''),[tile,setTile]=useState(false),[copied,setCopied]=useState(''),[size,setSize]=useState('');
+ const [filtersOpen,setFiltersOpen]=useState(false),[category,setCategory]=useState(''),[note,setNote]=useState(''),[chosen,setSelected]=useState<Texture|null>(null),[mapView,setMapView]=useState(''),[tile,setTile]=useState(false),[size,setSize]=useState('');
  // A texture set shows one map at a time; the buttons under the picture switch between them.
  useEffect(()=>setMapView(''),[chosen]);
  const shownMap=chosen?.maps?.find(map=>map.relative===mapView);
@@ -42,10 +43,9 @@ export function Textures({library,rows:allRows,removed,onRemove,status:scanStatu
  const layout=useLibraryView();
  useEffect(()=>{setSelected(null);setCategory('')},[rows]);
  const filtered=rows.filter(t=>(!category||t.category===category)&&matches(query,t.relative));
- const timer=useRef(0);
- const flash=(text:string)=>{setCopied(text);window.clearTimeout(timer.current);timer.current=window.setTimeout(()=>setCopied(''),2500)};
+ const flash=showToast;
  const fullPath=(t:Texture)=>t.folder.replace(/[\\/]$/,'')+'\\'+t.relative;
- async function copyPath(){if(!selected)return;try{await navigator.clipboard.writeText(fullPath(selected));flash('Bestandspad gekopieerd')}catch{flash('Klembord niet beschikbaar. Kopieer het pad hieronder handmatig.')}}
+ async function copyPath(){if(!selected)return;try{await navigator.clipboard.writeText(fullPath(selected));flash('Bestandspad gekopieerd')}catch{flash('Klembord niet beschikbaar')}}
  // Kopiëren puts the picture itself on the clipboard as PNG, so it can be pasted straight into Photoshop, Rhino or a document.
  async function copyImage(){
   if(!selected)return;
@@ -78,19 +78,18 @@ export function Textures({library,rows:allRows,removed,onRemove,status:scanStatu
    <select aria-label="Categorie" value={category} onChange={e=>setCategory(e.target.value)}><option value="">Alle categorieën</option>{[...new Set(rows.map(r=>r.category))].sort().map(c=><option key={c}>{c}</option>)}</select>
    <button onClick={()=>{setCategory("");clearQuery()}}>Filters wissen</button>
   </div></aside></div>
-  <p role="status" style={{whiteSpace:'pre-wrap'}}>{status}</p><section className={"catalogue-grid texture-grid"+viewClass(layout)} aria-label={label}>{filtered.slice(0,limit).map(item=><button className="object" key={pathKey(item.folder+"/"+item.relative)} onClick={()=>{setSelected(item);setTile(false)}}><TextureImage folder={item.folder} item={item}/><span className="label"><strong>{catalogueTitle(item.name)}</strong><small>{item.category}</small></span></button>)}</section>{!status&&hasFolders&&filtered.length===0&&<p>Geen resultaten. Probeer een andere zoekterm of wis de filters.</p>}{hasMore&&<div className="catalogue-marker" ref={marker} aria-hidden="true"/>}<dialog className="object-sheet texture-sheet" ref={details} onClose={()=>{setSelected(null);setCopied('');setSize('')}} aria-labelledby="texture-title">
+  <p role="status" style={{whiteSpace:'pre-wrap'}}>{status}</p><section className={"catalogue-grid texture-grid"+viewClass(layout)} aria-label={label}>{filtered.slice(0,limit).map(item=><button className="object" key={pathKey(item.folder+"/"+item.relative)} onClick={()=>{setSelected(item);setTile(false)}}><TextureImage folder={item.folder} item={item}/><span className="label"><strong>{catalogueTitle(item.name)}</strong><small>{item.category}</small></span></button>)}</section>{!status&&hasFolders&&filtered.length===0&&<p>Geen resultaten. Probeer een andere zoekterm of wis de filters.</p>}{hasMore&&<div className="catalogue-marker" ref={marker} aria-hidden="true"/>}<dialog className="object-sheet texture-sheet" ref={details} onClose={()=>{setSelected(null);setSize('')}} aria-labelledby="texture-title">
  <div className="sheet-top"><span>Asset Library</span><button className="icon-action sheet-close" title="Sluiten" aria-label="Details sluiten" onClick={()=>details.current?.close()}><Glyph kind="close"/></button></div>
  {selected&&<>
   <div className="sheet-title"><div className="sheet-reference">{label}</div><h2 id="texture-title">{catalogueTitle(selected.name)}</h2></div>
   <div className="sheet-grid">
    <div className="sheet-preview">
     <TextureImage folder={selected.folder} item={selected} tile={tile} full onSize={setSize}/>
-    <div className="sheet-info">{[size,(selected.bytes/1048576).toFixed(2)+' MB'].filter(Boolean).join(' · ')}</div>
     {chosen?.maps&&<div className="texture-maps" role="group" aria-label="Kaarten van de textuurset">{chosen.maps.map(map=><button key={map.relative} type="button" aria-pressed={selected?.relative===map.relative} onClick={()=>setMapView(map.relative)}>{map.suffix}</button>)}</div>}
-    <div className="texture-sheet-actions"><button className="sheet-primary" onClick={()=>void copyImage()}>Kopiëren</button><button className="sheet-primary" onClick={()=>void saveAs()}>Opslaan als</button><button className="sheet-primary" onClick={()=>void copyPath()}>Bestandspad kopiëren</button>{library==='materials'&&<button onClick={()=>setTile(v=>!v)}>{tile?'Enkele textuur':'Naadloos herhalen testen'}</button>}<span className="copy-note" role="status">{copied}</span></div>
+    <div className="texture-sheet-actions"><button className="sheet-primary" onClick={()=>void copyImage()}>Kopiëren</button><button className="sheet-primary" onClick={()=>void saveAs()}>Opslaan als</button><button className="sheet-primary" onClick={()=>void copyPath()}>Bestandspad kopiëren</button>{library==='materials'&&<button onClick={()=>setTile(v=>!v)}>{tile?'Enkele textuur':'Naadloos herhalen testen'}</button>}</div>
    </div>
    <section className="sheet-specs" aria-label="Specificaties"><h3>Specificaties</h3><dl className="technical-data">
-    {([['Categorie',selected.category==='Unclassified'?'':selected.category],['Kaarten',chosen?.maps?chosen.maps.length+' ('+chosen.maps.map(map=>map.suffix).join(', ')+')':''],['Bibliotheek',label],['Formaat',(selected.relative.split('.').pop()||'').toUpperCase()],['Afmetingen',size],['Bestandsgrootte',(selected.bytes/1048576).toFixed(2)+' MB'],['Locatie',fullPath(selected)]] as [string,string][]).filter(([,v])=>v).map(([k,v])=><div key={k}><dt>{k}</dt><dd className={k==='Locatie'?'sheet-path':undefined}>{v}</dd></div>)}
+    {([['Categorie',selected.category==='Unclassified'?'':selected.category],['Kaarten',chosen?.maps?chosen.maps.length+' ('+chosen.maps.map(map=>map.suffix).join(', ')+')':''],['Bibliotheek',label],['Formaat',(selected.relative.split('.').pop()||'').toUpperCase()],['Afmetingen',size],['Bestandsgrootte',(selected.bytes/1048576).toFixed(2)+' MB']] as [string,string][]).filter(([,v])=>v).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
    </dl></section>
   </div>
   <div className="sheet-bottom"><button className="icon-action sheet-bin" title="Naar prullenbak" aria-label="Naar prullenbak" onClick={()=>{onRemove(itemId(chosen!),catalogueTitle(selected.name));details.current?.close()}}><Glyph kind="remove"/></button></div>

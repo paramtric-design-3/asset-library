@@ -416,15 +416,16 @@ header .settings-menu summary{margin-right:-9px}
 .toolbar-actions .sort-menu summary::-webkit-details-marker{display:none}
 /* Copy path: the one filled button in the detail window, on the left; a short note confirms the copy. */
 dialog.texture-sheet .texture-sheet-actions{align-items:center;gap:8px 8px}
-dialog.texture-sheet .texture-sheet-actions .sheet-primary+button:not(.sheet-primary){margin-left:12px}
+dialog.texture-sheet .texture-sheet-actions .sheet-primary+button:not(.sheet-primary){margin-left:6px}
 dialog.texture-sheet .texture-sheet-actions .sheet-primary,dialog.texture-sheet .texture-sheet-actions .sheet-primary:hover:not(:disabled){padding:8px 14px;border:0;border-radius:3px;background:var(--ink);color:var(--white);text-decoration:none}
 dialog.texture-sheet .texture-sheet-actions .sheet-primary:hover:not(:disabled){background:#454545}
 .texture-sheet .copy-note{font-size:12px;color:var(--ink-70)}
 .texture-sheet .copy-note:empty{display:none}
 /* Opslaan als in the 3D detail window: the same black button as in the 2D and material windows, bottom left. */
-.sheet-bottom{justify-content:space-between;align-items:center}
-.sheet-bottom .sheet-bin{margin-left:auto}
-.sheet-save{display:flex;align-items:center;gap:12px}
+/* The bin sits bottom left in every detail window (Friso). */
+.sheet-bottom{justify-content:flex-start;align-items:center}
+.sheet-bottom .sheet-bin,.object-sheet .sheet-bottom .sheet-bin{margin:0 0 0 -8px}
+.sheet-save{display:flex;align-items:center;gap:12px;margin-top:12px}
 dialog .sheet-save .sheet-primary,dialog .sheet-save .sheet-primary:hover:not(:disabled){margin:0;padding:8px 14px;border:0;border-radius:3px;background:var(--ink);color:var(--white)}
 dialog .sheet-save .sheet-primary:hover:not(:disabled){background:#454545}
 .sheet-save .copy-note{font-size:12px;color:var(--ink-70)}
@@ -437,6 +438,38 @@ dialog .sheet-save .sheet-primary:hover:not(:disabled){background:#454545}
 dialog.texture-sheet .texture-sheet-actions{margin-top:10px}
 .texture-sheet .sheet-path{font-family:var(--font-mono);font-size:11px;overflow-wrap:anywhere}
 .object-sheet.texture-sheet{width:min(980px,94vw)}
+/* Toast: a short message at the bottom of the window, gone after two seconds. */
+.toast{position:fixed;inset:auto auto 32px 50%;transform:translateX(-50%);margin:0;padding:8px 14px;border:0;border-radius:3px;background:var(--ink);color:var(--white);font-size:12px;line-height:16px;box-shadow:0 6px 18px #24231f24}
+.toast:not(:popover-open):not(.toast-inline){display:none}
+.toast-inline{display:block;z-index:1000}
+/* Main menu at the size of the library navigation on the left: 15px text, rows of about 40px, 18px icons. */
+header .settings-menu .settings-dropdown{min-width:210px;padding:6px}
+header .settings-menu .settings-dropdown button,header .settings-menu .settings-dropdown button:hover:not(:disabled){gap:12px;padding:10px 12px;border-radius:2px;font-size:15px;line-height:20px}
+header .settings-menu .settings-dropdown button .glyph{width:18px;height:18px;color:var(--ink-70)}
+@media(max-width:760px){
+ .menu-libraries{padding:0 0 6px;margin-bottom:6px}
+ .menu-libraries .menu-heading{padding:8px 12px 4px;font-size:13px}
+ header .settings-menu .settings-dropdown .menu-libraries .menu-child{padding-left:26px}
+}
+/* Mappen on one left line: folder icons and names start where the title starts; the arrow hangs in the margin.
+   Paths line up with the names. Every block (standard library, linked folders, overzettingen, aandacht vereist)
+   is separated by one rule with the same space above and below. */
+.source-folders strong .tree-space{display:none}
+.source-folders strong .source-expand{margin-left:-22px}
+.source-folders>li.source-row>.source-main small{padding-left:22px}
+.source-subfolders{padding-left:22px}
+.source-subfolders strong{padding-left:0}
+.source-subfolders .source-subfolder-note small{padding-left:22px}
+.source-folders>li.source-row.source-standard{margin-bottom:24px;padding:0 0 24px}
+.source-folders>li.source-row:first-child{padding-top:0}
+.source-add,.source-add:hover:not(:disabled){display:flex;align-items:center;gap:6px;margin:12px 0 0;padding:0;border:0;background:none;color:var(--ink-70);font-size:13px;line-height:22px;cursor:pointer}
+.source-add:hover{color:var(--ink)}
+.source-add .glyph{width:16px;height:16px}
+.source-library .attention,.source-library .transfer-logs{margin-top:24px;padding-top:24px}
+/* Prullenbak: the same heading as every other page (weight, spacing, height, distance to the header line),
+   and the last icon ends on the right edge like the toolbar icons. */
+.removed-objects h1{font-size:30px;font-weight:400;letter-spacing:-.01em;line-height:40px;margin:12px 0}
+.removed-objects li>span:last-child{margin-right:-8px}
 /* Maps of a texture set: one line of text buttons under the picture; the shown map is underlined. */
 dialog.texture-sheet .texture-maps{display:flex;flex-wrap:wrap;gap:4px 16px;margin:4px 0 8px}
 dialog.texture-sheet .texture-maps button,dialog.texture-sheet .texture-maps button:hover:not(:disabled){margin:0;padding:4px 0;border:0;border-radius:0;background:none;color:var(--ink-70,var(--ink));font-size:12px;text-decoration:none}
