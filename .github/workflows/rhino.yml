@@ -15,9 +15,9 @@ jobs:
       - uses: actions/setup-dotnet@v4
         with:
           dotnet-version: '8.0.x'
-      - run: dotnet build rhino/ObjectArchive.csproj -c Release
+      - run: dotnet build rhino/AssetLibrary.csproj -c Release
       - uses: actions/upload-artifact@v4
         with:
-          name: Object-Archive-Rhino
+          name: Asset-Library-Rhino
           path: rhino/bin/Release/**/*.rhp
           if-no-files-found: error

@@ -75,7 +75,7 @@ jobs:
           npm run desktop:icon
           npm run desktop:build
       - name: Build Rhino plugin
-        run: dotnet build rhino/ObjectArchive.csproj -c Release
+        run: dotnet build rhino/AssetLibrary.csproj -c Release
       - name: Prepare development update feed
         shell: pwsh
         run: |
@@ -83,13 +83,13 @@ jobs:
           New-Item -ItemType Directory -Force -Path release | Out-Null
           $installers = @(Get-ChildItem app/src-tauri/target/release/bundle/nsis/*.exe -File)
           $signaturePath = if ($installers.Count -eq 1) { $installers[0].FullName + '.sig' } else { '' }
-          $plugins = @(Get-ChildItem rhino/bin/Release -Recurse -Filter ObjectArchive.rhp -File)
+          $plugins = @(Get-ChildItem rhino/bin/Release -Recurse -Filter AssetLibrary.rhp -File)
           if ($installers.Count -ne 1 -or !(Test-Path $signaturePath) -or $plugins.Count -ne 1) { throw 'Expected one signed Windows installer and one Rhino plugin.' }
           $signature = (Get-Content $signaturePath -Raw).Trim()
           if (!$signature) { throw 'The Windows installer signature is empty.' }
-          Copy-Item $installers[0].FullName 'release/ObjectArchive-setup.exe'
-          Copy-Item $plugins[0].FullName 'release/ObjectArchive.rhp'
-          $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/dev-latest/ObjectArchive-setup.exe"
+          Copy-Item $installers[0].FullName 'release/AssetLibrary-setup.exe'
+          Copy-Item $plugins[0].FullName 'release/AssetLibrary.rhp'
+          $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/dev-latest/AssetLibrary-setup.exe"
           $manifest = @{
             version = $env:DEV_VERSION
             notes = "Development build from commit $env:GITHUB_SHA. May contain unfinished features."
@@ -107,18 +107,24 @@ jobs:
           $ErrorActionPreference = 'Stop'
           gh release view dev-latest --repo $env:GITHUB_REPOSITORY *> $null
           if ($LASTEXITCODE -eq 0) {
-            gh release upload dev-latest release/ObjectArchive-setup.exe release/ObjectArchive.rhp release/latest.json --repo $env:GITHUB_REPOSITORY --clobber
+            gh release upload dev-latest release/AssetLibrary-setup.exe release/AssetLibrary.rhp release/latest.json --repo $env:GITHUB_REPOSITORY --clobber
           } else {
-            gh release create dev-latest release/ObjectArchive-setup.exe release/ObjectArchive.rhp release/latest.json --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title 'Object Archive Development (latest)' --notes 'Rolling prerelease feed for the opt-in in-app Development update channel.'
+            gh release create dev-latest release/AssetLibrary-setup.exe release/AssetLibrary.rhp release/latest.json --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title 'Asset Library Development (latest)' --notes 'Rolling prerelease feed for the opt-in in-app Development update channel.'
           }
           if ($LASTEXITCODE -ne 0) { throw 'Publishing the development update feed failed.' }
+          # Files and title from before the rename to Asset Library.
+          gh release edit dev-latest --repo $env:GITHUB_REPOSITORY --title 'Asset Library Development (latest)' *> $null
+          foreach ($old in 'ObjectArchive-setup.exe', 'ObjectArchive.rhp') {
+            gh release delete-asset dev-latest $old --repo $env:GITHUB_REPOSITORY --yes *> $null
+          }
+          $global:LASTEXITCODE = 0
       - name: Upload downloadable development build
         uses: actions/upload-artifact@v4
         with:
-          name: Object-Archive-Development-${{ github.run_number }}
+          name: Asset-Library-Development-${{ github.run_number }}
           path: |
-            release/ObjectArchive-setup.exe
-            release/ObjectArchive.rhp
+            release/AssetLibrary-setup.exe
+            release/AssetLibrary.rhp
             release/latest.json
           if-no-files-found: error
           retention-days: 14

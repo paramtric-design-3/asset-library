@@ -27,7 +27,7 @@ Een afbeelding met dezelfde naam (`.png`, `.jpg`, `.webp`) is het voorbeeld. Zon
 
 ## Starten in Rhino
 
-De knop Starten in Rhino schrijft een verzoek naar `%LOCALAPPDATA%\ObjectArchive\rhino-tools`. De Asset Library-plugin in Rhino laadt bij het opstarten en pakt het verzoek op: een Grasshopper-definitie opent in Grasshopper, een script wordt uitgevoerd. Draait Rhino nog niet, dan start de app Rhino 9, 8 of 7 uit de standaardinstallatiemap en voert de plugin het verzoek uit zodra Rhino klaar is. Vanuit Rhino zelf start het commando `AssetTool` een tool op pad.
+De knop Starten in Rhino schrijft een verzoek naar `%LOCALAPPDATA%\AssetLibrary\rhino-tools`. De Asset Library-plugin in Rhino laadt bij het opstarten en pakt het verzoek op: een Grasshopper-definitie opent in Grasshopper, een script wordt uitgevoerd. Draait Rhino nog niet, dan start de app Rhino 9, 8 of 7 uit de standaardinstallatiemap en voert de plugin het verzoek uit zodra Rhino klaar is. Vanuit Rhino zelf start het commando `AssetTool` een tool op pad.
 
 ## Inhoud
 

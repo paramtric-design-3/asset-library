@@ -169,12 +169,30 @@ fn base64_decode(text: &str) -> Option<Vec<u8>> {
     Some(out)
 }
 
+fn local_data() -> Result<PathBuf, String> {
+    std::env::var_os("LOCALAPPDATA").map(PathBuf::from).or_else(|| std::env::var_os("HOME").map(PathBuf::from)).ok_or_else(|| "Geen gebruikersmap gevonden".into())
+}
+
 /// The folder the app and the Rhino plugin share: requests go in, the plugin writes `listener.json` while Rhino runs.
 fn queue_folder() -> Result<PathBuf, String> {
-    let local = std::env::var_os("LOCALAPPDATA").map(PathBuf::from).or_else(|| std::env::var_os("HOME").map(PathBuf::from)).ok_or("Geen gebruikersmap gevonden")?;
-    let folder = local.join("ObjectArchive").join("rhino-tools");
+    let folder = local_data()?.join("AssetLibrary").join("rhino-tools");
     fs::create_dir_all(&folder).map_err(|e| e.to_string())?;
     Ok(folder)
+}
+
+/// The request folder of Rhino plugins built before the rename to Asset Library. A new plugin removes it
+/// when it loads, so it only exists while the old plugin is still installed.
+fn legacy_queue_folder() -> Option<PathBuf> {
+    local_data().ok().map(|l| l.join("ObjectArchive").join("rhino-tools")).filter(|f| f.is_dir())
+}
+
+fn write_request(queue: &Path, stamp: u128, request: &str) -> Result<PathBuf, String> {
+    // Written under another name first, so the plugin never reads half a request.
+    let temporary = queue.join(format!("{stamp}.tmp"));
+    let target = queue.join(format!("{stamp}.request"));
+    fs::write(&temporary, request).map_err(|e| e.to_string())?;
+    fs::rename(&temporary, &target).map_err(|e| e.to_string())?;
+    Ok(target)
 }
 
 /// True when a Rhino with the Asset Library plugin is running and listening for tools.
@@ -209,20 +227,26 @@ pub fn run_tool(folder: String, relative: String) -> Result<String, String> {
     let p = crate::files::inside(&folder, &relative)?;
     if !TOOL_TYPES.contains(&extension(&p).as_str()) { return Err("Dit bestand is geen tool".into()) }
     let queue = queue_folder()?;
-    let running = listener_running(&queue);
+    let legacy = legacy_queue_folder();
     let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis()).unwrap_or(0);
     let request = serde_json::json!({"path": p.to_string_lossy(), "requested": stamp}).to_string();
-    // Written under another name first, so the plugin never reads half a request.
-    let temporary = queue.join(format!("{stamp}.tmp"));
-    fs::write(&temporary, request).map_err(|e| e.to_string())?;
-    fs::rename(&temporary, queue.join(format!("{stamp}.request"))).map_err(|e| e.to_string())?;
-    if running { return Ok("Verstuurd naar Rhino.".into()) }
+    if listener_running(&queue) {
+        write_request(&queue, stamp, &request)?;
+        return Ok("Verstuurd naar Rhino.".into());
+    }
+    if let Some(legacy) = legacy.as_deref().filter(|f| listener_running(f)) {
+        write_request(legacy, stamp, &request)?;
+        return Ok("Verstuurd naar Rhino.".into());
+    }
+    // Rhino is not running yet: the request goes to both folders, so either plugin version picks it up.
+    let mut written = vec![write_request(&queue, stamp, &request)?];
+    if let Some(legacy) = legacy.as_deref() { if let Ok(path) = write_request(legacy, stamp, &request) { written.push(path) } }
     if let Some(rhino) = rhino_exe() {
         std::process::Command::new(rhino).arg("/nosplash").spawn().map_err(|e| e.to_string())?;
         return Ok("Rhino wordt gestart; de tool opent zodra de Asset Library-plugin geladen is.".into());
     }
     // No Rhino found in its default place: a Grasshopper file still opens through the file association.
-    let _ = fs::remove_file(queue.join(format!("{stamp}.request")));
+    for path in written { let _ = fs::remove_file(path); }
     if matches!(extension(&p).as_str(), "gh" | "ghx") {
         crate::files::open_file(folder, relative)?;
         return Ok("Geopend met het standaardprogramma.".into());

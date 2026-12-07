@@ -8,7 +8,7 @@ using Rhino;
 using Rhino.Commands;
 using Rhino.Geometry;
 using Rhino.FileIO;
-namespace ObjectArchive;
+namespace AssetLibraryRhino;
 internal static class AssetThumbnail {
  public static Bitmap Create(string path) {
   string cache=Path.Combine(Path.GetDirectoryName(path)!,"archive-preview-v1.png");
