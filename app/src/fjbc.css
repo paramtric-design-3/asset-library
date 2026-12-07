@@ -347,3 +347,19 @@ dialog.texture-sheet .texture-sheet-actions button,dialog.texture-sheet .texture
 .link-menu.dots summary:hover .glyph,.link-menu.dots[open] summary .glyph{color:var(--ink)}
 .link-options .link-action{margin-bottom:5px;padding-bottom:9px;border-bottom:var(--rule-fine);border-radius:0}
 .link-options .link-heading{display:block;padding:7px 10px 4px;color:var(--ink-50);font-size:11px}
+/* Keuzemenu's (koppelen, mappenopties, weergave) in the style of the detail window:
+   fine rules between sections, 12px text, a check for the current choice instead of a grey block. */
+.link-options,.view-options{min-width:200px;max-width:none;padding:4px 0;border:var(--rule-fine);border-radius:4px;background:var(--bg);font-size:12px;box-shadow:0 6px 18px #24231f14}
+.link-options .link-section{display:grid;padding:4px 0}
+.link-options .link-section+.link-section{border-top:var(--rule-fine)}
+.link-options button,.link-options button[aria-checked=true]{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;margin:0;padding:6px 14px;border:0;border-radius:0;background:none;color:var(--ink);font-size:12px;font-weight:400;line-height:16px;text-align:left;white-space:nowrap}
+.link-options button:hover:not(:disabled){background:var(--hover)}
+.link-options .link-heading{display:block;padding:6px 14px 4px;color:var(--ink-50);font-size:11px}
+.link-options .link-check{display:grid;place-items:center;width:14px;height:14px;margin:0}
+.link-options .link-check .glyph{width:14px;height:14px}
+.link-current-only{font-size:12px;color:var(--ink-50)}
+.link-menu.dots summary .link-current{font-size:12px}
+.view-options{padding:10px;gap:8px}
+.view-options button{font-size:12px;padding:6px 8px}
+.view-options .view-label{font-size:11px;color:var(--ink-50)}
+.link-options{width:max-content}
