@@ -390,6 +390,35 @@ header .settings-menu .settings-dropdown button .glyph{width:14px;height:14px;co
 }
 /* The line under the header runs from the left edge of the search field to the right edge of the content, like the other rules. */
 .app-header{margin:0 var(--edge);padding-left:0;padding-right:0}
+/* Mappen as a compact tree: arrow, small folder icon and name on one line, children indented, small text.
+   The standard library stands apart from the linked folders by extra space below it. */
+.source-folders>li.source-row{padding:6px 0;align-items:start}
+.source-folders>li.source-row.source-standard{margin-bottom:28px;padding-bottom:20px;border-bottom:var(--rule-fine)}
+.source-folders strong{display:flex;align-items:center;gap:6px;margin:0;font-size:13px;font-weight:400;line-height:22px;color:var(--ink)}
+.source-folders strong .glyph{width:16px;height:16px;flex:none;color:var(--ink-50)}
+.source-folders strong .source-expand,.source-folders strong .tree-space{display:grid;place-items:center;width:16px;height:22px;margin:0;padding:0;border:0;border-radius:3px;background:none;flex:none}
+.source-folders strong .source-expand .library-chevron{width:5px;height:5px}
+.source-folders>li.source-row>.source-main small{padding-left:44px;font-size:11px;line-height:14px}
+.source-subfolders{margin:2px 0 0;padding:0 0 0 22px;border-left:0}
+.source-subfolders li{padding:2px 0;align-items:center}
+.source-subfolders strong{color:var(--ink-70);font-weight:400}
+.source-subfolders li:hover strong{color:var(--ink)}
+.source-subfolders .source-subfolder-note small{padding-left:22px}
+.source-folders .link-menu summary{height:22px}
+.link-menu.dots summary .glyph path{fill:currentColor}
+.source-subfolders strong{padding-left:22px}
+/* One right edge: the hamburger, the plus, the three dots, the library labels and the Aandacht vereist arrow
+   end where the content ends, so the icons' padding no longer pushes them inward. */
+header .settings-menu summary{margin-right:-9px}
+.source-library .toolbar-actions .icon-action{margin-right:-8px}
+.link-menu.dots summary{margin-right:-7px}
+.attention-heading .source-expand{justify-items:end;margin-right:1px}
+/* Hernoemen en sorteren: a plain button beside the plus on Mappen. */
+.toolbar-actions .sort-button,.toolbar-actions .sort-menu summary.sort-button,.toolbar-actions .sort-button:hover:not(:disabled){display:inline-flex;align-items:center;width:auto;height:30px;margin:0;padding:0;border:0;border-radius:0;background:none;color:var(--ink);font-size:12px;line-height:1;white-space:nowrap;cursor:pointer;list-style:none;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+.toolbar-actions .sort-button:hover,.toolbar-actions .sort-menu[open] summary.sort-button{text-decoration-color:var(--ink)}
+/* The library menus follow the main menu: no outline, a soft shadow. */
+.link-options{border:0}
+.toolbar-actions .sort-menu summary::-webkit-details-marker{display:none}
 /* Copy path: the one filled button in the detail window, on the left; a short note confirms the copy. */
 dialog.texture-sheet .texture-sheet-actions{align-items:center;gap:8px 8px}
 dialog.texture-sheet .texture-sheet-actions .sheet-primary+button:not(.sheet-primary){margin-left:12px}
