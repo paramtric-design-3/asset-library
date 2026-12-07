@@ -31,6 +31,14 @@ function Preview({asset}:{asset:Asset}){const ref=useRef<HTMLDivElement>(null);u
 else if(asset.preview){if(active)el.append(preview(asset));return}
 else if(asset.obj||families[asset.id]){const source=!asset.obj?obj(asset.id,families[asset.id].defaults):asset.localFolder?new TextDecoder().decode(new Uint8Array(await invoke<ArrayBuffer>('read_model',{folder:asset.localFolder,relative:asset.obj}))):await fetch(assetUrl(asset.obj)).then(r=>{if(!r.ok)throw Error('Model niet beschikbaar');return r.text()});if(!active)return;const png=await renderPreview(source,asset.upAxis??'Z');if(!active)return;url=URL.createObjectURL(png);if(asset.localFolder&&!asset.linked)await invoke('save_preview',{folder:asset.localFolder,id:asset.id,png:Array.from(new Uint8Array(await png.arrayBuffer()))}).catch(console.warn)}
 if(active&&url)el.append(preview({...asset,preview:url}));}catch{if(active)el.textContent='Geen voorbeeld'}})();return()=>{active=false;if(url)URL.revokeObjectURL(url)}},[asset.id,asset.obj,asset.preview,asset.localFolder,asset.version,asset.upAxis]);return <div className="preview" ref={ref}/>}
+/** A click on the backdrop beside any open dialog closes it, so dialogs need no separate close button. */
+function closeOnBackdrop(e:MouseEvent){
+ const dialog=e.target;
+ if(!(dialog instanceof HTMLDialogElement)||!dialog.open)return;
+ const box=dialog.getBoundingClientRect();
+ if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)dialog.close();
+}
+window.addEventListener('click',closeOnBackdrop);
 function App(){const [mode,setMode]=useState<'browse'|'settings'|'objects2d'|'materials'|'templates'|'resources'|'tools'|'search'|'sources'|'removed'>('browse'),[filtersOpen,setFiltersOpen]=useState(false);const [query,setQuery]=useState(''),[category,setCategory]=useState(''),[selected,setSelected]=useState<Asset|null>(null);const [prefs,setPrefs]=usePreferences();const layout=useLibraryView();const [view,setView]=useState('all'),[notice,setNotice]=useState('');
 const [materialFilter,setMaterialFilter]=useState(''),[kindFilter,setKindFilter]=useState('');const searchRef=useRef<HTMLInputElement>(null),[globalQuery,setGlobalQuery]=useState('');const openSearch=()=>{setMode(m=>m==='sources'||m==='removed'||m==='settings'?'browse':m);requestAnimationFrame(()=>{searchRef.current?.focus();searchRef.current?.select()})};useEffect(()=>{const handle=(e:KeyboardEvent)=>{if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'&&!document.querySelector('dialog[open]')){e.preventDefault();openSearch()}};window.addEventListener('keydown',handle);return()=>window.removeEventListener('keydown',handle)},[]);
 const [group,setGroup]=useState(''),[sub,setSub]=useState(''),[brand,setBrand]=useState(''),[format,setFormat]=useState(''),[series,setSeries]=useState(''),[sort,setSort]=useState('id');
