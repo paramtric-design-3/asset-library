@@ -244,3 +244,28 @@ dialog{overscroll-behavior:contain}
 @media(hover:none){.volume-buttons{opacity:1}}
 .volume-list>li{padding:6px 0}.volume-details{grid-column:1/-1;font-size:12px;color:var(--muted);margin-top:-4px}.volume-details summary{cursor:pointer}
 .volume-details details ul{margin:4px 0 0;padding-left:16px;max-height:160px;overflow:auto}
+/* Overzetten: preview of a linked folder in the standard library, and the list of earlier transfers. */
+.transfer-route{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 16px;margin:0 0 12px;font-size:12px}
+.transfer-route dt{color:var(--muted)}.transfer-route dd{margin:0;min-width:0}
+.transfer code,.transfer-logs small{font-family:var(--font-mono);font-size:11px}
+.transfer-route code,.transfer-origin code,.transfer-name small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.transfer-note{max-width:680px;color:var(--muted);font-size:12px;line-height:18px}
+.transfer-error{color:#b33a32;font-size:12px}
+.transfer-filters{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin:24px 0 12px}
+.transfer-filters input{flex:0 1 260px}.transfer-bulk{display:flex;gap:16px;margin-left:auto}
+.transfer-table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:12px}
+.transfer-table th{text-align:left;font-weight:500;color:var(--muted);padding:8px 8px 8px 0;border-bottom:var(--rule-fine)}
+.transfer-table th:first-child{width:28px}.transfer-table th:nth-child(4){width:130px}.transfer-table th:nth-child(5){width:130px}
+.transfer-table td{padding:8px 8px 8px 0;border-bottom:var(--rule-fine);vertical-align:top;min-width:0}
+.transfer-table td input:not([type=checkbox]),.transfer-table select{width:100%;padding:5px 7px;font-size:12px}
+.transfer-table small{display:block;margin-top:4px;color:var(--muted);font-size:11px}
+.transfer-table tr.unchecked td:not(:first-child){opacity:.5}
+.transfer-actions{position:sticky;bottom:0;display:flex;align-items:center;justify-content:flex-end;gap:16px;padding:14px 0;background:var(--bg);border-top:var(--rule-fine);font-size:12px;color:var(--muted)}
+.transfer-run{background:var(--ink);color:var(--bg);border-color:var(--ink)}.transfer-run:hover:not(:disabled){background:#454545!important}
+.transfer-report h2,.transfer-logs h2{margin:24px 0 8px;font-size:15px;font-weight:500}
+.transfer-report p,.transfer-report li{font-size:12px;line-height:18px}.transfer-report ul{padding-left:18px}
+.transfer-logs{margin-top:48px;border-top:var(--rule-fine);padding-top:16px}
+.transfer-logs ul{list-style:none;padding:0;margin:0}
+.transfer-logs li{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:10px 0;border-bottom:var(--rule-fine)}
+.transfer-logs li>span:first-child{display:grid;gap:3px;min-width:0}.transfer-logs strong{font-weight:400}
+.transfer-logs small{color:var(--muted)}.transfer-confirm{display:flex;gap:16px}
