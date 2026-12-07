@@ -150,14 +150,17 @@ export async function scanObjectFolders(library:string,sources:SourceFolder[],li
    // Images next to models (same name, or preview.*) are previews; they are no model files themselves.
    const images=new Map<string,ModelFile>();
    const isImage=(file:ModelFile)=>/\.(jpe?g|png|webp)$/i.test(file.name);
+   const sidecars=new Map<string,ModelFile>();
    for(const file of files){
     if(isImage(file)){images.set(pathKey(file.relative).replace(/\.[^.]+$/,''),file);continue}
+    if(/\.json$/i.test(file.name)){sidecars.set(pathKey(file.relative).replace(/\.[^.]+$/,''),file);continue}
     if(used.has(pathKey(file.relative)))continue;
     const stem=pathKey(file.relative).replace(/\.[^.]+$/,'');
     const group=loose.get(stem)||[];
     group.push(file);
     loose.set(stem,group);
    }
+   const withSidecar:{asset:Asset;relative:string}[]=[];
    const modelsPerFolder=new Map<string,number>();
    const folderOf=(key:string)=>key.includes('/')?key.replace(/\/[^/]*$/,''):'';
    for(const stem of loose.keys()){const dir=folderOf(stem);modelsPerFolder.set(dir,(modelsPerFolder.get(dir)||0)+1)}
@@ -175,10 +178,18 @@ export async function scanObjectFolders(library:string,sources:SourceFolder[],li
     const dir=folderOf(stem);
     const image=images.get(stem)||(modelsPerFolder.get(dir)===1?images.get(dir?dir+'/preview':'preview'):undefined);
     if(image)asset.preview=image.relative;
+    // Models in the standard library are the person's own: a rendered preview may be saved next to them.
+    if(folder===library)asset.owned=true;
+    const sidecar=sidecars.get(stem);
+    if(sidecar)withSidecar.push({asset,relative:sidecar.relative});
     // Unpacked volumes are laid out as <volume>/<model>/<model>.obj: the volume is the collection.
     const parts=representative.relative.split(/[\\/]/);
     if(parts.length>=3&&!categoryFolder(parts.slice(-3,-2).join('/')+'/x'))asset.collection=parts[parts.length-3];
     models.push({asset,files,primary:false});
+   }
+   if(withSidecar.length){
+    const texts=await invoke<(string|null)[]>('read_sidecars',{folder,paths:withSidecar.map(entry=>entry.relative)}).catch(()=>[]);
+    withSidecar.forEach(({asset},index)=>{const text=texts[index];if(text)applySidecar(asset,text)});
    }
    return {models,error:''};
   } catch(error) {
@@ -230,4 +241,22 @@ export async function scanObjectFolders(library:string,sources:SourceFolder[],li
   if(!primary)items.push(asset);
  }
  return {items,errors,missing};
+}
+
+/**
+ * The metadata file next to an item, `<naam>.json`, in the format the tools use. Dutch and English keys are read.
+ * Fields: naam, categorie, beschrijving, bron, licentie, maten, materiaal, as (Y or Z).
+ */
+export function applySidecar(asset:Asset,text:string) {
+ let data:Record<string,unknown>;
+ try{data=JSON.parse(text)}catch{return}
+ if(!data||typeof data!=='object')return;
+ const text_=(...keys:string[])=>{for(const key of keys){const value=data[key];if(typeof value==='string'&&value.trim())return value.trim()}return undefined};
+ const name=text_('naam','name');if(name)asset.name=name;
+ const category=text_('categorie','category');if(category)asset.category=category;
+ const material=text_('materiaal','material');if(material)asset.material=material;
+ const source=text_('bron','source');if(source)asset.source=source;
+ const license=text_('licentie','license');if(license)asset.license=license;
+ const dimensions=text_('maten','dimensions');if(dimensions)asset.dimensions=dimensions;
+ const axis=text_('as','upAxis');if(axis==='Y'||axis==='Z')asset.upAxis=axis;
 }

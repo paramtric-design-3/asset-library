@@ -63,7 +63,7 @@ fn main() {
             library::edit_details,
             library::metadata_history,
             library::bulk_import,
-            transfer::transfer_scan,transfer::transfer_copy,transfer::transfer_logs,transfer::transfer_undo,
+            transfer::transfer_scan,transfer::transfer_copy,transfer::transfer_logs,transfer::transfer_undo,transfer::tidy_library,transfer::transfer_pick,library::save_model_preview,library::read_sidecars,
             updater::check_channel_update,
             updater::install_channel_update
         ])
