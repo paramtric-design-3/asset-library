@@ -40,12 +40,23 @@ function wordCategory(word:string) {
  return ending?byWord.get(ending):undefined;
 }
 
+/** The category named by the nearest folder of a model path, if any folder is named after one. */
+export function categoryFolder(path?:string) {
+ if(!path)return undefined;
+ const folders=path.split(/[\\/]/).slice(0,-1);
+ for(let i=folders.length-1;i>=0;i--){const found=objectCategories.find(name=>name.toLowerCase()===folders[i].toLowerCase());if(found)return found}
+ return undefined;
+}
+
 /**
- * The category of an object, read from its name. The last word that matches wins,
+ * The category of an object, read from its folder or else its name. The last word that matches wins,
  * because the main noun comes last: "Coffee Table" is a table and "Table Lamp" a lamp.
  * Without a match the object falls in Overig.
  */
-export function objectCategory(asset:Pick<Asset,'name'>) {
+export function objectCategory(asset:Pick<Asset,'name'>&{obj?:string;rhino?:string}) {
+ // A model in a folder named after a category (3D objecten\Stoelen\…, as Hernoemen en sorteren lays it out) takes that category.
+ const fromFolder=categoryFolder(asset.obj||asset.rhino);
+ if(fromFolder)return fromFolder;
  const list=words(asset.name);
  for(let i=list.length-1;i>=0;i--){const found=wordCategory(list[i]);if(found)return found}
  return otherCategory;
