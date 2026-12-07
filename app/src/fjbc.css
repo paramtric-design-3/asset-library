@@ -437,3 +437,7 @@ dialog .sheet-save .sheet-primary:hover:not(:disabled){background:#454545}
 dialog.texture-sheet .texture-sheet-actions{margin-top:10px}
 .texture-sheet .sheet-path{font-family:var(--font-mono);font-size:11px;overflow-wrap:anywhere}
 .object-sheet.texture-sheet{width:min(980px,94vw)}
+/* Maps of a texture set: one line of text buttons under the picture; the shown map is underlined. */
+dialog.texture-sheet .texture-maps{display:flex;flex-wrap:wrap;gap:4px 16px;margin:4px 0 8px}
+dialog.texture-sheet .texture-maps button,dialog.texture-sheet .texture-maps button:hover:not(:disabled){margin:0;padding:4px 0;border:0;border-radius:0;background:none;color:var(--ink-70,var(--ink));font-size:12px;text-decoration:none}
+dialog.texture-sheet .texture-maps button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
