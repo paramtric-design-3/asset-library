@@ -374,3 +374,17 @@ header .settings-menu .settings-dropdown{min-width:180px;padding:4px 0;border:0;
 header .settings-menu .settings-dropdown button,header .settings-menu .settings-dropdown button:hover:not(:disabled){gap:10px;margin:0;padding:6px 14px;border:0;border-radius:0;background:none;color:var(--ink);font-size:12px;font-weight:400;line-height:16px}
 header .settings-menu .settings-dropdown button:hover:not(:disabled){background:var(--hover)}
 header .settings-menu .settings-dropdown button .glyph{width:14px;height:14px;color:var(--ink-50)}
+/* Narrow window: the side navigation moves into the main menu; only the search field stays above the content,
+   and the content keeps the same left edge as the header. */
+.menu-libraries{display:none}
+@media(max-width:760px){
+ .app-shell,.app-shell.no-nav{display:block;padding:0 var(--edge)}
+ .app-shell .workspace,.app-shell.no-nav .workspace{padding:20px 0 40px}
+ .app-nav{display:block;position:static;padding-top:24px}
+ .app-nav>:not(.nav-search){display:none}
+ .app-nav .nav-search{margin-bottom:0}
+ .menu-libraries{display:grid;padding:4px 0;border-bottom:var(--rule-fine);margin-bottom:4px}
+ .menu-libraries .menu-heading{padding:6px 14px 2px;color:var(--ink-50);font-size:11px}
+ header .settings-menu .settings-dropdown .menu-libraries .menu-child{padding-left:26px}
+ header .settings-menu .settings-dropdown .menu-libraries [aria-current=page]{font-weight:500}
+}
