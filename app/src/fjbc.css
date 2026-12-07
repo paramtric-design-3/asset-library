@@ -442,3 +442,12 @@ dialog.texture-sheet .texture-sheet-actions{margin-top:10px}
 .toast{position:fixed;inset:auto auto 32px 50%;transform:translateX(-50%);margin:0;padding:8px 14px;border:0;border-radius:3px;background:var(--ink);color:var(--white);font-size:12px;line-height:16px;box-shadow:0 6px 18px #24231f24}
 .toast:not(:popover-open):not(.toast-inline){display:none}
 .toast-inline{display:block;z-index:1000}
+/* Main menu at the size of the library navigation on the left: 15px text, rows of about 40px, 18px icons. */
+header .settings-menu .settings-dropdown{min-width:210px;padding:6px}
+header .settings-menu .settings-dropdown button,header .settings-menu .settings-dropdown button:hover:not(:disabled){gap:12px;padding:10px 12px;border-radius:2px;font-size:15px;line-height:20px}
+header .settings-menu .settings-dropdown button .glyph{width:18px;height:18px;color:var(--ink-70)}
+@media(max-width:760px){
+ .menu-libraries{padding:0 0 6px;margin-bottom:6px}
+ .menu-libraries .menu-heading{padding:8px 12px 4px;font-size:13px}
+ header .settings-menu .settings-dropdown .menu-libraries .menu-child{padding-left:26px}
+}
