@@ -33,20 +33,21 @@ export function FileRow({item,onError,onRead}:{item:FileItem;onError:(message:st
  * The file type label shows until then, and stays when the file has no preview. */
 function FilePreview({item}:{item:FileItem}) {
  const extension=item.extension.toLowerCase();
- const box=useRef<HTMLDivElement>(null),[url,setUrl]=useState(''),[text,setText]=useState('');
+ const box=useRef<HTMLDivElement>(null),[url,setUrl]=useState(''),[text,setText]=useState(''),[done,setDone]=useState(false);
  useEffect(()=>{
   let active=true;const el=box.current;if(!el)return;
   const watch=new IntersectionObserver(entries=>{
    if(!entries.some(entry=>entry.isIntersecting))return;
    watch.disconnect();
-   if(textTypes.has(extension))void fileText(item.root,item.relative).then(found=>{if(active)setText(found)},()=>undefined);
-   else (extension==='pdf'?pdfThumbnail:fileThumbnail)(item.root,item.relative).then(found=>{if(active)setUrl(found)},()=>undefined);
+   const finish=()=>{if(active)setDone(true)};
+   if(textTypes.has(extension))void fileText(item.root,item.relative).then(found=>{if(active)setText(found)},()=>undefined).finally(finish);
+   else void (extension==='pdf'?pdfThumbnail:fileThumbnail)(item.root,item.relative).then(found=>{if(active)setUrl(found)},()=>undefined).finally(finish);
   },{rootMargin:'400px'});
   watch.observe(el);
   return()=>{active=false;watch.disconnect()};
  },[item.root,item.relative]);
  if(text)return <div className="file-preview file-preview-page file-preview-text" ref={box}><div className="file-text-page" aria-hidden="true">{text}</div></div>;
- return <div className={'file-preview'+(url?' file-preview-page':'')+(url&&extension==='dwg'?' file-preview-drawing':'')} ref={box}>{url?<img src={url} alt="" loading="lazy" onError={()=>setUrl('')}/>:<span>{extension||'—'}</span>}</div>;
+ return <div className={'file-preview'+(url?' file-preview-page':'')+(url&&extension==='dwg'?' file-preview-drawing':'')+(!done&&!url?' is-loading':'')} aria-busy={!done||undefined} ref={box}>{url?<img src={url} alt="" loading="lazy" onError={()=>setUrl('')}/>:<span>{extension||'—'}</span>}</div>;
 }
 
 /** One file as a gallery tile: the image itself for pictures, otherwise a tile with the file type. Opens the file. */

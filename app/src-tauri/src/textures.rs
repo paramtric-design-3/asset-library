@@ -11,5 +11,21 @@ pub fn scan_textures(folder:String,exclude:Option<Vec<String>>)->Result<Vec<Text
  while let Some(dir)=stack.pop(){for item in fs::read_dir(dir).map_err(|e|e.to_string())?{let item=item.map_err(|e|e.to_string())?;let ty=item.file_type().map_err(|e|e.to_string())?;let p=item.path();if ty.is_symlink(){continue}if ty.is_dir(){if !crate::sources::excluded(&base,&p,&exclude){stack.push(p)}continue}if !ty.is_file()||!supported(&p){continue}let rel=p.strip_prefix(&base).map_err(|e|e.to_string())?;let category=rel.parent().and_then(|p|p.file_name()).map(|s|s.to_string_lossy().into_owned()).unwrap_or("Unclassified".into());rows.push(Texture{name:p.file_stem().unwrap_or_default().to_string_lossy().into_owned(),relative:rel.to_string_lossy().into_owned(),category,bytes:item.metadata().map_err(|e|e.to_string())?.len()});}}
  rows.sort_by(|a,b|a.relative.to_lowercase().cmp(&b.relative.to_lowercase()));Ok(rows)
 }
+fn texture_path(folder:&str,relative:&str)->Result<PathBuf,String>{let base=root(folder)?;let p=base.join(relative).canonicalize().map_err(|e|e.to_string())?;if !p.starts_with(&base)||!p.is_file()||!supported(&p){return Err("Invalid texture path".into())}if fs::metadata(&p).map_err(|e|e.to_string())?.len()>40*1024*1024{return Err("Texture exceeds 40 MB preview limit".into())}Ok(p)}
+/// The whole picture, for the detail view. Read off the main thread and sent as raw bytes, not as a JSON list of numbers.
 #[tauri::command]
-pub fn read_texture(folder:String,relative:String)->Result<Vec<u8>,String>{let base=root(&folder)?;let p=base.join(relative).canonicalize().map_err(|e|e.to_string())?;if !p.starts_with(&base)||!p.is_file()||!supported(&p){return Err("Invalid texture path".into())}if fs::metadata(&p).map_err(|e|e.to_string())?.len()>40*1024*1024{return Err("Texture exceeds 40 MB preview limit".into())}fs::read(p).map_err(|e|e.to_string())}
+pub async fn read_texture(folder:String,relative:String)->Result<tauri::ipc::Response,String>{
+ tauri::async_runtime::spawn_blocking(move||{let p=texture_path(&folder,&relative)?;fs::read(p).map(tauri::ipc::Response::new).map_err(|e|e.to_string())}).await.map_err(|e|e.to_string())?
+}
+/// A small picture for a tile: the Windows thumbnail (512 px, cached by Windows) for large files, otherwise the file itself.
+/// Large textures were sent whole to every tile, which kept the app busy and made Windows mark it as not responding.
+#[tauri::command]
+pub async fn texture_thumbnail(folder:String,relative:String)->Result<tauri::ipc::Response,String>{
+ tauri::async_runtime::spawn_blocking(move||{
+  let p=texture_path(&folder,&relative)?;
+  let small=fs::metadata(&p).map(|m|m.len()<=512*1024).unwrap_or(false);
+  let svg=p.extension().and_then(|e|e.to_str()).is_some_and(|e|e.eq_ignore_ascii_case("svg"));
+  if !small&&!svg{if let Ok(png)=crate::thumbnails::shell_thumbnail(&p,512){return Ok(tauri::ipc::Response::new(png))}}
+  fs::read(p).map(tauri::ipc::Response::new).map_err(|e|e.to_string())
+ }).await.map_err(|e|e.to_string())?
+}

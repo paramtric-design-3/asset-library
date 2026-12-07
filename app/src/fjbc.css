@@ -330,3 +330,10 @@ dialog.tool-sheet .tool-sheet-actions .tool-run,dialog.tool-sheet .tool-sheet-ac
 @media(max-width:650px){:root{--app-header-height:52px}}
 /* The header line spans the same width as the library below it, from the search field to the right edge of the grid. */
 .app-header{margin:0 var(--edge);padding-left:0;padding-right:0}
+/* Loading: a soft light band moves across the empty tile until its picture arrives. Still for people who prefer less motion. */
+.is-loading{position:relative;overflow:hidden}
+.is-loading>span:not(.visually-hidden){visibility:hidden}
+.is-loading::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,transparent 30%,rgba(255,255,255,.45) 50%,transparent 70%);background-size:250% 100%;animation:loading-sweep 1.4s var(--ease) infinite}
+@keyframes loading-sweep{from{background-position:120% 0}to{background-position:-120% 0}}
+@media (prefers-reduced-motion:reduce){.is-loading::after{animation:none;background:rgba(255,255,255,.25)}}
+.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
