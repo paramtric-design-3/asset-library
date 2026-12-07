@@ -13,7 +13,7 @@ const categories:[string,string[]][]=[
  ['Planten',['plant','plants','tree','trees','flower','flowers','bush','shrub','shrubs','grass','cactus','planter','hedge','planten','boom','bomen','bloem','bloemen','struik','haag']],
  ['Decoratie',['book','books','vase','vases','vessel','vessels','decor','decoration','frame','frames','mirror','mirrors','clock','sculpture','art','artwork','painting','poster','candle','candles','bowl','bowls','tray','pillow','pillows','cushion','cushions','rug','rugs','carpet','curtain','curtains','blanket','throw','boek','boeken','vaas','vazen','spiegel','klok','beeld','schilderij','kaars','schaal','kussen','kussens','kleed','gordijn','deken','decoratie']],
  ['Apparatuur',['tv','television','monitor','computer','laptop','speaker','speakers','printer','radiator','televisie']],
- ['Mensen',['person','people','human','man','woman','child','kid','mens','mensen','vrouw','kind']],
+ ['Mensen',['person','persons','people','human','humans','man','men','woman','women','girl','girls','boy','boys','child','children','kid','kids','couple','family','figure','figures','mens','mensen','vrouw','vrouwen','kind','kinderen','meisje','jongen','stel','gezin']],
  ['Voertuigen',['car','cars','bike','bicycle','scooter','vehicle','auto','fiets','fietsen']],
  ['Bouwdelen',['door','doors','window','windows','stair','stairs','staircase','railing','column','deur','deuren','raam','ramen','trap','trappen','kolom','balustrade']],
 ];
@@ -29,7 +29,7 @@ const byWord=new Map(categories.flatMap(([name,words])=>words.map(word=>[word,na
 const endings=[...byWord.keys()].filter(word=>word.length>=4).sort((a,b)=>b.length-a.length);
 
 /** The words of a name in lower case, split on spaces, symbols, digits and camelCase. */
-function words(name:string) {
+export function words(name:string) {
  return name.replace(/([a-z])([A-Z])/g,'$1 $2').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').split(/[^a-z]+/).filter(Boolean);
 }
 
@@ -49,4 +49,9 @@ export function objectCategory(asset:Pick<Asset,'name'>) {
  const list=words(asset.name);
  for(let i=list.length-1;i>=0;i--){const found=wordCategory(list[i]);if(found)return found}
  return otherCategory;
+}
+
+/** True when a name mentions people; for 2D cut-outs that wins over the other words ("Woman with a Chair" is a person). */
+export function mentionsPeople(name:string) {
+ return words(name).some(word=>byWord.get(word)==='Mensen');
 }

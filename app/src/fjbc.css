@@ -322,14 +322,6 @@ dialog.tool-sheet .tool-sheet-actions .tool-run,dialog.tool-sheet .tool-sheet-ac
 .app-header{border-bottom:var(--rule-main)}
 .file-group-title,.search-section-head{border-bottom:var(--rule-main)}
 .tool-sheet-head,.epub-top{border-bottom:var(--rule-main)}
-/* Compact header: 56px high with a 38px logo; the page starts 32px below the line, the same step as the library's own spacing. */
-:root{--app-header-height:56px}
-.app-header .brand-icon img{width:38px}
-.app-shell .workspace{padding-top:20px}
-.app-nav{padding-top:32px;top:calc(var(--app-header-height) - 20px)}
-@media(max-width:650px){:root{--app-header-height:52px}}
-/* The header line spans the same width as the library below it, from the search field to the right edge of the grid. */
-.app-header{margin:0 var(--edge);padding-left:0;padding-right:0}
 /* Loading: a soft light band moves across the empty tile until its picture arrives. Still for people who prefer less motion. */
 .is-loading{position:relative;overflow:hidden}
 .is-loading>span:not(.visually-hidden){visibility:hidden}
@@ -346,3 +338,6 @@ dialog.texture-sheet{width:min(460px,92vw);padding:28px}
 .texture-sheet .library-path{margin:12px 0 0;font-size:11px}
 .texture-sheet-actions{display:flex;flex-wrap:wrap;gap:8px}
 dialog.texture-sheet .texture-sheet-actions button,dialog.texture-sheet .texture-sheet-actions button:hover:not(:disabled){margin:0;padding:8px 14px;border:var(--rule-fine);border-radius:3px;background:transparent;color:var(--ink);font-size:13px}
+/* A folder whose subfolders carry the links shows no Koppelen of its own; the menu appears on hover or focus for relocating or unlinking. */
+.source-row .link-menu.quiet summary{opacity:0}
+.source-row:hover>.link-menu.quiet summary,.link-menu.quiet summary:focus-visible,.link-menu.quiet[open] summary{opacity:1}

@@ -11,6 +11,7 @@ mod epub;
 mod updater;
 mod volumes;
 mod unpack;
+mod transfer;
 #[cfg(windows)]
 mod tray;
 #[tauri::command]
@@ -58,6 +59,7 @@ fn main() {
             library::edit_details,
             library::metadata_history,
             library::bulk_import,
+            transfer::transfer_scan,transfer::transfer_copy,transfer::transfer_logs,transfer::transfer_undo,
             updater::check_channel_update,
             updater::install_channel_update
         ])
