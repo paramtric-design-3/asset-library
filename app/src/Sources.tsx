@@ -122,12 +122,12 @@ export function Sources({desktop,library,librarySubfolders,libraryKind,onLibrary
     const own=Object.entries(assigned).find(([key])=>key.toLowerCase()===name.toLowerCase());
     // Only a subfolder with its own library shows the link icon; the others show it on hover.
     return <li key={name} className={own?'source-own':'source-inherit'}>
-     <span><strong>{name}</strong></span>
+     <span><strong><Glyph kind="folder"/>{name}</strong></span>
      <LinkMenu label={'Bibliotheek voor '+name} value={own?.[1]||''} linked={!!own||folder.kind!=='unassigned'} options={options} onChange={value=>setSubfolder(folder,own?.[0]||name,value as SourceKind|'')}/>
     </li>;
    })}
    {gone.map(name=><li key={name} className="missing">
-    <span><strong>{name}</strong><small className="source-missing-note">{missingNote}</small></span>
+    <span><strong><Glyph kind="folder"/>{name}</strong><small className="source-missing-note">{missingNote}</small></span>
     <button className="icon-action source-unlink" title="Koppeling verwijderen" aria-label={'Koppeling verwijderen voor '+name} onClick={()=>setSubfolder(folder,name,'')}><Glyph kind="unlink"/></button>
    </li>)}
   </>;
@@ -136,13 +136,13 @@ export function Sources({desktop,library,librarySubfolders,libraryKind,onLibrary
  return <main className="source-library">
   <div className="catalogue-toolbar">
    <div className="catalogue-heading"><h1>Mappen</h1></div>
-   {desktop&&<div className="toolbar-actions"><button className="icon-action" title="Map koppelen" aria-label="Map koppelen" onClick={onLink}><Glyph kind="plus"/></button></div>}
+   {desktop&&<div className="toolbar-actions">{canTransfer&&folders.filter(folder=>!missing.has(pathKey(folder.path))).length>0&&<SortButton folders={folders.filter(folder=>!missing.has(pathKey(folder.path)))} onPick={setTransfer}/>}<button className="icon-action" title="Map koppelen" aria-label="Map koppelen" onClick={onLink}><Glyph kind="plus"/></button></div>}
   </div>
   {!desktop?<p>Lokale mappen werken alleen in Asset Library Desktop.</p>:<>
    <ul className="source-folders" aria-label="Bibliotheekmappen">
-    {(()=>{const standard=isStandardLibrary(library),shown=!!main&&!standard&&expanded.has(pathKey(library))&&!libraryMissing;return <li className={'source-row'+(libraryMissing?' missing':'')}>
+    {(()=>{const standard=isStandardLibrary(library),shown=!!main&&!standard&&expanded.has(pathKey(library))&&!libraryMissing;return <li className={'source-row'+(libraryMissing?' missing':'')+(standard?' source-standard':'')}>
      <span className="source-main">
-      <span><strong>{standard?'Standaard bibliotheek':library?folderName(library):'Map'}{main&&!libraryMissing&&!standard&&<button type="button" className="source-expand" aria-expanded={shown} title={shown?'Submappen verbergen':'Submappen tonen'} aria-label={(shown?'Submappen verbergen van ':'Submappen tonen van ')+folderName(library)} onClick={()=>toggle(main)}><span className="library-chevron" aria-hidden="true"/></button>}</strong><small>{library||'Map niet beschikbaar'}</small>{libraryMissing&&<small className="source-missing-note">{missingNote} Kies de map opnieuw.</small>}</span>
+      <span><strong>{main&&!libraryMissing&&!standard?<button type="button" className="source-expand" aria-expanded={shown} title={shown?'Submappen verbergen':'Submappen tonen'} aria-label={(shown?'Submappen verbergen van ':'Submappen tonen van ')+folderName(library)} onClick={()=>toggle(main)}><span className="library-chevron" aria-hidden="true"/></button>:<span className="tree-space" aria-hidden="true"/>}<Glyph kind="folder"/>{standard?'Standaard bibliotheek':library?folderName(library):'Map'}</strong><small>{library||'Map niet beschikbaar'}</small>{libraryMissing&&<small className="source-missing-note">{missingNote} Kies de map opnieuw.</small>}</span>
      </span>
      {standard&&!libraryMissing?null:libraryMissing||!main?<span className="source-status"><span className="source-missing-label">Niet gevonden</span><button className="source-locate" onClick={onChooseLibrary}>Zoeken…</button></span>:<LinkMenu label={'Bibliotheek voor '+folderName(library)} value={main.kind==='unassigned'?'':main.kind} linked={main.kind!=='unassigned'} quiet={main.kind==='unassigned'&&!!Object.keys(main.subfolders||{}).length} options={libraryOptions} onChange={value=>setKind(main,(value||'unassigned') as SourceKind|'unassigned')} onRelocate={onChooseLibrary} dots hideLink={!!Object.keys(main.subfolders||{}).length}/>}
      {shown&&main&&<ul className="source-subfolders" aria-label={"Submappen van "+folderName(library)}>{subfolderRows(main)}</ul>}
@@ -154,10 +154,10 @@ export function Sources({desktop,library,librarySubfolders,libraryKind,onLibrary
      const unlink=()=>onChange(folders.filter(row=>row!==folder));
      return <li key={key} className={'source-row'+(lost?' missing':'')}>
       <span className="source-main">
-       <span><strong>{folderName(folder.path)}{!fileLibrary&&!lost&&<button type="button" className="source-expand" aria-expanded={shown} title={shown?'Submappen verbergen':'Submappen tonen'} aria-label={(shown?'Submappen verbergen van ':'Submappen tonen van ')+folderName(folder.path)} onClick={()=>toggle(folder)}><span className="library-chevron" aria-hidden="true"/></button>}</strong><small>{folder.path}</small>{lost&&<small className="source-missing-note">{missingNote}</small>}</span>
+       <span><strong>{!fileLibrary&&!lost?<button type="button" className="source-expand" aria-expanded={shown} title={shown?'Submappen verbergen':'Submappen tonen'} aria-label={(shown?'Submappen verbergen van ':'Submappen tonen van ')+folderName(folder.path)} onClick={()=>toggle(folder)}><span className="library-chevron" aria-hidden="true"/></button>:<span className="tree-space" aria-hidden="true"/>}<Glyph kind="folder"/>{folderName(folder.path)}</strong><small>{folder.path}</small>{lost&&<small className="source-missing-note">{missingNote}</small>}</span>
       </span>
       {lost?<span className="source-status"><span className="source-missing-label">Niet gevonden</span><button className="source-locate" onClick={()=>void locate(folder)}>Zoeken…</button><button className="icon-action source-unlink" title="Map ontkoppelen" aria-label={'Ontkoppel '+folder.path} onClick={unlink}><Glyph kind="unlink"/></button></span>:
-       <LinkMenu label={'Bibliotheek voor '+folderName(folder.path)} value={folder.kind==='unassigned'?'':folder.kind} linked={folder.kind!=='unassigned'} quiet={folder.kind==='unassigned'&&!!Object.keys(folder.subfolders||{}).length} options={libraryOptions} onChange={value=>setKind(folder,(value||'unassigned') as SourceKind|'unassigned')} onRelocate={()=>void locate(folder)} onUnlink={unlink} onTransfer={canTransfer?()=>setTransfer(folder):undefined} dots hideLink={!!Object.keys(folder.subfolders||{}).length}/>}
+       <LinkMenu label={'Bibliotheek voor '+folderName(folder.path)} value={folder.kind==='unassigned'?'':folder.kind} linked={folder.kind!=='unassigned'} quiet={folder.kind==='unassigned'&&!!Object.keys(folder.subfolders||{}).length} options={libraryOptions} onChange={value=>setKind(folder,(value||'unassigned') as SourceKind|'unassigned')} onRelocate={()=>void locate(folder)} onUnlink={unlink} dots hideLink={!!Object.keys(folder.subfolders||{}).length}/>}
       {shown&&!fileLibrary&&<ul className="source-subfolders" aria-label={'Submappen van '+folderName(folder.path)}>{subfolderRows(folder)}</ul>}
      </li>;
     })}
@@ -176,4 +176,20 @@ export function Sources({desktop,library,librarySubfolders,libraryKind,onLibrary
    </dialog>
   </>}
  </main>;
+}
+
+/** Hernoemen en sorteren as a plain button: with one linked folder it opens it, with more it first asks which. */
+function SortButton({folders,onPick}:{folders:SourceFolder[];onPick:(folder:SourceFolder)=>void}) {
+ const menu=useRef<HTMLDetailsElement>(null);
+ const title='Bestanden uit een gekoppelde map hernoemen en per bibliotheek en categorie in de standaard bibliotheek zetten';
+ if(folders.length===1)return <button type="button" className="sort-button" title={title} onClick={()=>onPick(folders[0])}>Hernoemen en sorteren</button>;
+ return <details className="link-menu sort-menu" ref={menu} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false}}>
+  <summary className="sort-button" title={title}>Hernoemen en sorteren</summary>
+  <div className="settings-dropdown link-options" role="menu">
+   <div className="link-section">
+    <span className="link-heading" role="presentation">Kies een map</span>
+    {folders.map(folder=><button key={folder.path} type="button" role="menuitem" title={folder.path} onClick={()=>{if(menu.current)menu.current.open=false;onPick(folder)}}>{folderName(folder.path)}</button>)}
+   </div>
+  </div>
+ </details>;
 }

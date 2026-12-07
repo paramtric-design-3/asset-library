@@ -14,7 +14,7 @@ export function LinkMenu({label,value,options,onChange,linked,onRelocate,onUnlin
  const menu=useRef<HTMLDetailsElement>(null);
  const current=value&&options.find(option=>option.value===value)?.label||'';
  const showLink=!dots||!hideLink;
- const actions=dots?[onTransfer&&{label:'Kopiëren naar standaard bibliotheek',run:onTransfer}].filter(Boolean) as {label:string;run:()=>void}[]:[];
+ const actions=dots?[onTransfer&&{label:'Hernoemen en sorteren naar standaard bibliotheek…',run:onTransfer}].filter(Boolean) as {label:string;run:()=>void}[]:[];
  const endings=[!dots&&onRelocate&&{label:'Andere map kiezen…',run:onRelocate},onUnlink&&{label:'Ontkoppelen',run:onUnlink}].filter(Boolean) as {label:string;run:()=>void}[];
  if(!showLink&&!actions.length&&!endings.length)return current?<span className="link-current-only">{current}</span>:null;
  const close=()=>{if(menu.current)menu.current.open=false};

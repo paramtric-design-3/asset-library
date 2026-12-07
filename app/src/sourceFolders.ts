@@ -1,5 +1,6 @@
 import {invoke} from '@tauri-apps/api/core';
 import type {Asset} from './assets';
+import {categoryFolder} from './objectCategory';
 export type SourceKind = 'objects' | 'objects2d' | 'materials' | 'templates' | 'resources' | 'tools';
 /** The libraries under Products; Templates, Resources and Tools stand on their own. */
 export const productKinds:SourceKind[]=['objects','objects2d','materials'];
@@ -169,7 +170,7 @@ export async function scanObjectFolders(library:string,sources:SourceFolder[],li
     if(image)asset.preview=image.relative;
     // Unpacked volumes are laid out as <volume>/<model>/<model>.obj: the volume is the collection.
     const parts=representative.relative.split(/[\\/]/);
-    if(parts.length>=3)asset.collection=parts[parts.length-3];
+    if(parts.length>=3&&!categoryFolder(parts.slice(-3,-2).join('/')+'/x'))asset.collection=parts[parts.length-3];
     models.push({asset,files,primary:false});
    }
    return {models,error:''};
