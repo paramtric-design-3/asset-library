@@ -294,3 +294,24 @@ dialog.epub-reader:not([open]){display:none}
 .epub-message{padding:28px 20px;color:var(--ink-70)}
 .epub-bottom{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 20px;border-top:var(--rule-width) solid var(--ink-15);font-size:12px;color:var(--ink-70)}
 .epub-bottom button{margin:0;padding:6px 12px;border:var(--rule-width) solid var(--ink-15);border-radius:3px;background:transparent;color:var(--ink)}
+/* Tools: tiles with the Grasshopper thumbnail, and a details sheet with Starten in Rhino. */
+.tool-preview-image{padding:8%}
+.tool-preview-image img{display:block;max-width:100%;max-height:100%;object-fit:contain;border-radius:2px}
+dialog.tool-sheet{width:min(820px,94vw);max-height:90vh;padding:0;overflow:auto;border:var(--rule-width) solid var(--ink-15);border-radius:4px;background:var(--bg)}
+dialog.tool-sheet:not([open]){display:none}
+.tool-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 20px;border-bottom:var(--rule-width) solid var(--ink-15)}
+.tool-sheet-head h2{margin:0;font-size:24px;font-weight:400}
+.tool-sheet-body{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px;padding:24px 20px}
+.tool-preview-large{aspect-ratio:1}
+.tool-sheet-text p{margin:0 0 16px;line-height:1.5}
+.tool-sheet-empty,.tool-sheet-note{color:var(--ink-70);font-size:13px}
+.tool-sheet-text h3{margin:0 0 6px;font-size:13px;font-weight:500}
+.tool-sheet-text ul{margin:0 0 16px;padding-left:18px;line-height:1.5}
+.tool-sheet-text dl{margin:0 0 20px;display:grid;gap:6px}
+.tool-sheet-text dl div{display:grid;grid-template-columns:90px 1fr;gap:12px;font-size:13px}
+.tool-sheet-text dt{color:var(--ink-70)}
+.tool-sheet-text dd{margin:0;overflow-wrap:anywhere;font-family:var(--font-mono);font-size:12px}
+.tool-sheet-actions{display:flex;flex-wrap:wrap;gap:8px}
+.tool-sheet-actions button{margin:0;padding:8px 14px;border:var(--rule-width) solid var(--ink-15);border-radius:3px;background:transparent;color:var(--ink)}
+dialog.tool-sheet .tool-sheet-actions .tool-run,dialog.tool-sheet .tool-sheet-actions .tool-run:hover:not(:disabled){background:var(--accent);border-color:var(--accent);color:var(--white)}
+@media (max-width:640px){.tool-sheet-body{grid-template-columns:1fr}}

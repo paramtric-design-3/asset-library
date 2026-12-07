@@ -13,7 +13,12 @@ using Rhino.PlugIns;
 using System.Runtime.InteropServices;
 namespace ObjectArchive;
 [Guid("A2D8C0E4-0E8A-4E63-9B29-4FBC3F2B51C1")]
-public class ArchivePlugin:PlugIn {}
+public class ArchivePlugin:PlugIn {
+ // Loaded with Rhino, so tools started from the desktop app are picked up without running a command first.
+ public override PlugInLoadTime LoadTime=>PlugInLoadTime.AtStartup;
+ protected override LoadReturnCode OnLoad(ref string errorMessage){ToolQueue.Start();return LoadReturnCode.Success;}
+ protected override void OnShutdown(){ToolQueue.Stop();base.OnShutdown();}
+}
 internal static class Library {
  static string Config => Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData),"ObjectArchive","rhino-library.txt");
  public static string Folder => File.Exists(Config)?File.ReadAllText(Config).Trim():"";
