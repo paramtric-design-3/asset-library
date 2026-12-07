@@ -12,13 +12,63 @@ mod updater;
 mod volumes;
 mod unpack;
 mod transfer;
+mod walk;
 #[cfg(windows)]
 mod tray;
 #[tauri::command]
 fn library_path(app: tauri::AppHandle) -> Result<String,String> {
  let p=app.path().app_local_data_dir().map_err(|e|e.to_string())?.join("library");
  std::fs::create_dir_all(&p).map_err(|e|e.to_string())?;
+ // The fixed layout of the standard library: one folder per library, linked by name.
+ for folder in ["3D objecten","2D objecten","Materialen","Templates","Bronnen","Tools"]{std::fs::create_dir_all(p.join(folder)).map_err(|e|e.to_string())?;}
+ if let Ok(resources)=app.path().resource_dir(){seed_collections(&resources.join("startcollecties"),&p)}
  Ok(p.to_string_lossy().into_owned())
+}
+/// The start collections that come with the installer (tools and FJBC drawing sheets) are brought into Tools and
+/// Templates of the standard library at every start. A file that is missing is added; a file that is still the copy
+/// the app put there is updated when the installer brings a newer version. A file the person changed is never
+/// overwritten, and a file they deleted does not come back. The copies are kept in .asset-library\startcollecties.json.
+fn seed_collections(collections:&std::path::Path,library:&std::path::Path){
+ use sha2::Digest;
+ if !collections.is_dir(){return}
+ let record=library.join(".asset-library").join("startcollecties.json");
+ let mut copied:std::collections::BTreeMap<String,String>=std::fs::read(&record).ok().and_then(|b|serde_json::from_slice(&b).ok()).unwrap_or_default();
+ let hash=|p:&std::path::Path|std::fs::read(p).ok().map(|b|format!("{:x}",sha2::Sha256::digest(&b)));
+ let mut changed=false;
+ for name in ["Tools","Templates"]{
+  let mut files=vec![];list_files(&collections.join(name),std::path::Path::new(name),&mut files);
+  for (src,relative) in files{
+   let key=relative.to_string_lossy().replace('\\',"/");
+   let dst=library.join(&relative);
+   let Some(new)=hash(&src) else {continue};
+   let copy=match(dst.exists(),copied.get(&key)){
+    (false,None)=>true,                                  // new in the collection
+    (false,Some(_))=>false,                              // deleted by the person
+    (true,Some(old))=>hash(&dst).as_deref()==Some(old.as_str())&&*old!=new, // untouched copy, newer version
+    (true,None)=>false,                                  // the person's own file with the same name
+   };
+   if copy{if let Some(parent)=dst.parent(){let _=std::fs::create_dir_all(parent);}if std::fs::copy(&src,&dst).is_ok(){copied.insert(key,new);changed=true}}
+   else if dst.exists()&&!copied.contains_key(&key)&&hash(&dst).as_deref()==Some(new.as_str()){copied.insert(key,new);changed=true}
+  }
+ }
+ if changed{if let Some(parent)=record.parent(){let _=std::fs::create_dir_all(parent);}if let Ok(bytes)=serde_json::to_vec_pretty(&copied){let _=std::fs::write(&record,bytes);}}
+}
+/// Every file under `dir` except README.md, with its path relative to the library (`prefix\…`).
+fn list_files(dir:&std::path::Path,prefix:&std::path::Path,out:&mut Vec<(std::path::PathBuf,std::path::PathBuf)>){
+ let Ok(items)=std::fs::read_dir(dir) else {return};
+ for item in items.flatten(){
+  let (src,name)=(item.path(),item.file_name());
+  if name.to_string_lossy().eq_ignore_ascii_case("README.md"){continue}
+  if src.is_dir(){list_files(&src,&prefix.join(&name),out)}else if src.is_file(){out.push((src,prefix.join(&name)))}
+ }
+}
+/// Writes the library folder to the folder the app shares with the Rhino plugin, so Rhino shows the same library.
+#[tauri::command]
+fn share_library(folder:String)->Result<(),String>{
+ let path=std::path::PathBuf::from(&folder);if !path.is_absolute(){return Err("Kies een volledige map".into())}
+ let local=std::env::var_os("LOCALAPPDATA").map(std::path::PathBuf::from).ok_or("Geen gebruikersmap gevonden")?;
+ let shared=local.join("AssetLibrary");std::fs::create_dir_all(&shared).map_err(|e|e.to_string())?;
+ std::fs::write(shared.join("library.txt"),folder).map_err(|e|e.to_string())
 }
 fn main() {
     let builder = tauri::Builder::default()
@@ -49,7 +99,7 @@ fn main() {
             textures::read_texture,
             textures::texture_thumbnail,
             textures::save_texture_as,
-            library_path,
+            library_path,share_library,
             library::set_up_axis,
             library::scan_library,
             library::model_fingerprints,
@@ -61,10 +111,30 @@ fn main() {
             library::edit_details,
             library::metadata_history,
             library::bulk_import,
-            transfer::transfer_scan,transfer::transfer_copy,transfer::transfer_logs,transfer::transfer_undo,
+            transfer::transfer_scan,transfer::transfer_copy,transfer::transfer_logs,transfer::transfer_undo,transfer::tidy_library,transfer::transfer_pick,library::save_model_preview,library::read_sidecars,
             updater::check_channel_update,
             updater::install_channel_update
         ])
         .run(tauri::generate_context!())
         .expect("desktop runtime failed");
+}
+#[cfg(test)]
+mod tests{
+ #[test]
+ fn seeds_start_collections_without_overwriting(){
+  let tmp=std::env::temp_dir().join(format!("start-{}",std::process::id()));let _=std::fs::remove_dir_all(&tmp);
+  let (col,lib)=(tmp.join("startcollecties"),tmp.join("library"));
+  for d in ["Tools/Analyse","Templates/Tekenbladen"]{std::fs::create_dir_all(col.join(d)).unwrap()}
+  std::fs::write(col.join("Tools/README.md"),"r").unwrap();std::fs::write(col.join("Tools/Analyse/a.py"),"v1").unwrap();std::fs::write(col.join("Tools/Analyse/b.py"),"v1").unwrap();std::fs::write(col.join("Templates/Tekenbladen/A1.pdf"),"d").unwrap();
+  std::fs::create_dir_all(lib.join("Templates")).unwrap();std::fs::write(lib.join("Templates/eigen.pdf"),"e").unwrap();
+  super::seed_collections(&col,&lib);
+  assert!(lib.join("Tools/Analyse/a.py").is_file());assert!(!lib.join("Tools/README.md").exists());assert!(lib.join("Templates/Tekenbladen/A1.pdf").is_file());assert!(lib.join("Templates/eigen.pdf").is_file());
+  // The person edits a.py and deletes b.py; an update brings new versions and a new tool.
+  std::fs::write(lib.join("Tools/Analyse/a.py"),"eigen").unwrap();std::fs::remove_file(lib.join("Tools/Analyse/b.py")).unwrap();
+  std::fs::write(col.join("Tools/Analyse/a.py"),"v2").unwrap();std::fs::write(col.join("Tools/Analyse/b.py"),"v2").unwrap();std::fs::write(col.join("Tools/Analyse/c.py"),"v1").unwrap();std::fs::write(col.join("Templates/Tekenbladen/A1.pdf"),"d2").unwrap();
+  super::seed_collections(&col,&lib);
+  let read=|p:&str|std::fs::read_to_string(lib.join(p)).unwrap();
+  assert_eq!(read("Tools/Analyse/a.py"),"eigen");assert!(!lib.join("Tools/Analyse/b.py").exists());assert_eq!(read("Tools/Analyse/c.py"),"v1");assert_eq!(read("Templates/Tekenbladen/A1.pdf"),"d2");
+  std::fs::remove_dir_all(&tmp).unwrap();
+ }
 }

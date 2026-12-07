@@ -451,7 +451,26 @@ header .settings-menu .settings-dropdown button .glyph{width:18px;height:18px;co
  .menu-libraries .menu-heading{padding:8px 12px 4px;font-size:13px}
  header .settings-menu .settings-dropdown .menu-libraries .menu-child{padding-left:26px}
 }
+/* Mappen on one left line: folder icons and names start where the title starts; the arrow hangs in the margin.
+   Paths line up with the names. Every block (standard library, linked folders, overzettingen, aandacht vereist)
+   is separated by one rule with the same space above and below. */
+.source-folders strong .tree-space{display:none}
+.source-folders strong .source-expand{margin-left:-22px}
+.source-folders>li.source-row>.source-main small{padding-left:22px}
+.source-subfolders{padding-left:22px}
+.source-subfolders strong{padding-left:0}
+.source-subfolders .source-subfolder-note small{padding-left:22px}
+.source-folders>li.source-row.source-standard{margin-bottom:24px;padding:0 0 24px}
+.source-folders>li.source-row:first-child{padding-top:0}
+.source-add,.source-add:hover:not(:disabled){display:flex;align-items:center;gap:6px;margin:12px 0 0;padding:0;border:0;background:none;color:var(--ink-70);font-size:13px;line-height:22px;cursor:pointer}
+.source-add:hover{color:var(--ink)}
+.source-add .glyph{width:16px;height:16px}
+.source-library .attention,.source-library .transfer-logs{margin-top:24px;padding-top:24px}
 /* Prullenbak: the same heading as every other page (weight, spacing, height, distance to the header line),
    and the last icon ends on the right edge like the toolbar icons. */
 .removed-objects h1{font-size:30px;font-weight:400;letter-spacing:-.01em;line-height:40px;margin:12px 0}
 .removed-objects li>span:last-child{margin-right:-8px}
+/* Maps of a texture set: one line of text buttons under the picture; the shown map is underlined. */
+dialog.texture-sheet .texture-maps{display:flex;flex-wrap:wrap;gap:4px 16px;margin:4px 0 8px}
+dialog.texture-sheet .texture-maps button,dialog.texture-sheet .texture-maps button:hover:not(:disabled){margin:0;padding:4px 0;border:0;border-radius:0;background:none;color:var(--ink-70,var(--ink));font-size:12px;text-decoration:none}
+dialog.texture-sheet .texture-maps button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-underline-offset:4px}

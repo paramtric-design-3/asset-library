@@ -31,7 +31,11 @@ export function TextureImage({folder,item,tile=false,full=false,onSize}:{folder:
 }
 export function Textures({library,rows:allRows,removed,onRemove,status:scanStatus,onRefresh,hasFolders,onLink,desktop,query,clearQuery}:{library:ImageKind;rows:Texture[];removed:(id:string)=>boolean;onRemove:(id:string,name:string)=>void;status:string;onRefresh:()=>void;hasFolders:boolean;onLink:()=>void;desktop:boolean;query:string;clearQuery:()=>void}){
  const label=libraryLabel(library),scanning='Scannen van '+label.toLowerCase()+'…';
- const [filtersOpen,setFiltersOpen]=useState(false),[category,setCategory]=useState(''),[note,setNote]=useState(''),[selected,setSelected]=useState<Texture|null>(null),[tile,setTile]=useState(false),[size,setSize]=useState('');
+ const [filtersOpen,setFiltersOpen]=useState(false),[category,setCategory]=useState(''),[note,setNote]=useState(''),[chosen,setSelected]=useState<Texture|null>(null),[mapView,setMapView]=useState(''),[tile,setTile]=useState(false),[size,setSize]=useState('');
+ // A texture set shows one map at a time; the buttons under the picture switch between them.
+ useEffect(()=>setMapView(''),[chosen]);
+ const shownMap=chosen?.maps?.find(map=>map.relative===mapView);
+ const selected=chosen&&shownMap?{...chosen,relative:shownMap.relative,bytes:shownMap.bytes}:chosen;
  const removedKey=allRows.filter(item=>removed(itemId(item))).map(itemId).join('|');
  // eslint-disable-next-line react-hooks/exhaustive-deps
  const rows=useMemo(()=>allRows.filter(item=>!removed(itemId(item))),[allRows,removedKey]);
@@ -81,13 +85,14 @@ export function Textures({library,rows:allRows,removed,onRemove,status:scanStatu
   <div className="sheet-grid">
    <div className="sheet-preview">
     <TextureImage folder={selected.folder} item={selected} tile={tile} full onSize={setSize}/>
+    {chosen?.maps&&<div className="texture-maps" role="group" aria-label="Kaarten van de textuurset">{chosen.maps.map(map=><button key={map.relative} type="button" aria-pressed={selected?.relative===map.relative} onClick={()=>setMapView(map.relative)}>{map.suffix}</button>)}</div>}
     <div className="texture-sheet-actions"><button className="sheet-primary" onClick={()=>void copyImage()}>Kopiëren</button><button className="sheet-primary" onClick={()=>void saveAs()}>Opslaan als</button><button className="sheet-primary" onClick={()=>void copyPath()}>Bestandspad kopiëren</button>{library==='materials'&&<button onClick={()=>setTile(v=>!v)}>{tile?'Enkele textuur':'Naadloos herhalen testen'}</button>}</div>
    </div>
    <section className="sheet-specs" aria-label="Specificaties"><h3>Specificaties</h3><dl className="technical-data">
-    {([['Categorie',selected.category==='Unclassified'?'':selected.category],['Bibliotheek',label],['Formaat',(selected.relative.split('.').pop()||'').toUpperCase()],['Afmetingen',size],['Bestandsgrootte',(selected.bytes/1048576).toFixed(2)+' MB']] as [string,string][]).filter(([,v])=>v).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+    {([['Categorie',selected.category==='Unclassified'?'':selected.category],['Kaarten',chosen?.maps?chosen.maps.length+' ('+chosen.maps.map(map=>map.suffix).join(', ')+')':''],['Bibliotheek',label],['Formaat',(selected.relative.split('.').pop()||'').toUpperCase()],['Afmetingen',size],['Bestandsgrootte',(selected.bytes/1048576).toFixed(2)+' MB']] as [string,string][]).filter(([,v])=>v).map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
    </dl></section>
   </div>
-  <div className="sheet-bottom"><button className="icon-action sheet-bin" title="Naar prullenbak" aria-label="Naar prullenbak" onClick={()=>{onRemove(itemId(selected),catalogueTitle(selected.name));details.current?.close()}}><Glyph kind="remove"/></button></div>
+  <div className="sheet-bottom"><button className="icon-action sheet-bin" title="Naar prullenbak" aria-label="Naar prullenbak" onClick={()=>{onRemove(itemId(chosen!),catalogueTitle(selected.name));details.current?.close()}}><Glyph kind="remove"/></button></div>
  </>}
 </dialog></>}</main>
 }

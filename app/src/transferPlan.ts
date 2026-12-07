@@ -4,7 +4,7 @@
  * with a tidy name, a library and a category. Paths follow from those three, so editing a row moves its files.
  */
 import {objectCategory,mentionsPeople,otherCategory,words} from './objectCategory';
-import {libraryLabel,type SourceFolder,type SourceKind} from './sourceFolders';
+import {libraries,libraryLabel,type SourceFolder,type SourceKind} from './sourceFolders';
 
 export type TransferFile={relative:string;bytes:number;links:string[]};
 /** How a file of an item is named in the library. */
@@ -177,12 +177,23 @@ export function categoriesFor(kind:SourceKind,objectNames:string[]) {
 export function categoryOf(kind:SourceKind,description:string) {
  if(kind==='materials')return materialCategory(description);
  if(kind==='objects2d'&&mentionsPeople(description))return 'Mensen';
- return sorted(kind)?objectCategory({name:description}):'';
+ return sorted(kind)?objectCategory({name:description}):otherCategory;
+}
+
+/**
+ * The category of a template, source or tool: the top folder it sits in within the linked folder, as Tekenbladen
+ * in Tekenbladen\A1.pdf. A folder named after a library (Templates\Tekenbladen\…) is skipped. Files at the top are Overig.
+ */
+export function folderCategory(relative:string) {
+ const folders=norm(relative).split('/').slice(0,-1);
+ if(folders.length>1&&libraries.some(library=>library.label.toLowerCase()===folders[0].toLowerCase()))folders.shift();
+ return folders.length?safeName(folders[0]):otherCategory;
 }
 
 /** The path in the library of every file of an item, relative to the library folder. */
 export function targets(item:PlanItem):{from:string;to:string;unique:boolean}[] {
- const folder=[kindFolder(item.kind),...(sorted(item.kind)?[safeName(item.category)]:[])];
+ // Every library has a category folder: <Bibliotheek>\<Categorie>\…
+ const folder=[kindFolder(item.kind),safeName(item.category||otherCategory)];
  const name=safeName(item.name);
  // An object or a texture set gets a folder of its own, so its files stay together.
  const own=item.kind==='objects'||item.files.some(file=>file.role.type==='map');
@@ -218,7 +229,7 @@ export function buildPlan(files:TransferFile[],source:SourceFolder):PlanItem[] {
  const add=(item:Omit<PlanItem,'id'|'name'|'category'>&{stem:string;category?:string})=>{
   const {stem,category,...rest}=item;
   const {name,description}=cleanName(stem,item.kind);
-  items.push({...rest,id:item.origin,name,category:category??categoryOf(item.kind,description)});
+  items.push({...rest,id:item.origin,name,category:category??(sorted(item.kind)?categoryOf(item.kind,description):folderCategory(item.origin))});
   for(const file of item.files)taken.add(norm(file.from).toLowerCase());
  };
 

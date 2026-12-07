@@ -53,7 +53,10 @@ export function categoryFolder(path?:string) {
  * because the main noun comes last: "Coffee Table" is a table and "Table Lamp" a lamp.
  * Without a match the object falls in Overig.
  */
-export function objectCategory(asset:Pick<Asset,'name'>&{obj?:string;rhino?:string}) {
+export function objectCategory(asset:Pick<Asset,'name'>&{obj?:string;rhino?:string;category?:string}) {
+ // A category set in the metadata file next to the model goes first.
+ const named=asset.category&&objectCategories.find(name=>name.toLowerCase()===asset.category!.toLowerCase());
+ if(named)return named;
  // A model in a folder named after a category (3D objecten\Stoelen\…, as Hernoemen en sorteren lays it out) takes that category.
  const fromFolder=categoryFolder(asset.obj||asset.rhino);
  if(fromFolder)return fromFolder;

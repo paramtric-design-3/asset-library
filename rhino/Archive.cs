@@ -44,12 +44,28 @@ internal static class Library {
    Directory.Delete(LegacyFolder,true);
   }catch(Exception e){RhinoApp.WriteLine("Asset Library: oude instellingen niet overgezet. "+e.Message);}
  }
- public static string Folder => File.Exists(Config)?File.ReadAllText(Config).Trim():"";
- public static void Set(string folder){Directory.CreateDirectory(Path.GetDirectoryName(Config)!);File.WriteAllText(Config,folder);}
+ /// <summary>The library folder the desktop app writes at every start, so Rhino and the app show the same library.</summary>
+ static string Shared => Path.Combine(DataFolder,"library.txt");
+ /// <summary>The app's library folder; the plugin's own setting only when the app has not run yet.</summary>
+ public static string Folder => File.Exists(Shared)?File.ReadAllText(Shared).Trim():File.Exists(Config)?File.ReadAllText(Config).Trim():"";
+ public static void Set(string folder){Directory.CreateDirectory(DataFolder);File.WriteAllText(Config,folder);File.WriteAllText(Shared,folder);}
  public static string ReadableName(string name,string id){var clean=new string(name.Select(c=>c<128&&(char.IsLetterOrDigit(c)||c=='-'||c=='_'||c==' ')?c:'_').Take(80).ToArray()).Trim();return (clean.Length==0?"Asset":clean)+" - "+id.Substring(6,12);}
- public static bool ContainsId(string id){foreach(var dir in Directory.EnumerateDirectories(Folder)){try{using var j=JsonDocument.Parse(File.ReadAllText(Path.Combine(dir,"metadata.json")));if(j.RootElement.GetProperty("id").GetString()==id)return true;}catch{}}return false;}
+ /// <summary>
+ /// Every Rhino model of the library: the .3dm files under 3D objecten (named by the file, or by "naam" in the JSON file
+ /// next to it), and models in the old layout (a folder with model.3dm and metadata.json) until Bibliotheek opschonen has run.
+ /// </summary>
  public static IEnumerable<(string Name,string Path)> Models(){
  if(!Directory.Exists(Folder))yield break;
+ var objects=Path.Combine(Folder,"3D objecten");
+ if(Directory.Exists(objects)){
+  IEnumerable<string> files;try{files=Directory.EnumerateFiles(objects,"*.3dm",SearchOption.AllDirectories).ToList();}catch{files=Array.Empty<string>();}
+  foreach(var model in files){
+   string name=Path.GetFileNameWithoutExtension(model);
+   var sidecar=Path.ChangeExtension(model,".json");
+   if(File.Exists(sidecar)){try{using var json=JsonDocument.Parse(File.ReadAllText(sidecar));if(json.RootElement.TryGetProperty("naam",out var n)&&n.GetString() is string s&&s.Trim().Length>0)name=s.Trim();}catch{}}
+   yield return (name,model);
+  }
+ }
  foreach(var dir in Directory.EnumerateDirectories(Folder)){
  var model=Path.Combine(dir,"model.3dm");if(!File.Exists(model)||!File.Exists(Path.Combine(dir,"metadata.json")))continue;
  string name=Path.GetFileName(dir);

@@ -2,7 +2,8 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {invoke} from '@tauri-apps/api/core';
 import {objectCategories} from './objectCategory';
 import {folderName,libraries,type SourceFolder,type SourceKind} from './sourceFolders';
-import {buildPlan,categoriesFor,categoryOf,targets,type PlanItem,type TransferFile} from './transferPlan';
+import {tidyPlan,sortFolder,type TidyPlan} from './tidyPlan';
+import {buildPlan,categoriesFor,categoryOf,folderCategory,targets,type PlanItem,type TransferFile} from './transferPlan';
 
 type CopyResult={from:string;to:string;status:'gekopieerd'|'identiek'|'fout';message:string};
 type LogSummary={id:string;source:string;created:number;undone:boolean;count:number;bytes:number};
@@ -56,7 +57,8 @@ export function Transfer({source,library,onClose,onDone,onUnlink}:{source:Source
   setItems(current=>current&&current.map(item=>item.id===id?{...item,...next}:item));
  }
  function setKind(item:PlanItem,kind:SourceKind) {
-  change(item.id,{kind,category:categoryOf(kind,description(item.name))});
+  // Templates, Bronnen and Tools take the folder the file came from; the object libraries a category from the name.
+  change(item.id,{kind,category:kind==='objects'||kind==='objects2d'||kind==='materials'?categoryOf(kind,description(item.name)):folderCategory(item.origin)});
  }
  function checkShown(checked:boolean) {
   const ids=new Set(shown.map(item=>item.id));
@@ -123,7 +125,7 @@ export function Transfer({source,library,onClose,onDone,onUnlink}:{source:Source
        <td className="transfer-origin"><code title={item.origin}>{item.origin}</code>{item.note&&<small>{item.note}</small>}</td>
        <td className="transfer-name"><input value={item.name} disabled={busy} aria-label={'Nieuwe naam voor '+item.origin} onChange={e=>change(item.id,{name:e.target.value})}/><small title={first}>{first}</small></td>
        <td><select value={item.kind} disabled={busy} aria-label={'Bibliotheek voor '+item.origin} onChange={e=>setKind(item,e.target.value as SourceKind)}>{kindOptions}</select></td>
-       <td>{categories.length?<select value={item.category} disabled={busy} aria-label={'Categorie voor '+item.origin} onChange={e=>change(item.id,{category:e.target.value})}>{categories.map(name=><option key={name}>{name}</option>)}</select>:<small className="transfer-none">Geen</small>}</td>
+       <td>{categories.length?<select value={item.category} disabled={busy} aria-label={'Categorie voor '+item.origin} onChange={e=>change(item.id,{category:e.target.value})}>{categories.map(name=><option key={name}>{name}</option>)}</select>:<input value={item.category} disabled={busy} aria-label={'Categorie voor '+item.origin} onChange={e=>change(item.id,{category:e.target.value})}/>}</td>
       </tr>;
      })}
     </tbody>
@@ -155,6 +157,39 @@ function TransferReport({results,stopped,folder,onUnlink,onClose}:{results:CopyR
  </section>;
 }
 
+/**
+ * Bibliotheek opschonen: shown on Mappen while the standard library still has objects in the old layout or unpacked
+ * volumes in Archmodels. Shows what moves where, and moves it after a click. The move is in the logbook and can be undone.
+ */
+/** The source name of a Bibliotheek opschonen logbook. */
+const tidySource='Bibliotheek opschonen';
+export function TidyLibrary({library,revision,onTidied}:{library:string;revision:number;onTidied:(plan:TidyPlan)=>void}) {
+ const [plan,setPlan]=useState<TidyPlan|null>(null),[open,setOpen]=useState(false),[working,setWorking]=useState(false),[note,setNote]=useState('');
+ useEffect(()=>{let live=true;tidyPlan(library).then(next=>{if(live)setPlan(next)});return()=>{live=false}},[library,revision]);
+ if(!plan||(!plan.objects.length&&!plan.volumes.length))return note?<p className="transfer-note" role="status">{note}</p>:null;
+ async function run(){
+  if(!plan)return;setWorking(true);
+  try{
+   const results=await invoke<CopyResult[]>('tidy_library',{library,log:'opschonen-'+Date.now(),rows:plan.rows});
+   const failed=results.filter(result=>result.status==='fout');
+   onTidied(plan);
+   setNote(failed.length?`Opgeschoond, ${count(failed.length,'onderdeel','onderdelen')} niet: ${failed.slice(0,3).map(result=>result.from+' ('+result.message+')').join('; ')}`:'De bibliotheek is opgeschoond. Terugzetten kan onder Overzettingen.');
+   setOpen(false);setPlan(await tidyPlan(library));
+  }catch(e){setNote(String(e))}
+  setWorking(false);
+ }
+ const summary=[plan.objects.length?count(plan.objects.length,'object staat','objecten staan')+' nog in de oude indeling':'',plan.volumes.length?count(plan.volumes.length,'uitgepakt volume staat','uitgepakte volumes staan')+' nog in Archmodels':''].filter(Boolean).join(' en ');
+ return <section className="transfer-logs tidy-library" aria-labelledby="tidy-title">
+  <h2 id="tidy-title">Bibliotheek opschonen</h2>
+  <p className="transfer-note">In de standaard bibliotheek {summary}. Opschonen zet objecten in 3D objecten\&lt;Categorie&gt;\&lt;Naam&gt;\ en volumes in {sortFolder}, naast de bibliotheek. De oude mappen met metadata gaan naar .asset-library\oude indeling. Niets wordt verwijderd.</p>
+  {note&&<p className="transfer-note" role="status">{note}</p>}
+  {!open?<button className="text-action" onClick={()=>setOpen(true)}>Bekijken</button>:<>
+   <ul>{[...plan.objects.map(item=>[item.from,item.to]),...plan.volumes.map(volume=>['Archmodels\\'+volume,sortFolder+'\\'+volume])].map(([from,to])=><li key={from}><span><strong>{to}</strong><small>{from}</small></span></li>)}</ul>
+   <span className="transfer-confirm">{working?<small>Bezig…</small>:<><button className="text-action" onClick={()=>void run()}>Opschonen</button><button className="text-action" onClick={()=>setOpen(false)}>Annuleren</button></>}</span>
+  </>}
+ </section>;
+}
+
 /** Earlier transfers into the library, each with a button to undo it. */
 export function TransferLogs({library,revision,onUndone}:{library:string;revision:number;onUndone:()=>void}) {
  const [logs,setLogs]=useState<LogSummary[]>([]);
@@ -173,7 +208,8 @@ export function TransferLogs({library,revision,onUndone}:{library:string;revisio
   setWorking(id);setConfirm('');
   try{
    const result=await invoke<{removed:number;kept:string[]}>('transfer_undo',{library,log:id});
-   setNotes(current=>({...current,[id]:`${count(result.removed,'bestand','bestanden')} verwijderd.`+(result.kept.length?` ${count(result.kept.length,'bestand is','bestanden zijn')} sinds het overzetten gewijzigd en blijft staan.`:'')}));
+   const tidy=logs.find(log=>log.id===id)?.source===tidySource;
+   setNotes(current=>({...current,[id]:tidy?`${count(result.removed,'onderdeel','onderdelen')} teruggezet.`+(result.kept.length?` ${count(result.kept.length,'onderdeel blijft','onderdelen blijven')} staan.`:''):`${count(result.removed,'bestand','bestanden')} verwijderd.`+(result.kept.length?` ${count(result.kept.length,'bestand is','bestanden zijn')} sinds het overzetten gewijzigd en blijft staan.`:'')}));
    onUndone();
   }catch(e){setNotes(current=>({...current,[id]:String(e)}))}
   setWorking('');setReload(n=>n+1);
@@ -185,7 +221,7 @@ export function TransferLogs({library,revision,onUndone}:{library:string;revisio
    {logs.map(log=><li key={log.id}>
     <span><strong>{folderName(log.source)}</strong><small>{new Date(log.created*1000).toLocaleString('nl-NL',{dateStyle:'medium',timeStyle:'short'})} · {count(log.count,'bestand','bestanden')} · {size(log.bytes)}</small>{notes[log.id]&&<small>{notes[log.id]}</small>}</span>
     {log.undone?<small className="transfer-undone">Ongedaan gemaakt</small>:working===log.id?<small>Bezig…</small>:confirm===log.id?
-     <span className="transfer-confirm"><button className="text-action" onClick={()=>void undo(log.id)}>Kopieën verwijderen</button><button className="text-action" onClick={()=>setConfirm('')}>Annuleren</button></span>:
+     <span className="transfer-confirm"><button className="text-action" onClick={()=>void undo(log.id)}>{log.source===tidySource?'Terugzetten':'Kopieën verwijderen'}</button><button className="text-action" onClick={()=>setConfirm('')}>Annuleren</button></span>:
      <button className="text-action" disabled={!!working} onClick={()=>setConfirm(log.id)}>Ongedaan maken</button>}
    </li>)}
   </ul>

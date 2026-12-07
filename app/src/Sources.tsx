@@ -4,7 +4,8 @@ import {open} from '@tauri-apps/plugin-dialog';
 import {Glyph} from './Glyph';
 import {LinkMenu} from './LinkMenu';
 import {Volumes} from './Volumes';
-import {Transfer,TransferLogs} from './Transfer';
+import {Transfer,TransferLogs,TidyLibrary} from './Transfer';
+import type {TidyPlan} from './tidyPlan';
 import {libraryFolders} from './transferPlan';
 import {folderName,libraries,productKinds,libraryLabel,librarySource,pathKey,pickerStart,type SourceFolder,type SourceKind} from './sourceFolders';
 
@@ -16,7 +17,7 @@ type Listing={names:string[]}|{error:string};
 /** The library folder the app creates in its own data folder (AppData\Local\com.parametricdesign.objectarchive\library). */
 export function isStandardLibrary(path:string){return /[\\/]com\.parametricdesign\.objectarchive[\\/]library[\\/]?$/i.test(path)}
 
-export function Sources({desktop,library,librarySubfolders,libraryKind,onLibraryKind,onLibrarySubfolders,folders,missing,onChange,onLink,onChooseLibrary,linkPath,unpackFolder,onChooseUnpackFolder,onUnpacked}:{unpackFolder:string;onChooseUnpackFolder:()=>void;onUnpacked:()=>void;desktop:boolean;library:string;librarySubfolders?:Record<string,SourceKind>;libraryKind?:SourceKind|'unassigned';onLibraryKind:(kind:SourceKind|'unassigned')=>void;onLibrarySubfolders:(subfolders:Record<string,SourceKind>)=>void;folders:SourceFolder[];missing:Set<string>;onChange:(folders:SourceFolder[])=>void;onLink:()=>void;onChooseLibrary:()=>void;linkPath:string}) {
+export function Sources({onTidied,desktop,library,librarySubfolders,libraryKind,onLibraryKind,onLibrarySubfolders,folders,missing,onChange,onLink,onChooseLibrary,linkPath,unpackFolder,onChooseUnpackFolder,onUnpacked}:{onTidied:(plan:TidyPlan)=>void;unpackFolder:string;onChooseUnpackFolder:()=>void;onUnpacked:()=>void;desktop:boolean;library:string;librarySubfolders?:Record<string,SourceKind>;libraryKind?:SourceKind|'unassigned';onLibraryKind:(kind:SourceKind|'unassigned')=>void;onLibrarySubfolders:(subfolders:Record<string,SourceKind>)=>void;folders:SourceFolder[];missing:Set<string>;onChange:(folders:SourceFolder[])=>void;onLink:()=>void;onChooseLibrary:()=>void;linkPath:string}) {
  const [pending,setPending]=useState('');
  const main=library?librarySource(library,librarySubfolders,libraryKind):null;
  // The main library and folders split per subfolder start expanded, so their subfolders are visible.
@@ -136,7 +137,6 @@ export function Sources({desktop,library,librarySubfolders,libraryKind,onLibrary
  return <main className="source-library">
   <div className="catalogue-toolbar">
    <div className="catalogue-heading"><h1>Mappen</h1></div>
-   {desktop&&<div className="toolbar-actions">{canTransfer&&folders.filter(folder=>!missing.has(pathKey(folder.path))).length>0&&<SortButton folders={folders.filter(folder=>!missing.has(pathKey(folder.path)))} onPick={setTransfer}/>}<button className="icon-action" title="Map koppelen" aria-label="Map koppelen" onClick={onLink}><Glyph kind="plus"/></button></div>}
   </div>
   {!desktop?<p>Lokale mappen werken alleen in Asset Library Desktop.</p>:<>
    <ul className="source-folders" aria-label="Bibliotheekmappen">
@@ -162,6 +162,8 @@ export function Sources({desktop,library,librarySubfolders,libraryKind,onLibrary
      </li>;
     })}
    </ul>
+   <button type="button" className="source-add" onClick={onLink}><Glyph kind="plus"/>Map koppelen</button>
+   {canTransfer&&isStandardLibrary(library)&&<TidyLibrary library={library} revision={transfers} onTidied={plan=>{onTidied(plan);setTransfers(n=>n+1);onUnpacked()}}/>}
    {canTransfer&&<TransferLogs library={library} revision={transfers} onUndone={onUnpacked}/>}
    <Volumes folders={[...(library&&!libraryMissing?[library]:[]),...folders.filter(folder=>!missing.has(pathKey(folder.path))).map(folder=>folder.path)]} destination={unpackFolder} onChooseDestination={onChooseUnpackFolder} onUnpacked={onUnpacked}/>
    <dialog className="source-type-dialog" ref={dialog} aria-labelledby="source-type-title">
@@ -178,18 +180,3 @@ export function Sources({desktop,library,librarySubfolders,libraryKind,onLibrary
  </main>;
 }
 
-/** Hernoemen en sorteren as a plain button: with one linked folder it opens it, with more it first asks which. */
-function SortButton({folders,onPick}:{folders:SourceFolder[];onPick:(folder:SourceFolder)=>void}) {
- const menu=useRef<HTMLDetailsElement>(null);
- const title='Bestanden uit een gekoppelde map hernoemen en per bibliotheek en categorie in de standaard bibliotheek zetten';
- if(folders.length===1)return <button type="button" className="sort-button" title={title} onClick={()=>onPick(folders[0])}>Hernoemen en sorteren</button>;
- return <details className="link-menu sort-menu" ref={menu} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false}}>
-  <summary className="sort-button" title={title}>Hernoemen en sorteren</summary>
-  <div className="settings-dropdown link-options" role="menu">
-   <div className="link-section">
-    <span className="link-heading" role="presentation">Kies een map</span>
-    {folders.map(folder=><button key={folder.path} type="button" role="menuitem" title={folder.path} onClick={()=>{if(menu.current)menu.current.open=false;onPick(folder)}}>{folderName(folder.path)}</button>)}
-   </div>
-  </div>
- </details>;
-}
