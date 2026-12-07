@@ -1,0 +1,9 @@
+{
+  "naam": "Bodemonderzoek (BRO)",
+  "beschrijving": "Haalt sonderingen en geotechnische boringen binnen een straal rond een punt op uit de Basisregistratie Ondergrond en tekent ze op de lagen Bodemonderzoek::Sonderingen en Bodemonderzoek::Boringen. Elke sondering is een verticale lijn tot de einddiepte met het BRO-id als label; de conusweerstand kan als grafiek ernaast worden getekend. Gebruikt hetzelfde lokale assenstelsel als Omgeving importeren (OSM). Vraagt een internetverbinding. Nog niet getest in Rhino en niet tegen de live BRO-dienst.",
+  "categorie": "Bodem",
+  "invoer": ["Breedtegraad en lengtegraad van het midden", "Straal in meters, 20 tot 2000", "Conusweerstand als grafiek, ja of nee"],
+  "plugins": [],
+  "rhino": "8",
+  "versie": "0.1"
+}
