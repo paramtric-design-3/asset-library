@@ -14,7 +14,7 @@ type Listing={names:string[]}|{error:string};
 /** The library folder the app creates in its own data folder (AppData\Local\com.parametricdesign.objectarchive\library). */
 export function isStandardLibrary(path:string){return /[\\/]com\.parametricdesign\.objectarchive[\\/]library[\\/]?$/i.test(path)}
 
-export function Sources({desktop,library,librarySubfolders,libraryKind,onLibraryKind,onLibrarySubfolders,folders,missing,onChange,onLink,onChooseLibrary,linkPath,unpackFolder,onChooseUnpackFolder,onUnpacked}:{unpackFolder:string;onChooseUnpackFolder:()=>void;onUnpacked:()=>void;desktop:boolean;library:string;librarySubfolders?:Record<string,SourceKind>;libraryKind?:SourceKind;onLibraryKind:(kind:SourceKind)=>void;onLibrarySubfolders:(subfolders:Record<string,SourceKind>)=>void;folders:SourceFolder[];missing:Set<string>;onChange:(folders:SourceFolder[])=>void;onLink:()=>void;onChooseLibrary:()=>void;linkPath:string}) {
+export function Sources({desktop,library,librarySubfolders,libraryKind,onLibraryKind,onLibrarySubfolders,folders,missing,onChange,onLink,onChooseLibrary,linkPath,unpackFolder,onChooseUnpackFolder,onUnpacked}:{unpackFolder:string;onChooseUnpackFolder:()=>void;onUnpacked:()=>void;desktop:boolean;library:string;librarySubfolders?:Record<string,SourceKind>;libraryKind?:SourceKind|'unassigned';onLibraryKind:(kind:SourceKind|'unassigned')=>void;onLibrarySubfolders:(subfolders:Record<string,SourceKind>)=>void;folders:SourceFolder[];missing:Set<string>;onChange:(folders:SourceFolder[])=>void;onLink:()=>void;onChooseLibrary:()=>void;linkPath:string}) {
  const [pending,setPending]=useState('');
  const main=library?librarySource(library,librarySubfolders,libraryKind):null;
  // The main library and folders split per subfolder start expanded, so their subfolders are visible.
@@ -41,20 +41,31 @@ export function Sources({desktop,library,librarySubfolders,libraryKind,onLibrary
   onChange(folders.map(row=>row===folder?next:row));
  }
 
- function setKind(folder:SourceFolder,kind:SourceKind|'unassigned') {
-  // A subfolder that now matches its folder needs no assignment of its own.
-  const subfolders=Object.fromEntries(Object.entries(folder.subfolders||{}).filter(([,sub])=>sub!==kind));
-  if(folder===main&&kind!=='unassigned'){onLibraryKind(kind);onLibrarySubfolders(subfolders);return}
+ /** Saves a folder's library and its subfolder assignments; the main library is kept in the preferences. */
+ function save(folder:SourceFolder,kind:SourceKind|'unassigned',subfolders:Record<string,SourceKind>) {
+  if(folder===main){onLibraryKind(kind);onLibrarySubfolders(subfolders);return}
   update(folder,{path:folder.path,kind,...(Object.keys(subfolders).length?{subfolders}:{})});
+ }
+
+ // A folder and its subfolders never overlap: either the folder is linked as a whole, or its subfolders are linked one by one.
+ function setKind(folder:SourceFolder,kind:SourceKind|'unassigned') {
+  // Linking the folder as a whole drops the links of its subfolders, so no files are indexed twice.
+  save(folder,kind,kind==='unassigned'?folder.subfolders||{}:{});
   if(kind==='unassigned')setExpanded(current=>new Set(current).add(pathKey(folder.path)));
  }
 
  function setSubfolder(folder:SourceFolder,name:string,kind:SourceKind|'') {
   const subfolders={...folder.subfolders};
   delete subfolders[name];
-  if(kind&&kind!==folder.kind)subfolders[name]=kind;
-  if(folder===main){onLibrarySubfolders(subfolders);return}
-  update(folder,{path:folder.path,kind:folder.kind,...(Object.keys(subfolders).length?{subfolders}:{})});
+  if(!kind){save(folder,folder.kind,subfolders);return}
+  subfolders[name]=kind;
+  // Linking a subfolder drops the link of the folder above it. Subfolders that followed the folder keep its library as their own link.
+  if(folder.kind!=='unassigned'){
+   const listing=listings[pathKey(folder.path)];
+   const names=listing&&'names' in listing?listing.names:[];
+   for(const other of names)if(!Object.keys(subfolders).some(key=>key.toLowerCase()===other.toLowerCase()))subfolders[other]=folder.kind;
+  }
+  save(folder,'unassigned',subfolders);
  }
 
  function toggle(folder:SourceFolder) {
@@ -112,7 +123,7 @@ export function Sources({desktop,library,librarySubfolders,libraryKind,onLibrary
      <span className="source-main">
       <span><strong>{standard?'Standaard bibliotheek':library?folderName(library):'Map'}{main&&!libraryMissing&&!standard&&<button type="button" className="source-expand" aria-expanded={shown} title={shown?'Submappen verbergen':'Submappen tonen'} aria-label={(shown?'Submappen verbergen van ':'Submappen tonen van ')+folderName(library)} onClick={()=>toggle(main)}><span className="library-chevron" aria-hidden="true"/></button>}</strong><small>{library||'Map niet beschikbaar'}</small>{libraryMissing&&<small className="source-missing-note">{missingNote} Kies de map opnieuw.</small>}</span>
      </span>
-     {standard&&!libraryMissing?null:libraryMissing||!main?<span className="source-status"><span className="source-missing-label">Niet gevonden</span><button className="source-locate" onClick={onChooseLibrary}>Zoeken…</button></span>:<LinkMenu label={'Bibliotheek voor '+folderName(library)} value={main.kind} linked options={libraryOptions} onChange={value=>setKind(main,value as SourceKind)} onRelocate={onChooseLibrary}/>}
+     {standard&&!libraryMissing?null:libraryMissing||!main?<span className="source-status"><span className="source-missing-label">Niet gevonden</span><button className="source-locate" onClick={onChooseLibrary}>Zoeken…</button></span>:<LinkMenu label={'Bibliotheek voor '+folderName(library)} value={main.kind==='unassigned'?'':main.kind} linked={main.kind!=='unassigned'} options={libraryOptions} onChange={value=>setKind(main,(value||'unassigned') as SourceKind|'unassigned')} onRelocate={onChooseLibrary}/>}
      {shown&&main&&<ul className="source-subfolders" aria-label={"Submappen van "+folderName(library)}>{subfolderRows(main)}</ul>}
     </li>})()}
     {folders.map(folder=>{
