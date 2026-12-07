@@ -86,7 +86,10 @@ mod tests{
 
 /// Reads a PDF from a library folder, so the app can draw its first page as a thumbnail.
 #[tauri::command]
-pub fn read_document(folder:String,relative:String)->Result<Vec<u8>,String>{
+pub async fn read_document(folder:String,relative:String)->Result<tauri::ipc::Response,String>{
+ tauri::async_runtime::spawn_blocking(move||read_document_bytes(folder,relative).map(tauri::ipc::Response::new)).await.map_err(|e|e.to_string())?
+}
+fn read_document_bytes(folder:String,relative:String)->Result<Vec<u8>,String>{
  let p=inside(&folder,&relative)?;
  if !p.extension().and_then(|e|e.to_str()).is_some_and(|e|e.eq_ignore_ascii_case("pdf")){return Err("Only PDF files have a preview".into())}
  if std::fs::metadata(&p).map_err(|e|e.to_string())?.len()>80*1024*1024{return Err("PDF exceeds 80 MB preview limit".into())}
@@ -96,7 +99,10 @@ pub fn read_document(folder:String,relative:String)->Result<Vec<u8>,String>{
 /// A preview image for a file that is not a picture or a PDF: the preview stored in a DWG,
 /// otherwise the thumbnail Windows shows in Explorer. Runs off the main thread.
 #[tauri::command]
-pub async fn file_thumbnail(folder:String,relative:String)->Result<Vec<u8>,String>{
+pub async fn file_thumbnail(folder:String,relative:String)->Result<tauri::ipc::Response,String>{
+ tauri::async_runtime::spawn_blocking(move||file_thumbnail_bytes(folder,relative).map(tauri::ipc::Response::new)).await.map_err(|e|e.to_string())?
+}
+fn file_thumbnail_bytes(folder:String,relative:String)->Result<Vec<u8>,String>{
  let p=inside(&folder,&relative)?;
  let extension=p.extension().and_then(|e|e.to_str()).unwrap_or("").to_ascii_lowercase();
  if extension=="epub"{

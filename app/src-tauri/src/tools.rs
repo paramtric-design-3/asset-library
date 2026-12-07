@@ -97,17 +97,17 @@ pub async fn scan_tools(folder: String, exclude: Option<Vec<String>>) -> Result<
 /// The preview of a tool: a picture next to it with the same name, otherwise the thumbnail
 /// Grasshopper stores in a .gh or .ghx file when it is saved.
 #[tauri::command]
-pub async fn tool_thumbnail(folder: String, relative: String) -> Result<Vec<u8>, String> {
+pub async fn tool_thumbnail(folder: String, relative: String) -> Result<tauri::ipc::Response, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let p = crate::files::inside(&folder, &relative)?;
-        if let Some(image) = sibling_image(&p) { return fs::read(image).map_err(|e| e.to_string()) }
+        if let Some(image) = sibling_image(&p) { return fs::read(image).map(tauri::ipc::Response::new).map_err(|e| e.to_string()) }
         let bytes = fs::read(&p).map_err(|e| e.to_string())?;
         let found = match extension(&p).as_str() {
             "ghx" => ghx_thumbnail(&String::from_utf8_lossy(&bytes)),
             "gh" => gh_thumbnail(&bytes),
             _ => None,
         };
-        found.ok_or_else(|| "Geen voorbeeld".to_string())
+        found.map(tauri::ipc::Response::new).ok_or_else(|| "Geen voorbeeld".to_string())
     }).await.map_err(|e| e.to_string())?
 }
 

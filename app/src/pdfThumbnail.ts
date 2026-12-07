@@ -21,7 +21,7 @@ export function pdfThumbnail(folder:string,relative:string) {
  let found=cache.get(key);
  if(!found){
   found=slot(async()=>{
-   const bytes=await invoke<number[]>('read_document',{folder,relative});
+   const bytes=await invoke<ArrayBuffer>('read_document',{folder,relative});
    const pdf=await pdfjs.getDocument({data:new Uint8Array(bytes)}).promise;
    try{
     const page=await pdf.getPage(1);
@@ -77,7 +77,7 @@ export function fileThumbnail(folder:string,relative:string) {
  let found=shellCache.get(key);
  if(!found){
   found=slot(async()=>{
-   const bytes=await invoke<number[]>('file_thumbnail',{folder,relative});
+   const bytes=await invoke<ArrayBuffer>('file_thumbnail',{folder,relative});
    let blob=new Blob([new Uint8Array(bytes)]);
    if(/\.dwg$/i.test(relative))blob=await drawingInBlackAndWhite(blob);
    return URL.createObjectURL(blob);
