@@ -21,6 +21,13 @@ export const libraries:{kind:SourceKind;label:string;noun:string}[]=[
  {kind:'resources',label:'Bronnen',noun:'bronnen'},
  {kind:'tools',label:'Tools',noun:'tools'},
 ];
+/** The fixed folders of the standard library: each links to its library by name, so the link needs no setting. 3D objecten follows the library itself. */
+export const fixedLibraryFolders:Record<string,SourceKind>={'2D objecten':'objects2d',Materialen:'materials',Templates:'templates',Bronnen:'resources',Tools:'tools'};
+/** The subfolder links of the standard library: the saved links, with the fixed folders always linked by name. */
+export function standardSubfolders(saved:Record<string,SourceKind>|undefined):Record<string,SourceKind> {
+ const fixed=new Set(Object.keys(fixedLibraryFolders).map(name=>name.toLowerCase()));
+ return {...Object.fromEntries(Object.entries(saved||{}).filter(([name])=>!fixed.has(name.toLowerCase()))),...fixedLibraryFolders};
+}
 export const libraryLabel=(kind:SourceKind)=>libraries.find(library=>library.kind===kind)?.label||kind;
 
 /** Earlier versions had an Objects and a Textures library; Textures is now Materialen. */

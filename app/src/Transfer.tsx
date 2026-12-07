@@ -2,7 +2,7 @@ import {useEffect,useMemo,useRef,useState} from 'react';
 import {invoke} from '@tauri-apps/api/core';
 import {objectCategories} from './objectCategory';
 import {folderName,libraries,type SourceFolder,type SourceKind} from './sourceFolders';
-import {buildPlan,categoriesFor,categoryOf,targets,type PlanItem,type TransferFile} from './transferPlan';
+import {buildPlan,categoriesFor,categoryOf,folderCategory,targets,type PlanItem,type TransferFile} from './transferPlan';
 
 type CopyResult={from:string;to:string;status:'gekopieerd'|'identiek'|'fout';message:string};
 type LogSummary={id:string;source:string;created:number;undone:boolean;count:number;bytes:number};
@@ -56,7 +56,8 @@ export function Transfer({source,library,onClose,onDone,onUnlink}:{source:Source
   setItems(current=>current&&current.map(item=>item.id===id?{...item,...next}:item));
  }
  function setKind(item:PlanItem,kind:SourceKind) {
-  change(item.id,{kind,category:categoryOf(kind,description(item.name))});
+  // Templates, Bronnen and Tools take the folder the file came from; the object libraries a category from the name.
+  change(item.id,{kind,category:kind==='objects'||kind==='objects2d'||kind==='materials'?categoryOf(kind,description(item.name)):folderCategory(item.origin)});
  }
  function checkShown(checked:boolean) {
   const ids=new Set(shown.map(item=>item.id));
@@ -123,7 +124,7 @@ export function Transfer({source,library,onClose,onDone,onUnlink}:{source:Source
        <td className="transfer-origin"><code title={item.origin}>{item.origin}</code>{item.note&&<small>{item.note}</small>}</td>
        <td className="transfer-name"><input value={item.name} disabled={busy} aria-label={'Nieuwe naam voor '+item.origin} onChange={e=>change(item.id,{name:e.target.value})}/><small title={first}>{first}</small></td>
        <td><select value={item.kind} disabled={busy} aria-label={'Bibliotheek voor '+item.origin} onChange={e=>setKind(item,e.target.value as SourceKind)}>{kindOptions}</select></td>
-       <td>{categories.length?<select value={item.category} disabled={busy} aria-label={'Categorie voor '+item.origin} onChange={e=>change(item.id,{category:e.target.value})}>{categories.map(name=><option key={name}>{name}</option>)}</select>:<small className="transfer-none">Geen</small>}</td>
+       <td>{categories.length?<select value={item.category} disabled={busy} aria-label={'Categorie voor '+item.origin} onChange={e=>change(item.id,{category:e.target.value})}>{categories.map(name=><option key={name}>{name}</option>)}</select>:<input value={item.category} disabled={busy} aria-label={'Categorie voor '+item.origin} onChange={e=>change(item.id,{category:e.target.value})}/>}</td>
       </tr>;
      })}
     </tbody>
