@@ -128,16 +128,19 @@ export function Sources({desktop,library,librarySubfolders,libraryKind,onLibrary
     })}
    </ul>
    <Volumes folders={[...(library&&!libraryMissing?[library]:[]),...folders.filter(folder=>!missing.has(pathKey(folder.path))).map(folder=>folder.path)]} destination={unpackFolder} onChooseDestination={onChooseUnpackFolder} onUnpacked={onUnpacked}/>
-   <dialog className="source-type-dialog" ref={dialog} aria-labelledby="source-type-title">
+   <dialog className="source-type-dialog" ref={dialog} aria-labelledby="source-type-title" onClick={e=>{
+     // A click on the backdrop, outside the box, cancels; the padding inside the box does not.
+     const box=e.currentTarget.getBoundingClientRect();
+     if(e.target===e.currentTarget&&(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom))e.currentTarget.close();
+    }}>
     <h2 id="source-type-title">Kies een bibliotheek</h2>
     <p>{pending}</p>
     <div className="source-type-options">
-     <button onClick={()=>assign('objects')}>Objecten<small>3D objecten, 2D objecten en Materialen; per submap te verdelen met het link-icoon</small></button>
+     <button onClick={()=>assign('objects')}>Objecten</button>
      <button onClick={()=>assign('templates')}>Templates</button>
      <button onClick={()=>assign('resources')}>Bronnen</button>
-     <button onClick={()=>assign('tools')}>Tools<small>Grasshopper-definities (.gh, .ghx) en Rhino-scripts (.py, .rvb)</small></button>
+     <button onClick={()=>assign('tools')}>Tools</button>
     </div>
-    <button className="source-type-cancel" onClick={()=>dialog.current?.close()}>Annuleren</button>
    </dialog>
   </>}
  </main>;

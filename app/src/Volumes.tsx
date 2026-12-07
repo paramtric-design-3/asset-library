@@ -93,14 +93,15 @@ export function Volumes({folders,destination,onChooseDestination,onUnpacked}:{fo
 
    <button type="button" className="source-expand" aria-expanded={expanded} aria-controls="attention-list" title={expanded?'Inklappen':'Uitklappen'} aria-label={expanded?'Bestanden verbergen':'Bestanden tonen'} onClick={()=>setExpanded(!expanded)}><span className="library-chevron" aria-hidden="true"/></button>
   </div>
-  <div className="attention-note">
+  {/* The explanation shows only when the block is open; folded, only the heading and count remain. */}
+  {expanded&&<div className="attention-note">
    <p>Asset Library kan onderstaande bestanden niet uitlezen.</p>
    <p>Pak uit of converteer naar een van de volgende bestandstypen:</p>
    <dl className="attention-types">
     <dt>3D objecten</dt><dd><code>.obj</code> <code>.3dm</code></dd>
     <dt>2D objecten en materialen</dt><dd><code>.jpg</code> <code>.png</code> <code>.webp</code> <code>.bmp</code> <code>.svg</code></dd>
    </dl>
-  </div>
+  </div>}
   {expanded&&<div id="attention-list">
    <dl className="attention-target"><dt>Uitpakken naar</dt><dd><code title={destination}>{destination||'Geen map gekozen'}</code></dd><dd><button className="text-action" onClick={onChooseDestination}>Wijzigen</button></dd></dl>
    {volumes===null?<p className="attention-note">Gekoppelde mappen doorzoeken…</p>:[...groups.values()].map(group=><section className="volume-group" key={group.path} aria-label={group.path}>
