@@ -1,7 +1,7 @@
 #! python3
 """Exporteren: zet de actieve viewport, alle viewports of alle layouts in één keer om naar PNG, JPEG,
 TIFF en PDF. Afbeeldingen worden in de weergavemodus FJBC vastgelegd als die bestaat (zie FJBC-standaard),
-zonder raster en assen. Layouts gaan samen in één PDF met een pagina per layout.
+zonder raster en assen, met de printdiktes van de lagen. Layouts gaan samen in één PDF met een pagina per layout.
 Nog niet getest in Rhino: controleer de eerste export op maat en resolutie."""
 import os
 import System
@@ -70,6 +70,8 @@ def main():
     map_uit = rs.BrowseForFolder(message="Map voor de export")
     if not map_uit: return
 
+    # Printdiktes en printkleuren tonen, zodat afbeeldingen dezelfde lijndiktes hebben als de PDF.
+    Rhino.RhinoApp.RunScript("_-PrintDisplay _State=_On _Color=_Display _Thickness=1 _Enter", False)
     lijst = views(doc, bron)
     if not lijst:
         print("Exporteren: geen views gevonden voor %s." % bron)
