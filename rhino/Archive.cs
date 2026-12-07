@@ -11,16 +11,39 @@ using Rhino.Geometry;
 using Rhino.DocObjects;
 using Rhino.PlugIns;
 using System.Runtime.InteropServices;
-namespace ObjectArchive;
+namespace AssetLibraryRhino;
 [Guid("A2D8C0E4-0E8A-4E63-9B29-4FBC3F2B51C1")]
-public class ArchivePlugin:PlugIn {
+public class AssetLibraryPlugin:PlugIn {
  // Loaded with Rhino, so tools started from the desktop app are picked up without running a command first.
  public override PlugInLoadTime LoadTime=>PlugInLoadTime.AtStartup;
  protected override LoadReturnCode OnLoad(ref string errorMessage){ToolQueue.Start();return LoadReturnCode.Success;}
  protected override void OnShutdown(){ToolQueue.Stop();base.OnShutdown();}
 }
 internal static class Library {
- static string Config => Path.Combine(System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData),"ObjectArchive","rhino-library.txt");
+ static string LocalData => System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData);
+ /// <summary>Settings and the tool request folder, shared with the desktop app.</summary>
+ public static string DataFolder => Path.Combine(LocalData,"AssetLibrary");
+ /// <summary>The folder used before the rename to Asset Library.</summary>
+ static string LegacyFolder => Path.Combine(LocalData,"ObjectArchive");
+ static string Config => Path.Combine(DataFolder,"rhino-library.txt");
+ /// <summary>
+ /// Moves the library setting from the old ObjectArchive folder and removes that folder, so the desktop app
+ /// stops sending tool requests there. Requests still waiting in it are moved to the new request folder.
+ /// </summary>
+ public static void MigrateLegacyFolder(){
+  try{
+   if(!Directory.Exists(LegacyFolder))return;
+   Directory.CreateDirectory(DataFolder);
+   var oldConfig=Path.Combine(LegacyFolder,"rhino-library.txt");
+   if(File.Exists(oldConfig)&&!File.Exists(Config))File.Copy(oldConfig,Config);
+   var oldQueue=Path.Combine(LegacyFolder,"rhino-tools");
+   if(Directory.Exists(oldQueue)){
+    var queue=Path.Combine(DataFolder,"rhino-tools");Directory.CreateDirectory(queue);
+    foreach(var request in Directory.EnumerateFiles(oldQueue,"*.request")){var target=Path.Combine(queue,Path.GetFileName(request));if(!File.Exists(target))File.Move(request,target);}
+   }
+   Directory.Delete(LegacyFolder,true);
+  }catch(Exception e){RhinoApp.WriteLine("Asset Library: oude instellingen niet overgezet. "+e.Message);}
+ }
  public static string Folder => File.Exists(Config)?File.ReadAllText(Config).Trim():"";
  public static void Set(string folder){Directory.CreateDirectory(Path.GetDirectoryName(Config)!);File.WriteAllText(Config,folder);}
  public static string ReadableName(string name,string id){var clean=new string(name.Select(c=>c<128&&(char.IsLetterOrDigit(c)||c=='-'||c=='_'||c==' ')?c:'_').Take(80).ToArray()).Trim();return (clean.Length==0?"Asset":clean)+" - "+id.Substring(6,12);}

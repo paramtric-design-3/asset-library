@@ -9,13 +9,13 @@ const QUIT: &str = "tray-quit";
 
 pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     let icon = app.default_window_icon().ok_or("Missing application icon")?;
-    let show = MenuItem::with_id(app, SHOW, "Show Object Archive", true, None::<&str>)?;
-    let quit = MenuItem::with_id(app, QUIT, "Quit", true, None::<&str>)?;
+    let show = MenuItem::with_id(app, SHOW, "Asset Library tonen", true, None::<&str>)?;
+    let quit = MenuItem::with_id(app, QUIT, "Afsluiten", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&show, &quit])?;
 
-    TrayIconBuilder::with_id("object-archive")
+    TrayIconBuilder::with_id("asset-library")
         .icon(icon.clone())
-        .tooltip("Object Archive")
+        .tooltip("Asset Library")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id().as_ref() {

@@ -27,14 +27,14 @@ Een afbeelding met dezelfde naam (`.png`, `.jpg`, `.webp`) is het voorbeeld. Zon
 
 ## Starten in Rhino
 
-De knop Starten in Rhino schrijft een verzoek naar `%LOCALAPPDATA%\ObjectArchive\rhino-tools`. De Asset Library-plugin in Rhino laadt bij het opstarten en pakt het verzoek op: een Grasshopper-definitie opent in Grasshopper, een script wordt uitgevoerd. Draait Rhino nog niet, dan start de app Rhino 9, 8 of 7 uit de standaardinstallatiemap en voert de plugin het verzoek uit zodra Rhino klaar is. Vanuit Rhino zelf start het commando `AssetTool` een tool op pad.
+De knop Starten in Rhino schrijft een verzoek naar `%LOCALAPPDATA%\AssetLibrary\rhino-tools`. De Asset Library-plugin in Rhino laadt bij het opstarten en pakt het verzoek op: een Grasshopper-definitie opent in Grasshopper, een script wordt uitgevoerd. Draait Rhino nog niet, dan start de app Rhino 9, 8 of 7 uit de standaardinstallatiemap en voert de plugin het verzoek uit zodra Rhino klaar is. Vanuit Rhino zelf start het commando `AssetTool` een tool op pad.
 
 ## Inhoud
 
 - `Analyse/Schaduwstudie.py`: zon op locatie en datum, per tijdstap een PNG van de actieve viewport.
 - `Omgeving/Omgeving importeren (OSM).py`: gebouwen als extrusies en wegen als lijnen uit OpenStreetMap rond een punt.
 - `Bodem/Bodemonderzoek (BRO).py`: sonderingen en geotechnische boringen uit de Basisregistratie Ondergrond rond een punt, met de conusweerstand als grafiek.
-- `Weergave/FJBC-standaard.py`: weergavemodus, lagen, printdiktes en maatstijl in de FJBC-huisstijl, met de optie om er een Rhino-sjabloon van te maken.
+- `Weergave/FJBC-standaard.py`: weergavemodus, lagen met drie lijndiktes (0,30 / 0,13 / 0,09 mm, arcering grijs 147,149,152) en maatstijl in de FJBC-huisstijl, met de optie om er een Rhino-sjabloon van te maken.
 - `Weergave/Exporteren (PNG, JPEG, TIFF, PDF).py`: actieve viewport, alle viewports of alle layouts in één keer naar afbeeldingen en een PDF.
 
 De scripts zijn voor Rhino 8 geschreven en nog niet in Rhino getest.

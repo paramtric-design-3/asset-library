@@ -1,9 +1,9 @@
 {
   "naam": "FJBC-standaard",
-  "beschrijving": "Zet de FJBC-huisstijl in het open document: weergavemodus FJBC (lijntekening op papierkleur #EAEAEA, zonder raster en assen), lagen onder FJBC met kleur, lijntype en printdikte (doorsnede 0,50 mm, aanzicht 0,25 mm, verborgen 0,18 mm, hulplijnen 0,13 mm, accent #D5593E 0,35 mm) en maatstijl FJBC in BDO Grotesk, 2,5 mm. Kan het resultaat opslaan als Rhino-sjabloon FJBC en desgewenst de kleuren van Rhino zelf aanpassen. Terug te draaien met Ongedaan maken. Nog niet getest in Rhino.",
+  "beschrijving": "Zet de FJBC-huisstijl in het open document: weergavemodus FJBC (lijntekening op papierkleur #EAEAEA, zonder raster en assen), lagen onder FJBC met drie lijndiktes: 0,30 mm hoofdconstructie, 0,13 mm overige elementen (ook verborgen, hartlijnen, maatvoering, tekst en accent #D5593E) en 0,09 mm voor arceringen in grijs RGB 147,149,152; hulplijnen printen niet en maatstijl FJBC in BDO Grotesk, 2,5 mm. Zet bestaande arceringen op de laag Arcering en zet de printweergave aan, zodat het scherm de printdiktes toont. Kan het resultaat opslaan als Rhino-sjabloon FJBC en desgewenst de kleuren van Rhino zelf aanpassen. Terug te draaien met Ongedaan maken. Nog niet getest in Rhino.",
   "categorie": "Weergave",
-  "invoer": ["Kleuren van Rhino zelf aanpassen, ja of nee", "Opslaan als sjabloon, ja of nee"],
+  "invoer": ["Kleuren van Rhino zelf aanpassen, ja of nee", "Opslaan als sjabloon, ja of nee", "Bestaande arceringen omzetten, ja of nee"],
   "plugins": [],
   "rhino": "8",
-  "versie": "0.1"
+  "versie": "0.2"
 }
