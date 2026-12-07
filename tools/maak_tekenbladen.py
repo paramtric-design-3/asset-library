@@ -4,7 +4,9 @@ Elk formaat krijgt twee varianten: een leeg tekenblad en een blad met inhoudsopg
 Het titelblok staat in een smalle kolom rechts: woordmerk, bureau, projectomschrijving, situatie met
 noordpijl, opmerkingen, revisies, projectgegevens en het tekeningnummer in een zwart vak.
 
-Kleuren en lettertypen komen uit het FJBC-designsysteem (app/src/fjbc.css). Het papier is wit, zodat
+Kleuren en lettertypen komen uit het FJBC-designsysteem (app/src/fjbc.css). Lijnen volgen de
+FJBC-lijnstandaard: 0,30 mm voor kader en vakgrenzen, 0,13 mm voor overige lijnen en 0,09 mm in grijs
+(147, 149, 152) voor ondergeschikte lijnen zoals rijscheidingen. Het papier is wit, zodat
 een afdruk geen grijze vlakken krijgt. BDO Grotesk en Geist Mono worden uit de woff2-bestanden van de
 app omgezet en ingesloten. Invulbare velden gebruiken Helvetica, omdat PDF-lezers ingevulde tekst
 alleen betrouwbaar met de standaardletters tonen.
@@ -33,6 +35,9 @@ INKT_70 = Color(89 / 255, 89 / 255, 89 / 255)
 INKT_50 = Color(126 / 255, 126 / 255, 126 / 255)
 INKT_15 = Color(201 / 255, 201 / 255, 201 / 255)
 ACCENT = Color(213 / 255, 89 / 255, 62 / 255)
+GRIJS = Color(147 / 255, 149 / 255, 152 / 255)  # ondergeschikte lijnen en arceringen
+# FJBC-lijnstandaard: drie diktes in mm.
+HOOFD, OVERIG, FIJN = 0.30, 0.13, 0.09
 LEEG = Color(1, 1, 1, alpha=0)
 
 # Formaat: (breedte, hoogte) liggend in mm, kolombreedte in mm, schaal voor tekst en vaste hoogtes.
@@ -73,13 +78,13 @@ class Blad:
         self.x1 = self.W - MARGE
 
     # Hulpfuncties in mm ---------------------------------------------------
-    def lijn(self, x1, y1, x2, y2, dikte=0.18, kleur=INKT):
+    def lijn(self, x1, y1, x2, y2, dikte=OVERIG, kleur=INKT):
         c = self.c
         c.setStrokeColor(kleur)
         c.setLineWidth(dikte * mm)
         c.line(x1 * mm, y1 * mm, x2 * mm, y2 * mm)
 
-    def rechthoek(self, x, y, b, h, dikte=0.18, kleur=INKT, vul=None):
+    def rechthoek(self, x, y, b, h, dikte=OVERIG, kleur=INKT, vul=None):
         c = self.c
         c.setStrokeColor(kleur)
         c.setLineWidth(dikte * mm)
@@ -110,16 +115,16 @@ class Blad:
 
     # Onderdelen ------------------------------------------------------------
     def kader(self):
-        self.rechthoek(MARGE, MARGE, self.W - 2 * MARGE, self.H - 2 * MARGE, dikte=0.35)
-        self.lijn(self.x0, MARGE, self.x0, self.H - MARGE, dikte=0.35)
+        self.rechthoek(MARGE, MARGE, self.W - 2 * MARGE, self.H - 2 * MARGE, dikte=HOOFD)
+        self.lijn(self.x0, MARGE, self.x0, self.H - MARGE, dikte=HOOFD)
         # Centreermerken op de middens van de zijden, buiten het kader.
         for x, y, dx, dy in (
             (self.W / 2, 0, 0, 1), (self.W / 2, self.H, 0, -1), (0, self.H / 2, 1, 0), (self.W, self.H / 2, -1, 0)
         ):
-            self.lijn(x + dx * 3, y + dy * 3, x + dx * MARGE, y + dy * MARGE, dikte=0.25)
+            self.lijn(x + dx * 3, y + dy * 3, x + dx * MARGE, y + dy * MARGE, dikte=OVERIG)
 
     def scheiding(self, y):
-        self.lijn(self.x0, y, self.x1, y, dikte=0.18, kleur=INKT)
+        self.lijn(self.x0, y, self.x1, y, dikte=HOOFD, kleur=INKT)
 
     def kolom(self):
         s, p, x, b = self.s, self.p, self.x0 + self.p, self.kb - 2 * self.p
@@ -145,12 +150,12 @@ class Blad:
         for i, (lab, naam) in enumerate(reversed(rijen)):
             ry = y + i * rh
             if i:
-                self.lijn(x, ry, self.x1 - p, ry, dikte=0.1, kleur=INKT_15)
+                self.lijn(x, ry, self.x1 - p, ry, dikte=FIJN, kleur=GRIJS)
             self.label(x, ry + 1.9 * s, lab)
             self.veld(naam, x + lb, ry + 0.1 * s, b - lb, rh - 1 * s, pt=6.8)
         y += len(rijen) * rh
         # Formaat staat vast per blad.
-        self.lijn(x, y, self.x1 - p, y, dikte=0.1, kleur=INKT_15)
+        self.lijn(x, y, self.x1 - p, y, dikte=FIJN, kleur=GRIJS)
         self.label(x, y + 1.9 * s, "Formaat")
         self.tekst(x + lb + 0.6 * s, y + 1.9 * s, self.formaat + " liggend", "Mono", 6.2)
         y += rh
@@ -162,14 +167,14 @@ class Blad:
         kol = [(0, "Rev"), (7 * s, "Datum"), (21 * s, "Omschrijving"), (b - 7 * s, "Get.")]
         for i in range(REVISIES):
             ry = y + p * 0.6 + i * rvh
-            self.lijn(x, ry, self.x1 - p, ry, dikte=0.1, kleur=INKT_15)
+            self.lijn(x, ry, self.x1 - p, ry, dikte=FIJN, kleur=GRIJS)
             n = REVISIES - i
             grenzen = [k[0] for k in kol] + [b]
             for j, (kx, kn) in enumerate(kol):
                 self.veld(f"revisie_{n}_{kn.lower().strip('.')}", x + kx, ry + 0.4 * s,
                           grenzen[j + 1] - kx - 0.6 * s, rvh - 0.8 * s, pt=6)
         hy = y + p * 0.6 + REVISIES * rvh
-        self.lijn(x, hy, self.x1 - p, hy, dikte=0.1, kleur=INKT_50)
+        self.lijn(x, hy, self.x1 - p, hy, dikte=OVERIG, kleur=INKT)
         for kx, kn in kol:
             self.label(x + kx, hy + 1.6 * s, kn)
         self.label(x, hy + 1.6 * s + 4.6 * s, "Revisies")
@@ -205,7 +210,7 @@ class Blad:
         self.noordpijl(self.x1 - p - 3.2 * s, y + 0.4 * s, 3.2 * s)
         vak_top = y - 5.2 * s
         vak_h = sit - (p + 1.8 * s) - 5.2 * s - p
-        self.rechthoek(x, vak_top - vak_h, b, vak_h, dikte=0.1, kleur=INKT_50)
+        self.rechthoek(x, vak_top - vak_h, b, vak_h, dikte=OVERIG, kleur=INKT)
         self.veld("situatie", x + 1 * s, vak_top - vak_h + 1 * s, b - 2 * s, vak_h - 2 * s, pt=6, meer=True,
                   tip="Situatie: plaats hier een kaartuitsnede of tekst")
         y = vak_top - vak_h - p
@@ -219,7 +224,7 @@ class Blad:
         c = self.c
         cy = cy - r + 1.4 * self.s
         c.setStrokeColor(INKT)
-        c.setLineWidth(0.18 * mm)
+        c.setLineWidth(OVERIG * mm)
         c.circle(cx * mm, cy * mm, r * mm, stroke=1, fill=0)
         p = c.beginPath()
         p.moveTo(cx * mm, (cy + r * 0.82) * mm)
@@ -248,7 +253,7 @@ class Blad:
         for kx, kn in kol:
             self.label(x + kx, y, kn)
         y -= 1.6 * s
-        self.lijn(x, y, x + breedte, y, dikte=0.18, kleur=INKT_50)
+        self.lijn(x, y, x + breedte, y, dikte=OVERIG, kleur=INKT)
         rh = 4.6 * s
         beschikbaar = y - (MARGE + 10 * s)
         n = min(60, int(beschikbaar / rh))
@@ -258,7 +263,7 @@ class Blad:
             for j, (kx, kn) in enumerate(kol):
                 self.veld(f"lijst_{i + 1:02d}_{kn.lower().strip('.')}", x + kx, ry + 0.4 * s,
                           grenzen[j + 1] - kx - 0.8 * s, rh - 0.8 * s, pt=6.2)
-            self.lijn(x, ry, x + breedte, ry, dikte=0.1, kleur=INKT_15)
+            self.lijn(x, ry, x + breedte, ry, dikte=FIJN, kleur=GRIJS)
 
     def maak(self):
         self.kader()
