@@ -74,5 +74,5 @@ export function ModelViewer({asset,source}:{asset:Asset;source?:ModelSource}){
  renderer.setAnimationLoop(()=>{controls.update();renderer.render(scene,camera)});
  return()=>{alive=false;observer.disconnect();renderer.setAnimationLoop(null);controls.dispose();if(model)dispose(model);if(ground)dispose(ground);light.shadow.dispose();renderer.dispose();renderer.forceContextLoss();urls.forEach(url=>URL.revokeObjectURL(url));renderer.domElement.remove();setView.current=()=>{};mode.current=()=>{}};
  },[asset.obj,asset.upAxis,source?.folder,source?.relative]);
- return <section className="viewer-shell" aria-label="Interactief model"><div className="model-viewer" ref={host}/><div className="viewer-toolbar"><p role="status">{status}</p><div className="viewer-views" role="group" aria-label="Modelweergaven"><button onClick={()=>setView.current("axonometric")}>3D-weergave</button><button onClick={()=>setView.current("front")}>Voor</button><button onClick={()=>setView.current("side")}>Zij</button><button onClick={()=>setView.current("top")}>Boven</button></div><button onClick={()=>{mode.current(!wire);setWire(!wire)}}>{wire?'Massief':'Draadmodel'}</button></div></section>
+ return <section className="viewer-shell" aria-label="Interactief model"><div className="model-viewer" ref={host}/><div className="viewer-toolbar"><p role="status">{status}</p></div></section>
 }

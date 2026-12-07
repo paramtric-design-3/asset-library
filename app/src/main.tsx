@@ -23,7 +23,7 @@ import './fjbc.css';
 import {ModelViewer} from './ModelViewer';
 import {usePreferences} from './preferences';
 import {isTauri,invoke} from '@tauri-apps/api/core';
-import {open} from '@tauri-apps/plugin-dialog';
+import {open,save} from '@tauri-apps/plugin-dialog';
 import {objectCategories,objectCategory} from './objectCategory';
 import {useLibraryView,viewClass} from './libraryView';
 function Preview({asset}:{asset:Asset}){const ref=useRef<HTMLDivElement>(null);useEffect(()=>{let active=true,url='';const el=ref.current;if(!el)return;el.replaceChildren();if(!asset.obj&&!asset.preview&&!families[asset.id]){if(asset.localFolder)el.textContent='Geen voorbeeld';else el.append(preview(asset));return}
@@ -44,6 +44,19 @@ const [materialFilter,setMaterialFilter]=useState(''),[kindFilter,setKindFilter]
 const [group,setGroup]=useState(''),[sub,setSub]=useState(''),[brand,setBrand]=useState(''),[format,setFormat]=useState(''),[series,setSeries]=useState(''),[sort,setSort]=useState('id');
 const desktop=isTauri();
 /** Opens a library from the navigation; from the search, its results stay filtered on the query. */
+// Specificaties in the 3D detail window: only these fields, with Dutch labels. Status, material, group and collection are left out (Friso).
+const specLabels:Record<string,string>={category:'Categorie',subcategory:'Subcategorie',brand:'Merk',formats:'Formaten',dimensions:'Afmetingen',license:'Licentie',source:'Bron'};
+const [saveNote,setSaveNote]=useState('');
+// Opslaan als: the 3DM when there is one (for Rhino), otherwise the OBJ; the save dialog offers both when both exist.
+async function saveModelAs(a:Asset){
+ const files=[a.rhino,a.obj].filter((f):f is string=>!!f);if(!a.localFolder||!files.length)return;
+ const ext=(f:string)=>f.split('.').pop()!.toLowerCase();
+ const target=await save({defaultPath:files[0].split(/[\\/]/).pop(),filters:files.map(f=>({name:ext(f).toUpperCase(),extensions:[ext(f)]}))});
+ if(!target)return;
+ const source=files.find(f=>target.toLowerCase().endsWith('.'+ext(f)))||files[0];
+ try{await invoke('save_model_as',{folder:a.localFolder,relative:source,target});setSaveNote('Opgeslagen')}catch(error){setSaveNote('Opslaan is niet gelukt: '+String(error))}
+ window.setTimeout(()=>setSaveNote(''),2500);
+}
 const openLibrary=(library:SourceKind,filter='')=>{
  if(library==='objects'){setQuery(filter);setCategory('');setGroup('');setSub('')}else setTextureQuery(filter);
  setMode(library==='objects'?'browse':library);window.scrollTo({top:0});
@@ -168,8 +181,8 @@ return <><header className="app-header"><button className="brand-icon" title="As
  </div>
  <div className="sheet-grid">
   <div className="sheet-preview">{selected.localFolder||generatedModel?(modelUrl?<ModelViewer key={modelUrl} asset={{...selected,obj:modelUrl}} source={selected.localFolder&&selected.obj?{folder:selected.localFolder,relative:selected.obj}:undefined}/>:<p>{selected.obj||generatedModel?"Model laden…":"3DM-voorbeeld wordt nog niet ondersteund"}</p>):selected.obj?<ModelViewer key={selected.id} asset={selected}/>:<Preview asset={selected}/>}</div>
-  <section className="sheet-specs" aria-label="Specificaties"><h3>Specificaties</h3><dl className="technical-data">{Object.entries({category:objectCategory(selected),material:selected.material,...metadata(selected)}).filter(([k,v])=>k!=="presets"&&v!==""&&v!=="Unspecified"&&v!=="Not specified"&&v!=="Unclassified").map(([k,v])=><div key={k}><dt>{k}</dt><dd>{Array.isArray(v)?v.join(" · "):String(v)}</dd></div>)}</dl>{selected.localFolder&&selected.obj&&<label className="sheet-axis">Opwaartse as model <select value={selected.upAxis??'Z'} onChange={async e=>{const axis=e.target.value==='Y'?'Y':'Z';if(selected.linked){setPrefs(p=>({...p,linkedAxes:{...p.linkedAxes,[selected.id]:axis}}));setSelected({...selected,upAxis:axis,preview:undefined});return}try{const a=await invoke<Asset>('set_up_axis',{folder:selected.localFolder,id:selected.id,axis});setSelected({...a,localFolder:selected.localFolder});await refresh()}catch(err){setNotice(String(err))}}}><option value="Y">Y-up</option><option value="Z">Z-up (Rhino)</option></select></label>}</section>
+  <section className="sheet-specs" aria-label="Specificaties"><h3>Specificaties</h3><dl className="technical-data">{Object.entries({category:objectCategory(selected),...metadata(selected)}).filter(([k,v])=>k in specLabels&&v!==""&&v!=="Unspecified"&&v!=="Not specified"&&v!=="Unclassified"&&!(Array.isArray(v)&&!v.length)).map(([k,v])=><div key={k}><dt>{specLabels[k]}</dt><dd>{Array.isArray(v)?v.join(" · "):String(v)}</dd></div>)}</dl>{selected.localFolder&&selected.obj&&<label className="sheet-axis">Opwaartse as model <select value={selected.upAxis??'Z'} onChange={async e=>{const axis=e.target.value==='Y'?'Y':'Z';if(selected.linked){setPrefs(p=>({...p,linkedAxes:{...p.linkedAxes,[selected.id]:axis}}));setSelected({...selected,upAxis:axis,preview:undefined});return}try{const a=await invoke<Asset>('set_up_axis',{folder:selected.localFolder,id:selected.id,axis});setSelected({...a,localFolder:selected.localFolder});await refresh()}catch(err){setNotice(String(err))}}}><option value="Y">Y-up</option><option value="Z">Z-up (Rhino)</option></select></label>}</section>
  </div>
- <div className="sheet-bottom"><button className="icon-action sheet-bin" title="Naar prullenbak" aria-label="Verwijderen uit catalogus" onClick={()=>removeObject(selected)}><Glyph kind="remove"/></button></div>
+ <div className="sheet-bottom">{selected.localFolder&&(selected.rhino||selected.obj)&&<span className="sheet-save"><button className="sheet-primary" onClick={()=>void saveModelAs(selected)}>Opslaan als</button><span className="copy-note" role="status">{saveNote}</span></span>}<button className="icon-action sheet-bin" title="Naar prullenbak" aria-label="Verwijderen uit catalogus" onClick={()=>removeObject(selected)}><Glyph kind="remove"/></button></div>
 </>}</dialog></>}
 createRoot(document.getElementById('root')!).render(<App/>);

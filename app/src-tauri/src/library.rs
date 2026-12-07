@@ -55,3 +55,13 @@ pub async fn model_fingerprints(folder: String, paths: Vec<String>) -> Result<Ve
         }).collect())
     }).await.map_err(err)?
 }
+
+/// Opslaan als for 3D objects: copies the model file (OBJ or 3DM) to a place chosen in the save dialog.
+#[tauri::command]
+pub async fn save_model_as(folder:String,relative:String,target:String)->Result<(),String>{tauri::async_runtime::spawn_blocking(move||{
+ let root=root(&folder)?;let p=root.join(&relative).canonicalize().map_err(err)?;
+ if !p.starts_with(&root)||!p.is_file()||!matches!(p.extension().and_then(|x|x.to_str()).map(str::to_ascii_lowercase).as_deref(),Some("obj"|"3dm")){return Err("Unsupported file".into())}
+ let target=PathBuf::from(target);if !target.is_absolute(){return Err("Kies een volledige doelmap".into())}
+ if target.canonicalize().ok().as_deref()==Some(p.as_path()){return Ok(())}
+ fs::copy(&p,&target).map(|_|()).map_err(err)
+}).await.map_err(|e|e.to_string())?}
