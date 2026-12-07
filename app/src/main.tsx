@@ -166,6 +166,8 @@ const onTidied=useCallback((plan:TidyPlan)=>{const map=(id:string)=>plan.ids[id]
 })},[setPrefs]);
 // After unpacking, Te sorteren is linked as a folder of 3D objecten, so its models show and Hernoemen en sorteren can take them into the library.
 const onUnpacked=useCallback(()=>{setSourceRevision(n=>n+1);if(!standard||prefs.unpackFolder||!unpackFolder)return;void missingFolders([unpackFolder]).then(missing=>{if(!missing.size)setPrefs(p=>p.sources.some(source=>pathKey(source.path)===pathKey(unpackFolder))?p:{...p,sources:[...p.sources,{path:unpackFolder,kind:'objects'}]})})},[standard,prefs.unpackFolder,unpackFolder,setPrefs]);
+// The Rhino plugin reads the library folder from the folder it shares with the app, so Rhino shows the same library.
+useEffect(()=>{if(desktop&&prefs.library)invoke('share_library',{folder:prefs.library}).catch(()=>{})},[desktop,prefs.library]);
 // The fixed folders of the standard library exist from the start, so the links above never point at a missing folder.
 useEffect(()=>{if(standard)invoke('library_path').catch(()=>{})},[standard]);
 async function chooseUnpackFolder(){try{const folder=await open({directory:true,multiple:false,defaultPath:unpackFolder?await pickerStart(unpackFolder):undefined});if(typeof folder==='string')setPrefs(p=>({...p,unpackFolder:folder}))}catch(e){setNotice(String(e))}}

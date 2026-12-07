@@ -34,7 +34,11 @@
     ],
     "icon": [
       "icons/icon.ico"
-    ]
+    ],
+    "resources": {
+      "../../toolcollectie/": "startcollecties/Tools/",
+      "../../templatecollectie/": "startcollecties/Templates/"
+    }
   },
   "plugins": {
     "updater": {

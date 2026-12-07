@@ -23,9 +23,11 @@ public class AssetPublish:Command{
  try{using var file=new File3dm();file.Settings.ModelUnitSystem=doc.ModelUnitSystem;
  foreach(var obj in refs){var g=obj.Geometry()?.Duplicate();if(g==null||!g.IsValid||g is InstanceReferenceGeometry)return Result.Failure;if(!g.Transform(Transform.Translation(Point3d.Origin-origin)))return Result.Failure;file.Objects.Add(g,new ObjectAttributes{ColorSource=ObjectColorSource.ColorFromObject,ObjectColor=obj.Object().Attributes.ObjectColor});}
  if(!file.Write(temp,8))return Result.Failure;
- string id="local-"+Convert.ToHexString(SHA256.HashData(File.ReadAllBytes(temp))).ToLowerInvariant();if(Library.ContainsId(id))return Result.Failure;string dir=Path.Combine(Library.Folder,Library.ReadableName(name,id));if(Directory.Exists(dir))return Result.Failure;
- Directory.CreateDirectory(dir);try{File.Copy(temp,Path.Combine(dir,"model.3dm"));File.WriteAllText(Path.Combine(dir,"metadata.json"),JsonSerializer.Serialize(new{id,name,category="Imported",material="Unspecified",status="published",version=1}));}catch{Directory.Delete(dir,true);throw;}
- try{using var thumbnail=AssetThumbnail.Create(Path.Combine(dir,"model.3dm"));}catch(Exception e){RhinoApp.WriteLine("Preview: "+e.Message);}
+ // Same layout as the desktop app: 3D objecten\Overig\<Naam>\<Naam>.3dm. The app takes the category from the folder; move it to the right category there.
+ string clean=new string(name.Trim().Select(c=>Path.GetInvalidFileNameChars().Contains(c)?' ':c).Take(90).ToArray()).Trim().TrimEnd('.');if(clean.Length==0)return Result.Cancel;
+ string dir=Path.Combine(Library.Folder,"3D objecten","Overig",clean);string model=Path.Combine(dir,clean+".3dm");if(File.Exists(model)){RhinoApp.WriteLine("Er staat al een object met deze naam: "+model);return Result.Failure;}
+ Directory.CreateDirectory(dir);File.Copy(temp,model);
+ try{using var thumbnail=AssetThumbnail.Create(model);}catch(Exception e){RhinoApp.WriteLine("Preview: "+e.Message);}
  RhinoApp.WriteLine("Published: "+name);return Result.Success;
  }catch(Exception e){RhinoApp.WriteLine(e.Message);return Result.Failure;}finally{if(File.Exists(temp))File.Delete(temp);}
  }}
