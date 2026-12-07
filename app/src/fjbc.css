@@ -451,3 +451,7 @@ header .settings-menu .settings-dropdown button .glyph{width:18px;height:18px;co
  .menu-libraries .menu-heading{padding:8px 12px 4px;font-size:13px}
  header .settings-menu .settings-dropdown .menu-libraries .menu-child{padding-left:26px}
 }
+/* Prullenbak: the same heading as every other page (weight, spacing, height, distance to the header line),
+   and the last icon ends on the right edge like the toolbar icons. */
+.removed-objects h1{font-size:30px;font-weight:400;letter-spacing:-.01em;line-height:40px;margin:12px 0}
+.removed-objects li>span:last-child{margin-right:-8px}
