@@ -6,6 +6,10 @@
 :root{
  --bg:#eaeaea;--ink:#131313;--ink-70:rgba(19,19,19,.7);--ink-50:rgba(19,19,19,.5);--ink-15:rgba(19,19,19,.15);--accent:#d5593e;--white:#fff;--media-empty:#d6d6d6;
  --hover:rgba(19,19,19,.06);
+ /* Three line weights, as in the FJBC drawing standard (0,30 / 0,13 / 0,09 mm, hatches grey 147,149,152).
+    On screen: main 1.5px ink for the structure of a page, other 0.5px ink for elements, fine 0.5px grey for everything else. */
+ --hatch:#939598;
+ --rule-main:1.5px solid var(--ink);--rule-other-width:.5px;--rule-other:var(--rule-other-width) solid var(--ink);--rule-fine:.5px solid var(--hatch);
  --font-sans:"BDO Grotesk",-apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif;--font-mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
  --ease:cubic-bezier(.625,.05,0,1);
  /* The app's own names point at the FJBC tokens. */
@@ -13,7 +17,7 @@
  font-family:var(--font-sans);color:var(--ink);background:var(--bg);font-size:15px;-webkit-font-smoothing:antialiased;
 }
 body{background:var(--bg)}
-button,input,select{border-radius:3px;border-color:var(--ink-15);transition:background-color .3s var(--ease),border-color .3s var(--ease),color .3s var(--ease)}
+button,input,select{border-radius:3px;border-color:var(--hatch);border-width:var(--rule-other-width);transition:background-color .3s var(--ease),border-color .3s var(--ease),color .3s var(--ease)}
 button:hover:not(:disabled){border-color:var(--ink)}
 :focus-visible{outline:2px solid var(--accent);outline-offset:3px;border-radius:2px}
 h1,h2,.catalogue-heading h1{font-weight:400;letter-spacing:-.01em}
@@ -80,8 +84,8 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 @media(min-width:1900px){.app-shell .catalogue-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
 
 /* Settings: quiet rows with a label and a value, divided by hairlines. */
-.settings-list{display:block;max-width:720px;border-top:var(--rule-width) solid var(--ink-15)}
-.settings-row{display:grid;grid-template-columns:180px minmax(0,1fr);gap:20px;align-items:baseline;padding:14px 0;border-bottom:var(--rule-width) solid var(--ink-15)}
+.settings-list{display:block;max-width:720px;border-top:var(--rule-fine)}
+.settings-row{display:grid;grid-template-columns:180px minmax(0,1fr);gap:20px;align-items:baseline;padding:14px 0;border-bottom:var(--rule-fine)}
 .settings-label{color:var(--ink-70)}
 .settings-value{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px}
 .settings-choice{display:flex;gap:16px}
@@ -121,7 +125,7 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 .link-menu.linked summary{color:var(--ink)}
 .link-menu summary:hover,.link-menu[open] summary{background:var(--hover);color:var(--ink)}
 .link-menu summary .glyph{width:18px;height:18px}
-.link-options{position:absolute;z-index:20;right:0;top:calc(100% + 6px);min-width:220px;padding:5px;border:var(--rule-width) solid var(--ink-15);border-radius:4px;background:var(--bg)}
+.link-options{position:absolute;z-index:20;right:0;top:calc(100% + 6px);min-width:220px;padding:5px;border:var(--rule-fine);border-radius:4px;background:var(--bg)}
 .link-options button{display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border:0;border-radius:2px;background:none;text-align:left;white-space:nowrap}
 .link-options button:hover:not(:disabled){background:var(--hover)}
 .link-check{display:grid;place-items:center;width:16px;height:16px}
@@ -130,11 +134,11 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 .source-subfolders li{grid-template-columns:minmax(0,1fr) 36px 36px}
 
 /* Choose a library: quiet text choices. */
-.source-type-dialog{width:min(460px,90vw);padding:28px;border:var(--rule-width) solid var(--ink-15);border-radius:4px;background:var(--bg)}
+.source-type-dialog{width:min(460px,90vw);padding:28px;border:var(--rule-fine);border-radius:4px;background:var(--bg)}
 .source-type-dialog h2{margin:0 0 6px;font-size:24px;font-weight:400}
 .source-type-dialog>p{margin:0 0 18px;color:var(--ink-70);font-family:var(--font-mono);font-size:12px}
-.source-type-options{border-top:var(--rule-width) solid var(--ink-15)}
-.source-type-options button{display:block;width:100%;padding:12px 0;border:0;border-bottom:var(--rule-width) solid var(--ink-15);border-radius:0;background:none;text-align:left;font-size:16px}
+.source-type-options{border-top:var(--rule-fine)}
+.source-type-options button{display:block;width:100%;padding:12px 0;border:0;border-bottom:var(--rule-fine);border-radius:0;background:none;text-align:left;font-size:16px}
 .source-type-options button small{display:block;margin-top:2px;color:var(--ink-70);font-size:12px}
 .source-type-options button:hover:not(:disabled){background:none;padding-left:6px;transition:padding .45s var(--ease)}
 .source-type-cancel{margin-top:16px;padding:0;border:0;background:none;color:var(--ink-70);text-decoration:underline;text-underline-offset:4px}
@@ -143,7 +147,7 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 /* Active filters under the title. */
 .library-toolbar{flex-wrap:wrap}
 .active-filters{flex-basis:100%;display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
-.filter-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 10px;border:var(--rule-width) solid var(--ink-15);border-radius:3px;background:none;font-size:13px}
+.filter-chip{display:inline-flex;align-items:center;gap:6px;padding:4px 6px 4px 10px;border:var(--rule-fine);border-radius:3px;background:none;font-size:13px}
 .filter-chip .glyph{width:12px;height:12px;color:var(--ink-70)}
 .filter-clear{padding:4px 6px;border:0;background:none;color:var(--ink-70);font-size:13px;text-decoration:underline;text-underline-offset:3px}
 .filter-clear:hover:not(:disabled){background:none;color:var(--ink)}
@@ -155,7 +159,7 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 @media(prefers-reduced-motion:reduce){.icon-action.refreshing .glyph{animation:none;opacity:.5}}
 .toolbar-actions>.refresh-note{font-family:var(--font-sans)}
 /* Unlink sits at the end of the link menu, under a thin rule. */
-.link-options .link-unlink{margin-top:5px;border-top:var(--rule-width) solid var(--ink-15);border-radius:0;padding-top:9px}
+.link-options .link-unlink{margin-top:5px;border-top:var(--rule-fine);border-radius:0;padding-top:9px}
 /* Sources: the folder icon sits on the line of the folder name, and the name uses the real Medium weight. */
 .source-folders .source-main{align-items:flex-start}
 .source-folders .source-main .icon-action.source-folder{margin-top:-9px;margin-bottom:-9px}
@@ -173,7 +177,7 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 .source-folders>li.source-row>.link-menu{justify-self:end}
 /* Link menu groups, as in the library menu: Objects with its parts indented on a guide line. */
 .link-options .link-group{display:block;padding:7px 10px 4px 34px;color:var(--ink);font-weight:500}
-.link-options .link-child{margin-left:18px;width:calc(100% - 18px);padding-left:12px;border-left:var(--rule-width) solid var(--ink-15);border-radius:0 2px 2px 0}
+.link-options .link-child{margin-left:18px;width:calc(100% - 18px);padding-left:12px;border-left:var(--rule-fine);border-radius:0 2px 2px 0}
 .link-options .link-child .link-check{margin-left:-6px}
 /* View setting: a gallery with 3 to 6 tiles per row, or a list with a small preview. */
 .catalogue-grid.view-columns-3,.app-shell .catalogue-grid.view-columns-3{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -181,7 +185,7 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 .catalogue-grid.view-columns-5,.app-shell .catalogue-grid.view-columns-5{grid-template-columns:repeat(5,minmax(0,1fr));gap:36px 24px}
 .catalogue-grid.view-columns-6,.app-shell .catalogue-grid.view-columns-6{grid-template-columns:repeat(6,minmax(0,1fr));gap:32px 20px}
 .catalogue-grid.view-list,.app-shell .catalogue-grid.view-list{display:block}
-.catalogue-grid.view-list .object{display:grid;grid-template-columns:64px minmax(0,1fr);gap:16px;align-items:center;width:100%;padding:8px 0;border-bottom:var(--rule-width) solid var(--ink-15);border-radius:0}
+.catalogue-grid.view-list .object{display:grid;grid-template-columns:64px minmax(0,1fr);gap:16px;align-items:center;width:100%;padding:8px 0;border-bottom:var(--rule-fine);border-radius:0}
 .catalogue-grid.view-list .preview,.catalogue-grid.view-list .texture-image,.catalogue-grid.view-list .file-preview{width:64px;height:64px;aspect-ratio:1;max-height:none}
 .catalogue-grid.view-list .label{margin:0;min-height:0}
 .catalogue-grid.view-list .label small{margin-top:2px}
@@ -190,7 +194,7 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 .file-preview span{font-family:var(--font-mono);font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-70)}
 .view-list .file-preview span{font-size:10px}
 /* Sidebar guide line: 2px along its whole length; the active item only darkens its own part. */
-.nav-children{border-left:2px solid var(--ink-15)}
+.nav-children{border-left:var(--rule-fine)}
 .nav-child[aria-current=page]{box-shadow:-2px 0 0 var(--ink)}
 /* Objects folds open: the count, then a chevron that points down when open. */
 .nav-fold .nav-count{margin-left:auto;margin-right:12px}
@@ -202,14 +206,14 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 .toolbar-actions .view-menu summary{width:36px;height:36px;color:inherit}
 .toolbar-actions .view-menu summary .glyph{width:var(--icon-size);height:var(--icon-size)}
 /* View menu: two choices side by side and a row of tile counts; the active one has the grey selection. */
-.view-options{position:absolute;z-index:20;right:0;top:calc(100% + 6px);width:220px;padding:10px;border:var(--rule-width) solid var(--ink-15);border-radius:4px;background:var(--bg);display:grid;gap:8px}
+.view-options{position:absolute;z-index:20;right:0;top:calc(100% + 6px);width:220px;padding:10px;border:var(--rule-fine);border-radius:4px;background:var(--bg);display:grid;gap:8px}
 .view-options button{border:0;border-radius:3px;background:none;padding:7px 8px;color:var(--ink-70)}
 .view-options button:hover{background:var(--hover);color:var(--ink)}
 .view-options button[aria-pressed=true]{background:var(--ink-15);color:var(--ink);font-weight:500}
 .view-choice{display:grid;grid-template-columns:1fr 1fr;gap:4px}
 .view-choice button{display:flex;align-items:center;justify-content:center;gap:6px}
 .view-choice .glyph{width:16px;height:16px}
-.view-label{padding:6px 2px 0;border-top:var(--rule-width) solid var(--ink-15);color:var(--ink-50);font-size:12px}
+.view-label{padding:6px 2px 0;border-top:var(--rule-fine);color:var(--ink-50);font-size:12px}
 .view-columns{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
 .view-options .view-columns button{display:grid;place-items:center;font-family:var(--font-mono)}
 .link-options .link-unlink+.link-unlink{margin-top:0;border-top:0;padding-top:7px}
@@ -242,13 +246,13 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 .link-options button{padding:7px 10px;gap:0}
 .link-options button[aria-checked=true]{background:var(--ink-15);color:var(--ink);font-weight:500}
 .link-options .link-group{padding:7px 10px 4px}
-.link-options .link-child{margin-left:10px;width:calc(100% - 10px);padding-left:12px;border-left:2px solid var(--ink-15);border-radius:0 2px 2px 0}
+.link-options .link-child{margin-left:10px;width:calc(100% - 10px);padding-left:12px;border-left:var(--rule-fine);border-radius:0 2px 2px 0}
 .link-options .link-child[aria-checked=true]{border-left-color:var(--ink)}
 /* Mappen: the fold chevron follows the folder name, so every name starts on the same line. */
 .source-folders strong{display:flex;align-items:center;gap:6px}
 .source-folders strong .source-expand{display:grid;place-items:center;width:22px;height:18px;margin:0;padding:0;border:0;border-radius:3px;background:none;flex:none}
 .source-folders strong .source-expand:hover{background:var(--hover)}
-.source-subfolders{margin-left:0;padding-left:14px;border-left:2px solid var(--ink-15)}
+.source-subfolders{margin-left:0;padding-left:14px;border-left:var(--rule-fine)}
 /* One line weight for every icon and chevron in the app. */
 :root{--icon-stroke:1.25px}
 /* Mappen: a little more room between folder name and path. */
@@ -273,7 +277,7 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 .file-preview-drawing img{min-width:0;min-height:0}
 .file-preview-drawing{padding:8%}
 /* Bronnen and Templates: a thin rule under each folder heading. */
-.file-group-title{padding-bottom:8px;margin-bottom:16px;border-bottom:var(--rule-width) solid var(--ink-15)}
+.file-group-title{padding-bottom:8px;margin-bottom:16px;border-bottom:var(--rule-fine)}
 /* Text files and Word documents: the opening text on a white page, like the first page of a PDF. */
 .file-preview-text{display:flex;align-items:stretch;justify-content:center}
 .file-text-page{width:100%;max-width:78%;aspect-ratio:210/297;max-height:100%;overflow:hidden;padding:9% 8%;background:#fff;box-shadow:0 1px 3px rgba(19,19,19,.18);color:#131313;font-size:6px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;text-align:left;box-sizing:border-box}
@@ -283,23 +287,23 @@ dialog .model-viewer,dialog .preview,.sheet-preview .model-viewer,.sheet-preview
 /* While a window is open, the strips beside the page (the scrollbar gutters) take the same dimmed tone as the backdrop. */
 html:has(dialog[open]){background:color-mix(in srgb,var(--bg) 67%,#24231f 33%)}
 /* EPUB reader: a full window with the book title, the table of contents, and previous and next. */
-dialog.epub-reader{width:min(900px,94vw);height:92vh;max-height:92vh;padding:0;display:flex;flex-direction:column;overflow:hidden;border:var(--rule-width) solid var(--ink-15);border-radius:4px;background:var(--bg)}
+dialog.epub-reader{width:min(900px,94vw);height:92vh;max-height:92vh;padding:0;display:flex;flex-direction:column;overflow:hidden;border:var(--rule-fine);border-radius:4px;background:var(--bg)}
 dialog.epub-reader:not([open]){display:none}
-.epub-top{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:var(--rule-width) solid var(--ink-15)}
+.epub-top{display:flex;align-items:center;gap:16px;padding:14px 20px;border-bottom:var(--rule-fine)}
 .epub-top strong{flex:1;min-width:0;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.epub-top select{max-width:45%;margin:0;padding:6px 8px;border:var(--rule-width) solid var(--ink-15);border-radius:3px;background:transparent}
+.epub-top select{max-width:45%;margin:0;padding:6px 8px;border:var(--rule-fine);border-radius:3px;background:transparent}
 .epub-top .sheet-close{display:grid;place-items:center;width:36px;height:36px;margin:0;padding:0;border:0;border-radius:6px;background:transparent}
 .epub-top .sheet-close:hover{background:var(--hover)}
 .epub-page{flex:1;width:100%;border:0;background:var(--bg)}
 .epub-message{padding:28px 20px;color:var(--ink-70)}
-.epub-bottom{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 20px;border-top:var(--rule-width) solid var(--ink-15);font-size:12px;color:var(--ink-70)}
-.epub-bottom button{margin:0;padding:6px 12px;border:var(--rule-width) solid var(--ink-15);border-radius:3px;background:transparent;color:var(--ink)}
+.epub-bottom{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 20px;border-top:var(--rule-fine);font-size:12px;color:var(--ink-70)}
+.epub-bottom button{margin:0;padding:6px 12px;border:var(--rule-fine);border-radius:3px;background:transparent;color:var(--ink)}
 /* Tools: tiles with the Grasshopper thumbnail, and a details sheet with Starten in Rhino. */
 .tool-preview-image{padding:8%}
 .tool-preview-image img{display:block;max-width:100%;max-height:100%;object-fit:contain;border-radius:2px}
-dialog.tool-sheet{width:min(820px,94vw);max-height:90vh;padding:0;overflow:auto;border:var(--rule-width) solid var(--ink-15);border-radius:4px;background:var(--bg)}
+dialog.tool-sheet{width:min(820px,94vw);max-height:90vh;padding:0;overflow:auto;border:var(--rule-fine);border-radius:4px;background:var(--bg)}
 dialog.tool-sheet:not([open]){display:none}
-.tool-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 20px;border-bottom:var(--rule-width) solid var(--ink-15)}
+.tool-sheet-head{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 20px;border-bottom:var(--rule-fine)}
 .tool-sheet-head h2{margin:0;font-size:24px;font-weight:400}
 .tool-sheet-body{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:28px;padding:24px 20px}
 .tool-preview-large{aspect-ratio:1}
@@ -312,6 +316,11 @@ dialog.tool-sheet:not([open]){display:none}
 .tool-sheet-text dt{color:var(--ink-70)}
 .tool-sheet-text dd{margin:0;overflow-wrap:anywhere;font-family:var(--font-mono);font-size:12px}
 .tool-sheet-actions{display:flex;flex-wrap:wrap;gap:8px}
-.tool-sheet-actions button{margin:0;padding:8px 14px;border:var(--rule-width) solid var(--ink-15);border-radius:3px;background:transparent;color:var(--ink)}
+.tool-sheet-actions button{margin:0;padding:8px 14px;border:var(--rule-fine);border-radius:3px;background:transparent;color:var(--ink)}
 dialog.tool-sheet .tool-sheet-actions .tool-run,dialog.tool-sheet .tool-sheet-actions .tool-run:hover:not(:disabled){background:var(--accent);border-color:var(--accent);color:var(--white)}
 @media (max-width:640px){.tool-sheet-body{grid-template-columns:1fr}}
+
+/* Main lines (0,30 mm): the header, page headings, group titles and dialog heads carry the structure. */
+.app-header{border-bottom:var(--rule-main)}
+.file-group-title,.search-section-head{border-bottom:var(--rule-main)}
+.tool-sheet-head,.epub-top{border-bottom:var(--rule-main)}
