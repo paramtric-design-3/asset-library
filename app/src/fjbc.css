@@ -363,3 +363,9 @@ dialog.texture-sheet .texture-sheet-actions button,dialog.texture-sheet .texture
 .view-options button{font-size:12px;padding:6px 8px}
 .view-options .view-label{font-size:11px;color:var(--ink-50)}
 .link-options{width:max-content}
+/* No outlines on the view menu and the detail buttons: the rest of the app has no framed buttons or panels. */
+.view-menu .view-options{border:0}
+dialog.texture-sheet .texture-sheet-actions,dialog.tool-sheet .tool-sheet-actions{gap:20px}
+dialog.texture-sheet .texture-sheet-actions button,dialog.texture-sheet .texture-sheet-actions button:hover:not(:disabled),dialog.tool-sheet .tool-sheet-actions button:not(.tool-run),dialog.tool-sheet .tool-sheet-actions button:not(.tool-run):hover:not(:disabled){padding:8px 0;border:0;border-radius:0;background:transparent;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+dialog.texture-sheet .texture-sheet-actions button:hover:not(:disabled),dialog.tool-sheet .tool-sheet-actions button:not(.tool-run):hover:not(:disabled){text-decoration-color:var(--ink)}
+dialog.tool-sheet .tool-sheet-actions .tool-run{border:0}
