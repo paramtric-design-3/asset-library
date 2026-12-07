@@ -29,3 +29,14 @@ pub async fn texture_thumbnail(folder:String,relative:String)->Result<tauri::ipc
   fs::read(p).map(tauri::ipc::Response::new).map_err(|e|e.to_string())
  }).await.map_err(|e|e.to_string())?
 }
+/// Opslaan als: copies the picture to a place the person chose in the save dialog. No size limit, unlike the preview.
+#[tauri::command]
+pub async fn save_texture_as(folder:String,relative:String,target:String)->Result<(),String>{
+ tauri::async_runtime::spawn_blocking(move||{
+  let base=root(&folder)?;let p=base.join(&relative).canonicalize().map_err(|e|e.to_string())?;
+  if !p.starts_with(&base)||!p.is_file()||!supported(&p){return Err("Invalid texture path".into())}
+  let target=PathBuf::from(target);if !target.is_absolute(){return Err("Kies een volledige doelmap".into())}
+  if target.canonicalize().ok().as_deref()==Some(p.as_path()){return Ok(())}
+  fs::copy(&p,&target).map(|_|()).map_err(|e|e.to_string())
+ }).await.map_err(|e|e.to_string())?
+}

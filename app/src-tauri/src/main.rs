@@ -48,6 +48,7 @@ fn main() {
             textures::scan_textures,
             textures::read_texture,
             textures::texture_thumbnail,
+            textures::save_texture_as,
             library_path,
             library::set_up_axis,
             library::scan_library,
