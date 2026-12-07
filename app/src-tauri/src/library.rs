@@ -65,3 +65,28 @@ pub async fn save_model_as(folder:String,relative:String,target:String)->Result<
  if target.canonicalize().ok().as_deref()==Some(p.as_path()){return Ok(())}
  fs::copy(&p,&target).map(|_|()).map_err(err)
 }).await.map_err(|e|e.to_string())?}
+
+/// Saves the rendered preview of a model in the standard library next to it, as `<name>.png`, so the next scan finds it
+/// and the model is not rendered again. An existing picture is never replaced.
+#[tauri::command]
+pub fn save_model_preview(folder:String,model:String,png:Vec<u8>)->Result<(),String>{
+ let root=root(&folder)?;let p=root.join(&model).canonicalize().map_err(err)?;
+ if !p.starts_with(&root)||!p.is_file()||!matches!(p.extension().and_then(|x|x.to_str()).map(str::to_ascii_lowercase).as_deref(),Some("obj"|"3dm")){return Err("Model outside library".into())}
+ if png.len()>20*1024*1024||!png.starts_with(b"\x89PNG\r\n\x1a\n"){return Err("Invalid PNG".into())}
+ for ext in ["png","jpg","jpeg","webp"]{if p.with_extension(ext).exists(){return Ok(())}}
+ let mut file=fs::OpenOptions::new().write(true).create_new(true).open(p.with_extension("png")).map_err(err)?;file.write_all(&png).map_err(err)
+}
+
+/// The metadata files next to items (`<name>.json`), as text; None for a file that is missing, too large or outside the folder.
+#[tauri::command]
+pub async fn read_sidecars(folder:String,paths:Vec<String>)->Result<Vec<Option<String>>,String>{
+ tauri::async_runtime::spawn_blocking(move||{
+  let base=root(&folder)?;
+  Ok(paths.iter().map(|relative|{
+   let p=base.join(relative).canonicalize().ok()?;
+   if !p.starts_with(&base)||!p.is_file()||p.extension().and_then(|x|x.to_str()).map(str::to_ascii_lowercase).as_deref()!=Some("json"){return None}
+   if fs::metadata(&p).ok()?.len()>64*1024{return None}
+   fs::read_to_string(p).ok()
+  }).collect())
+ }).await.map_err(err)?
+}

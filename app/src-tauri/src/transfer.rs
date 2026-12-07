@@ -85,10 +85,29 @@ pub async fn transfer_scan(folder:String)->Result<Vec<TransferFile>,String>{
  }).await.map_err(err)?
 }
 
+/// The chosen files of a folder and the files they refer to (an OBJ's MTL and its textures), for Modellen importeren.
+#[tauri::command]
+pub async fn transfer_pick(folder:String,files:Vec<String>)->Result<Vec<TransferFile>,String>{
+ tauri::async_runtime::spawn_blocking(move||{
+  let root=base(&folder)?;let mut queue:Vec<String>=files;let mut seen=HashSet::new();let mut rows=vec![];
+  while let Some(relative)=queue.pop(){
+   let key=relative.replace('\\',"/").to_lowercase();if !seen.insert(key){continue}
+   let p=root.join(inside(&relative)?);if !p.is_file(){continue}
+   let found=links(&root,&p);queue.extend(found.iter().cloned());
+   rows.push(TransferFile{links:found,relative,bytes:fs::metadata(&p).map_err(err)?.len()});
+   if rows.len()>=LIMIT{break}
+  }
+  Ok(rows)
+ }).await.map_err(err)?
+}
+
 #[derive(Serialize,Deserialize,Clone)]
 pub struct LoggedFile{from:String,to:String,sha256:String,bytes:u64}
 #[derive(Serialize,Deserialize)]
-pub struct Logbook{id:String,source:String,created:u64,#[serde(default)]undone:bool,files:Vec<LoggedFile>}
+pub struct Logbook{id:String,source:String,created:u64,#[serde(default)]undone:bool,files:Vec<LoggedFile>,#[serde(default,skip_serializing_if="Vec::is_empty")]moved:Vec<Moved>}
+/// A file or folder that Bibliotheek opschonen moved, or a file it wrote (`from` empty), relative to the folder that holds the library.
+#[derive(Serialize,Deserialize,Clone)]
+pub struct Moved{from:String,to:String,#[serde(default,skip_serializing_if="Option::is_none")]text:Option<String>}
 #[derive(Serialize)]
 pub struct LogSummary{id:String,source:String,created:u64,undone:bool,count:usize,bytes:u64}
 
@@ -131,7 +150,7 @@ pub async fn transfer_copy(library:String,log:String,source:String,rows:Vec<Copy
   let path=log_path(&lib,&log)?;
   let mut book=if path.is_file(){read_log(&path)?}else{
    let created=std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d|d.as_secs()).unwrap_or(0);
-   Logbook{id:log.clone(),source:source.clone(),created,undone:false,files:vec![]}
+   Logbook{id:log.clone(),source:source.clone(),created,undone:false,files:vec![],moved:vec![]}
   };
   if book.undone{return Err("Deze overzetting is al ongedaan gemaakt".into())}
   // Content that earlier transfers (not undone) or this one already brought into the library.
@@ -170,7 +189,7 @@ pub async fn transfer_copy(library:String,log:String,source:String,rows:Vec<Copy
 #[tauri::command]
 pub fn transfer_logs(library:String)->Result<Vec<LogSummary>,String>{
  let lib=base(&library)?;
- Ok(logs(&lib).into_iter().map(|l|LogSummary{count:l.files.len(),bytes:l.files.iter().map(|f|f.bytes).sum(),id:l.id,source:l.source,created:l.created,undone:l.undone}).collect())
+ Ok(logs(&lib).into_iter().map(|l|LogSummary{count:l.files.len()+l.moved.iter().filter(|m|!m.from.is_empty()).count(),bytes:l.files.iter().map(|f|f.bytes).sum(),id:l.id,source:l.source,created:l.created,undone:l.undone}).collect())
 }
 
 #[derive(Serialize)]
@@ -182,6 +201,7 @@ pub async fn transfer_undo(library:String,log:String)->Result<UndoResult,String>
  tauri::async_runtime::spawn_blocking(move||{
   let lib=base(&library)?;let path=log_path(&lib,&log)?;let mut book=read_log(&path)?;
   if book.undone{return Err("Deze overzetting is al ongedaan gemaakt".into())}
+  if !book.moved.is_empty(){let result=undo_moves(&lib,&book.moved)?;book.undone=true;write_log(&path,&book)?;return Ok(result)}
   let mut removed=0;let mut kept=vec![];let mut dirs=HashSet::new();
   for file in &book.files{
    let Ok(relative)=inside(&file.to) else {kept.push(file.to.clone());continue};
@@ -196,6 +216,72 @@ pub async fn transfer_undo(library:String,log:String)->Result<UndoResult,String>
   book.undone=true;write_log(&path,&book)?;
   Ok(UndoResult{removed,kept})
  }).await.map_err(err)?
+}
+
+/// The folder that holds the library, and a path under it that stays in the library or in Te sorteren next to it.
+fn tidy_root(lib:&Path)->Result<PathBuf,String>{lib.parent().map(Path::to_path_buf).ok_or_else(||"Bibliotheek zonder bovenliggende map".into())}
+fn tidy_path(root:&Path,lib:&Path,relative:&str)->Result<PathBuf,String>{
+ let p=root.join(inside(relative)?);
+ if !(p.starts_with(lib)||p.starts_with(root.join(TIDY_SORT))){return Err(format!("Buiten de bibliotheek: {relative}"))}
+ if p.starts_with(lib.join(LOG_DIR)){return Err("Ongeldig doel".into())}
+ Ok(p)
+}
+/// The folder next to the standard library where unpacked volumes wait to be sorted.
+const TIDY_SORT:&str="Te sorteren";
+/// Removes empty folders from `dir` upwards, stopping at the library and at Te sorteren.
+fn prune(root:&Path,lib:&Path,dir:&Path){let mut d=dir.to_path_buf();while d.starts_with(root)&&d!=lib&&d!=root.join(TIDY_SORT)&&d!=root{if fs::remove_dir(&d).is_err(){break}match d.parent(){Some(p)=>d=p.to_path_buf(),None=>break}}}
+
+/// Bibliotheek opschonen: moves files and folders of the old layout to their place in the fixed layout,
+/// writes the metadata files that go with them, and keeps every step in a logbook so it can be undone.
+/// Paths are relative to the folder that holds the library: `library/…` or `Te sorteren/…`.
+#[tauri::command]
+pub async fn tidy_library(library:String,log:String,rows:Vec<Moved>)->Result<Vec<CopyResult>,String>{
+ tauri::async_runtime::spawn_blocking(move||{
+  let lib=base(&library)?;let root=tidy_root(&lib)?;let path=log_path(&lib,&log)?;
+  let created=std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d|d.as_secs()).unwrap_or(0);
+  let mut book=Logbook{id:log.clone(),source:"Bibliotheek opschonen".into(),created,undone:false,files:vec![],moved:vec![]};
+  let mut out=vec![];
+  for row in rows{
+   let result=(||->Result<(String,String),String>{
+    let to=tidy_path(&root,&lib,&row.to)?;
+    if row.from.is_empty(){
+     let text=row.text.clone().unwrap_or_default();
+     if to.exists(){return Ok(("overgeslagen".into(),"Bestand bestond al".into()))}
+     fs::create_dir_all(to.parent().ok_or("Ongeldig doel")?).map_err(err)?;
+     fs::write(&to,text).map_err(err)?;
+     book.moved.push(Moved{from:String::new(),to:row.to.clone(),text:None});
+     return Ok(("geschreven".into(),String::new()))
+    }
+    let from=tidy_path(&root,&lib,&row.from)?;
+    if !from.exists(){return Err("Niet gevonden".into())}
+    let target=free(&to);
+    fs::create_dir_all(target.parent().ok_or("Ongeldig doel")?).map_err(err)?;
+    fs::rename(&from,&target).map_err(err)?;
+    let relative=target.strip_prefix(&root).map_err(err)?.to_string_lossy().replace('\\',"/");
+    book.moved.push(Moved{from:row.from.clone(),to:relative,text:None});
+    if let Some(parent)=from.parent(){prune(&root,&lib,parent)}
+    Ok(("verplaatst".into(),if target!=to{"Naam bestond al, volgnummer toegevoegd".into()}else{String::new()}))
+   })();
+   out.push(match result{Ok((status,message))=>CopyResult{from:row.from,to:row.to,status,message},Err(e)=>CopyResult{from:row.from,to:row.to,status:"fout".into(),message:e}});
+   if book.moved.len()%50==1{write_log(&path,&book)?}
+  }
+  write_log(&path,&book)?;
+  Ok(out)
+ }).await.map_err(err)?
+}
+
+/// Moves everything back, in reverse order, and removes the files the tidy wrote.
+fn undo_moves(lib:&Path,moved:&[Moved])->Result<UndoResult,String>{
+ let root=tidy_root(lib)?;let mut removed=0;let mut kept=vec![];
+ for m in moved.iter().rev(){
+  let Ok(to)=tidy_path(&root,lib,&m.to) else {kept.push(m.to.clone());continue};
+  if m.from.is_empty(){if to.is_file()&&fs::remove_file(&to).is_ok(){removed+=1;if let Some(p)=to.parent(){prune(&root,lib,p)}}else{kept.push(m.to.clone())}continue}
+  let Ok(from)=tidy_path(&root,lib,&m.from) else {kept.push(m.to.clone());continue};
+  if !to.exists()||from.exists(){kept.push(m.to.clone());continue}
+  if let Some(parent)=from.parent(){let _=fs::create_dir_all(parent);}
+  match fs::rename(&to,&from){Ok(())=>{removed+=1;if let Some(p)=to.parent(){prune(&root,lib,p)}},Err(_)=>kept.push(m.to.clone())}
+ }
+ Ok(UndoResult{removed,kept})
 }
 
 #[cfg(test)]
@@ -224,5 +310,30 @@ mod tests{
   assert!(!lib.join("3D objecten").exists());assert!(lib.join("Materialen/Beton/C.jpg").exists());
   assert!(tauri::async_runtime::block_on(transfer_undo(l,"t1".into())).is_err());
   let _=fs::remove_dir_all(&tmp);
+ }
+ #[test]
+ fn tidy_moves_and_undoes(){
+  let tmp=std::env::temp_dir().join(format!("opschonen-{}",std::process::id()));let _=fs::remove_dir_all(&tmp);
+  let lib=tmp.join("library");fs::create_dir_all(lib.join("Stoel - abc/history")).unwrap();fs::create_dir_all(lib.join("Archmodels/AM01/m1")).unwrap();
+  fs::write(lib.join("Stoel - abc/model.obj"),"v 0 0 0").unwrap();fs::write(lib.join("Stoel - abc/metadata.json"),"{}").unwrap();
+  let m=|from:&str,to:&str,text:Option<&str>|Moved{from:from.into(),to:to.into(),text:text.map(|t|t.into())};
+  let rows=vec![m("library/Stoel - abc/model.obj","library/3D objecten/Stoelen/Stoel/Stoel.obj",None),m("","library/3D objecten/Stoelen/Stoel/Stoel.json",Some("{\"materiaal\":\"Eiken\"}")),
+   m("library/Stoel - abc","library/.asset-library/oude indeling/Stoel - abc",None),m("library/Archmodels/AM01","Te sorteren/AM01",None),m("../buiten","library/x",None)];
+  let out=tauri::async_runtime::block_on(tidy_library(lib.to_string_lossy().into_owned(),"opschonen-1".into(),rows)).unwrap();
+  assert_eq!(out.iter().map(|r|r.status.as_str()).collect::<Vec<_>>(),vec!["verplaatst","geschreven","verplaatst","verplaatst","fout"]);
+  assert!(lib.join("3D objecten/Stoelen/Stoel/Stoel.obj").is_file());assert!(lib.join(".asset-library/oude indeling/Stoel - abc/metadata.json").is_file());
+  assert!(tmp.join("Te sorteren/AM01/m1").is_dir());assert!(!lib.join("Archmodels").exists());
+  let undo=tauri::async_runtime::block_on(transfer_undo(lib.to_string_lossy().into_owned(),"opschonen-1".into())).unwrap();
+  assert_eq!(undo.removed,4);assert!(lib.join("Stoel - abc/model.obj").is_file());assert!(lib.join("Archmodels/AM01/m1").is_dir());
+  assert!(!lib.join("3D objecten").exists());assert!(!lib.join(".asset-library").exists());
+  fs::remove_dir_all(&tmp).unwrap();
+ }
+ #[test]
+ fn pick_follows_links(){
+  let tmp=std::env::temp_dir().join(format!("pick-{}",std::process::id()));let _=fs::remove_dir_all(&tmp);fs::create_dir_all(tmp.join("tex")).unwrap();
+  fs::write(tmp.join("stoel.obj"),"mtllib stoel.mtl\n").unwrap();fs::write(tmp.join("stoel.mtl"),"newmtl a\nmap_Kd tex/hout.jpg\n").unwrap();fs::write(tmp.join("tex/hout.jpg"),"j").unwrap();fs::write(tmp.join("ander.obj"),"v").unwrap();
+  let mut names:Vec<String>=tauri::async_runtime::block_on(transfer_pick(tmp.to_string_lossy().into_owned(),vec!["stoel.obj".into()])).unwrap().into_iter().map(|f|f.relative.replace('\\',"/")).collect();names.sort();
+  assert_eq!(names,vec!["stoel.mtl","stoel.obj","tex/hout.jpg"]);
+  fs::remove_dir_all(&tmp).unwrap();
  }
 }

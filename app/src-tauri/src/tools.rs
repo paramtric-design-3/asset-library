@@ -55,17 +55,11 @@ pub async fn scan_tools(folder: String, exclude: Option<Vec<String>>) -> Result<
     tauri::async_runtime::spawn_blocking(move || {
         let base = crate::files::root(&folder)?;
         let exclude = exclude.unwrap_or_default();
-        let mut stack = vec![base.clone()];
         let mut rows = vec![];
-        while let Some(dir) = stack.pop() {
-            for item in fs::read_dir(&dir).map_err(|e| e.to_string())? {
-                let item = item.map_err(|e| e.to_string())?;
-                let ty = item.file_type().map_err(|e| e.to_string())?;
-                let p = item.path();
-                let name = item.file_name().to_string_lossy().into_owned();
-                if ty.is_symlink() || crate::files::hidden(&name) { continue }
-                if ty.is_dir() { if !crate::sources::excluded(&base, &p, &exclude) { stack.push(p) } continue }
-                if !ty.is_file() || !TOOL_TYPES.contains(&extension(&p).as_str()) { continue }
+        'walk: for (dir, files) in crate::walk::walk(&base, &exclude, true)? {
+            for file in files {
+                let p = dir.join(&file.name);
+                if crate::files::hidden(&file.name) || !TOOL_TYPES.contains(&extension(&p).as_str()) { continue }
                 let relative = p.strip_prefix(&base).map_err(|e| e.to_string())?;
                 let meta: Sidecar = fs::read_to_string(p.with_extension("json")).ok()
                     .and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default();
@@ -76,7 +70,7 @@ pub async fn scan_tools(folder: String, exclude: Option<Vec<String>>) -> Result<
                     category: meta.category.unwrap_or_else(|| folder.split(['\\', '/']).next().unwrap_or("").to_string()),
                     folder,
                     extension: extension(&p).to_ascii_uppercase(),
-                    bytes: item.metadata().map_err(|e| e.to_string())?.len(),
+                    bytes: file.len,
                     description: meta.description.unwrap_or_default(),
                     author: meta.author.unwrap_or_default(),
                     version: meta.version.unwrap_or_default(),
@@ -85,7 +79,7 @@ pub async fn scan_tools(folder: String, exclude: Option<Vec<String>>) -> Result<
                     rhino: meta.rhino.unwrap_or_default(),
                     preview: sibling_image(&p).and_then(|image| image.strip_prefix(&base).ok().map(|r| r.to_string_lossy().into_owned())),
                 });
-                if rows.len() >= LIMIT { break }
+                if rows.len() >= LIMIT { break 'walk }
             }
             if rows.len() >= LIMIT { break }
         }

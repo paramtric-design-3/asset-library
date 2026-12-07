@@ -21,14 +21,16 @@ pub fn list_subfolders(folder:String)->Result<Vec<String>,String>{
 fn extension(p:&Path)->Option<String>{p.extension().and_then(|e|e.to_str()).map(str::to_ascii_lowercase)}
 fn is_model(p:&Path)->bool{matches!(extension(p).as_deref(),Some("obj"|"3dm"))}
 fn is_preview(p:&Path,stems:&std::collections::HashSet<String>)->bool{matches!(extension(p).as_deref(),Some("jpg"|"jpeg"|"png"|"webp"))&&p.file_stem().map(|s|s.to_string_lossy().to_lowercase()).is_some_and(|s|s=="preview"||stems.contains(&s))}
+/// A JSON file with the name of a model next to it: the model's metadata.
+fn is_sidecar(p:&Path,stems:&std::collections::HashSet<String>)->bool{extension(p).as_deref()==Some("json")&&p.file_stem().map(|s|s.to_string_lossy().to_lowercase()).is_some_and(|s|stems.contains(&s))}
 fn scan_folder(folder:String,models_only:bool,exclude:&[String])->Result<Vec<Source>,String>{
  let chosen=PathBuf::from(folder);if !chosen.is_absolute(){return Err("Select an absolute source folder".into())}let root=chosen.canonicalize().map_err(|e|e.to_string())?;if !root.is_dir(){return Err("Source folder is unavailable".into())}
- let mut stack=vec![root.clone()];let mut rows=vec![];
- while let Some(dir)=stack.pop(){
-  let items:Vec<fs::DirEntry>=fs::read_dir(dir).map_err(|e|e.to_string())?.collect::<Result<_,_>>().map_err(|e|e.to_string())?;
+ let mut rows=vec![];
+ for (dir,files) in crate::walk::walk(&root,exclude,false)?{
+  let paths:Vec<(PathBuf,u64)>=files.iter().map(|f|(dir.join(&f.name),f.len)).collect();
   // Stems of the models in this folder: an image with the same name, or preview.*, is their preview.
-  let stems:std::collections::HashSet<String>=items.iter().map(|i|i.path()).filter(|p|is_model(p)).filter_map(|p|p.file_stem().map(|s|s.to_string_lossy().to_lowercase())).collect();
-  for item in items{let ty=item.file_type().map_err(|e|e.to_string())?;let p=item.path();if ty.is_symlink(){continue}if ty.is_dir(){if !excluded(&root,&p,exclude){stack.push(p)}}else if ty.is_file()&&(is_model(&p)||models_only&&!stems.is_empty()&&is_preview(&p,&stems)||!models_only&&matches!(extension(&p).as_deref(),Some("isz"|"iso"|"zip"|"rar"|"7z"|"fbx"|"3ds"|"max"|"c4d"|"skp"|"blend"|"mtl"|"pdf"|"jpg"|"jpeg"|"png"|"webp"|"tif"|"tiff"|"exr"|"hdr"))){rows.push(Source{name:item.file_name().to_string_lossy().into_owned(),path:p.to_string_lossy().into_owned(),relative:p.strip_prefix(&root).map_err(|e|e.to_string())?.to_string_lossy().into_owned(),bytes:item.metadata().map_err(|e|e.to_string())?.len()})}}
+  let stems:std::collections::HashSet<String>=paths.iter().map(|(p,_)|p).filter(|p|is_model(p)).filter_map(|p|p.file_stem().map(|s|s.to_string_lossy().to_lowercase())).collect();
+  for (p,len) in paths{if is_model(&p)||models_only&&!stems.is_empty()&&(is_preview(&p,&stems)||is_sidecar(&p,&stems))||!models_only&&matches!(extension(&p).as_deref(),Some("isz"|"iso"|"zip"|"rar"|"7z"|"fbx"|"3ds"|"max"|"c4d"|"skp"|"blend"|"mtl"|"pdf"|"jpg"|"jpeg"|"png"|"webp"|"tif"|"tiff"|"exr"|"hdr")){rows.push(Source{name:p.file_name().unwrap_or_default().to_string_lossy().into_owned(),path:p.to_string_lossy().into_owned(),relative:p.strip_prefix(&root).map_err(|e|e.to_string())?.to_string_lossy().into_owned(),bytes:len})}}
  }
  rows.sort_by(|a,b|a.path.cmp(&b.path));Ok(rows)
 }

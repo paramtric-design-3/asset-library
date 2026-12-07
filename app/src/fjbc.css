@@ -470,3 +470,7 @@ header .settings-menu .settings-dropdown button .glyph{width:18px;height:18px;co
    and the last icon ends on the right edge like the toolbar icons. */
 .removed-objects h1{font-size:30px;font-weight:400;letter-spacing:-.01em;line-height:40px;margin:12px 0}
 .removed-objects li>span:last-child{margin-right:-8px}
+/* Maps of a texture set: one line of text buttons under the picture; the shown map is underlined. */
+dialog.texture-sheet .texture-maps{display:flex;flex-wrap:wrap;gap:4px 16px;margin:4px 0 8px}
+dialog.texture-sheet .texture-maps button,dialog.texture-sheet .texture-maps button:hover:not(:disabled){margin:0;padding:4px 0;border:0;border-radius:0;background:none;color:var(--ink-70,var(--ink));font-size:12px;text-decoration:none}
+dialog.texture-sheet .texture-maps button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-underline-offset:4px}

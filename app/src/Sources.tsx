@@ -4,7 +4,8 @@ import {open} from '@tauri-apps/plugin-dialog';
 import {Glyph} from './Glyph';
 import {LinkMenu} from './LinkMenu';
 import {Volumes} from './Volumes';
-import {Transfer,TransferLogs} from './Transfer';
+import {Transfer,TransferLogs,TidyLibrary} from './Transfer';
+import type {TidyPlan} from './tidyPlan';
 import {libraryFolders} from './transferPlan';
 import {folderName,libraries,productKinds,libraryLabel,librarySource,pathKey,pickerStart,type SourceFolder,type SourceKind} from './sourceFolders';
 
@@ -16,7 +17,7 @@ type Listing={names:string[]}|{error:string};
 /** The library folder the app creates in its own data folder (AppData\Local\com.parametricdesign.objectarchive\library). */
 export function isStandardLibrary(path:string){return /[\\/]com\.parametricdesign\.objectarchive[\\/]library[\\/]?$/i.test(path)}
 
-export function Sources({desktop,library,librarySubfolders,libraryKind,onLibraryKind,onLibrarySubfolders,folders,missing,onChange,onLink,onChooseLibrary,linkPath,unpackFolder,onChooseUnpackFolder,onUnpacked}:{unpackFolder:string;onChooseUnpackFolder:()=>void;onUnpacked:()=>void;desktop:boolean;library:string;librarySubfolders?:Record<string,SourceKind>;libraryKind?:SourceKind|'unassigned';onLibraryKind:(kind:SourceKind|'unassigned')=>void;onLibrarySubfolders:(subfolders:Record<string,SourceKind>)=>void;folders:SourceFolder[];missing:Set<string>;onChange:(folders:SourceFolder[])=>void;onLink:()=>void;onChooseLibrary:()=>void;linkPath:string}) {
+export function Sources({onTidied,desktop,library,librarySubfolders,libraryKind,onLibraryKind,onLibrarySubfolders,folders,missing,onChange,onLink,onChooseLibrary,linkPath,unpackFolder,onChooseUnpackFolder,onUnpacked}:{onTidied:(plan:TidyPlan)=>void;unpackFolder:string;onChooseUnpackFolder:()=>void;onUnpacked:()=>void;desktop:boolean;library:string;librarySubfolders?:Record<string,SourceKind>;libraryKind?:SourceKind|'unassigned';onLibraryKind:(kind:SourceKind|'unassigned')=>void;onLibrarySubfolders:(subfolders:Record<string,SourceKind>)=>void;folders:SourceFolder[];missing:Set<string>;onChange:(folders:SourceFolder[])=>void;onLink:()=>void;onChooseLibrary:()=>void;linkPath:string}) {
  const [pending,setPending]=useState('');
  const main=library?librarySource(library,librarySubfolders,libraryKind):null;
  // The main library and folders split per subfolder start expanded, so their subfolders are visible.
@@ -162,6 +163,7 @@ export function Sources({desktop,library,librarySubfolders,libraryKind,onLibrary
     })}
    </ul>
    <button type="button" className="source-add" onClick={onLink}><Glyph kind="plus"/>Map koppelen</button>
+   {canTransfer&&isStandardLibrary(library)&&<TidyLibrary library={library} revision={transfers} onTidied={plan=>{onTidied(plan);setTransfers(n=>n+1);onUnpacked()}}/>}
    {canTransfer&&<TransferLogs library={library} revision={transfers} onUndone={onUnpacked}/>}
    <Volumes folders={[...(library&&!libraryMissing?[library]:[]),...folders.filter(folder=>!missing.has(pathKey(folder.path))).map(folder=>folder.path)]} destination={unpackFolder} onChooseDestination={onChooseUnpackFolder} onUnpacked={onUnpacked}/>
    <dialog className="source-type-dialog" ref={dialog} aria-labelledby="source-type-title">
