@@ -341,3 +341,9 @@ dialog.texture-sheet .texture-sheet-actions button,dialog.texture-sheet .texture
 /* A folder whose subfolders carry the links shows no Koppelen of its own; the menu appears on hover or focus for relocating or unlinking. */
 .source-row .link-menu.quiet summary{opacity:0}
 .source-row:hover>.link-menu.quiet summary,.link-menu.quiet summary:focus-visible,.link-menu.quiet[open] summary{opacity:1}
+/* Mappen: the folder menu opens from three dots, with the linked library in grey beside them. */
+.link-menu.dots summary{gap:6px;padding:0 4px 0 8px;margin-right:-4px}
+.link-menu.dots summary .glyph{width:20px;height:20px;color:var(--ink-50)}
+.link-menu.dots summary:hover .glyph,.link-menu.dots[open] summary .glyph{color:var(--ink)}
+.link-options .link-action{margin-bottom:5px;padding-bottom:9px;border-bottom:var(--rule-fine);border-radius:0}
+.link-options .link-heading{display:block;padding:7px 10px 4px;color:var(--ink-50);font-size:11px}
