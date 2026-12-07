@@ -9,6 +9,7 @@ import {Files} from './Files';
 import {Tools} from './Tools';
 import {Search} from './Search';
 import {Nav} from './Nav';
+import {showToast} from './toast';
 import {useLibraryIndex} from './useLibraryIndex';
 import {Updates} from './Updates';
 import {useState,useEffect,useRef,useMemo,useCallback} from 'react';
@@ -57,7 +58,6 @@ const desktop=isTauri();
 /** Opens a library from the navigation; from the search, its results stay filtered on the query. */
 // Specificaties in the 3D detail window: only these fields, with Dutch labels. Status, material, group and collection are left out (Friso).
 const specLabels:Record<string,string>={category:'Categorie',subcategory:'Subcategorie',brand:'Merk',formats:'Formaten',dimensions:'Afmetingen',license:'Licentie',source:'Bron'};
-const [saveNote,setSaveNote]=useState('');
 // Opslaan als: the 3DM when there is one (for Rhino), otherwise the OBJ; the save dialog offers both when both exist.
 async function saveModelAs(a:Asset){
  const files=[a.rhino,a.obj].filter((f):f is string=>!!f);if(!a.localFolder||!files.length)return;
@@ -65,8 +65,7 @@ async function saveModelAs(a:Asset){
  const target=await save({defaultPath:a.name.replace(/[<>:"/\\|?*]/g,'').trim()+'.'+ext(files[0]),filters:files.map(f=>({name:ext(f).toUpperCase(),extensions:[ext(f)]}))});
  if(!target)return;
  const source=files.find(f=>target.toLowerCase().endsWith('.'+ext(f)))||files[0];
- try{await invoke('save_model_as',{folder:a.localFolder,relative:source,target});setSaveNote('Opgeslagen')}catch(error){setSaveNote('Opslaan is niet gelukt: '+String(error))}
- window.setTimeout(()=>setSaveNote(''),2500);
+ try{await invoke('save_model_as',{folder:a.localFolder,relative:source,target});showToast('Opgeslagen')}catch(error){showToast('Opslaan is niet gelukt: '+String(error))}
 }
 const openLibrary=(library:SourceKind,filter='')=>{
  if(library==='objects'){setQuery(filter);setCategory('');setGroup('');setSub('')}else setTextureQuery(filter);
@@ -191,9 +190,9 @@ return <><header className="app-header"><button className="brand-icon" title="As
   <h2 id="object-title">{selected.name}</h2>
  </div>
  <div className="sheet-grid">
-  <div className="sheet-preview">{selected.localFolder||generatedModel?(modelUrl?<ModelViewer key={modelUrl} asset={{...selected,obj:modelUrl}} source={selected.localFolder&&selected.obj?{folder:selected.localFolder,relative:selected.obj}:undefined}/>:<p>{selected.obj||generatedModel?"Model laden…":"3DM-voorbeeld wordt nog niet ondersteund"}</p>):selected.obj?<ModelViewer key={selected.id} asset={selected}/>:<Preview asset={selected}/>}</div>
+  <div className="sheet-preview">{selected.localFolder||generatedModel?(modelUrl?<ModelViewer key={modelUrl} asset={{...selected,obj:modelUrl}} source={selected.localFolder&&selected.obj?{folder:selected.localFolder,relative:selected.obj}:undefined}/>:<p>{selected.obj||generatedModel?"Model laden…":"3DM-voorbeeld wordt nog niet ondersteund"}</p>):selected.obj?<ModelViewer key={selected.id} asset={selected}/>:<Preview asset={selected}/>}{selected.localFolder&&(selected.rhino||selected.obj)&&<div className="sheet-save"><button className="sheet-primary" onClick={()=>void saveModelAs(selected)}>Opslaan als</button></div>}</div>
   <section className="sheet-specs" aria-label="Specificaties"><h3>Specificaties</h3><dl className="technical-data">{Object.entries({category:objectCategory(selected),...metadata(selected)}).filter(([k,v])=>k in specLabels&&v!==""&&v!=="Unspecified"&&v!=="Not specified"&&v!=="Unclassified"&&!(Array.isArray(v)&&!v.length)).map(([k,v])=><div key={k}><dt>{specLabels[k]}</dt><dd>{Array.isArray(v)?v.join(" · "):String(v)}</dd></div>)}</dl>{selected.localFolder&&selected.obj&&<label className="sheet-axis">Opwaartse as model <select value={selected.upAxis??'Z'} onChange={async e=>{const axis=e.target.value==='Y'?'Y':'Z';if(selected.linked){setPrefs(p=>({...p,linkedAxes:{...p.linkedAxes,[selected.id]:axis}}));setSelected({...selected,upAxis:axis,preview:undefined});return}try{const a=await invoke<Asset>('set_up_axis',{folder:selected.localFolder,id:selected.id,axis});setSelected({...a,localFolder:selected.localFolder});await refresh()}catch(err){setNotice(String(err))}}}><option value="Y">Y-up</option><option value="Z">Z-up (Rhino)</option></select></label>}</section>
  </div>
- <div className="sheet-bottom">{selected.localFolder&&(selected.rhino||selected.obj)&&<span className="sheet-save"><button className="sheet-primary" onClick={()=>void saveModelAs(selected)}>Opslaan als</button><span className="copy-note" role="status">{saveNote}</span></span>}<button className="icon-action sheet-bin" title="Naar prullenbak" aria-label="Verwijderen uit catalogus" onClick={()=>removeObject(selected)}><Glyph kind="remove"/></button></div>
+ <div className="sheet-bottom"><button className="icon-action sheet-bin" title="Naar prullenbak" aria-label="Verwijderen uit catalogus" onClick={()=>removeObject(selected)}><Glyph kind="remove"/></button></div>
 </>}</dialog></>}
 createRoot(document.getElementById('root')!).render(<App/>);
