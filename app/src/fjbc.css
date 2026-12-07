@@ -338,3 +338,6 @@ dialog.texture-sheet{width:min(460px,92vw);padding:28px}
 .texture-sheet .library-path{margin:12px 0 0;font-size:11px}
 .texture-sheet-actions{display:flex;flex-wrap:wrap;gap:8px}
 dialog.texture-sheet .texture-sheet-actions button,dialog.texture-sheet .texture-sheet-actions button:hover:not(:disabled){margin:0;padding:8px 14px;border:var(--rule-fine);border-radius:3px;background:transparent;color:var(--ink);font-size:13px}
+/* A folder whose subfolders carry the links shows no Koppelen of its own; the menu appears on hover or focus for relocating or unlinking. */
+.source-row .link-menu.quiet summary{opacity:0}
+.source-row:hover>.link-menu.quiet summary,.link-menu.quiet summary:focus-visible,.link-menu.quiet[open] summary{opacity:1}
