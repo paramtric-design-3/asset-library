@@ -33,5 +33,6 @@ De knop Starten in Rhino schrijft een verzoek naar `%LOCALAPPDATA%\ObjectArchive
 
 - `Analyse/Schaduwstudie.py`: zon op locatie en datum, per tijdstap een PNG van de actieve viewport.
 - `Omgeving/Omgeving importeren (OSM).py`: gebouwen als extrusies en wegen als lijnen uit OpenStreetMap rond een punt.
+- `Bodem/Bodemonderzoek (BRO).py`: sonderingen en geotechnische boringen uit de Basisregistratie Ondergrond rond een punt, met de conusweerstand als grafiek.
 
-Beide scripts zijn voor Rhino 8 geschreven en nog niet in Rhino getest.
+De scripts zijn voor Rhino 8 geschreven en nog niet in Rhino getest.
