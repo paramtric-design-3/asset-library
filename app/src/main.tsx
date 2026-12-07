@@ -3,7 +3,7 @@ import {Glyph} from './Glyph';
 import {Sources} from './Sources';
 import {LibraryToolbar} from './LibraryToolbar';
 import {useCatalogueBatch} from './useCatalogueBatch';
-import {joinPath,librarySource,missingFolders,pathKey,pickerStart,scanFolders,scanObjectFolders,sourcePaths,type SourceKind} from './sourceFolders';
+import {libraryLabel,productKinds,joinPath,librarySource,missingFolders,pathKey,pickerStart,scanFolders,scanObjectFolders,sourcePaths,type SourceKind} from './sourceFolders';
 import {Textures} from './Textures';
 import {Files} from './Files';
 import {Tools} from './Tools';
@@ -150,6 +150,8 @@ const objectFilters=[
 ].filter((filter):filter is {label:string;clear:()=>void}=>!!filter);
 const objectCard=(a:Asset)=><button key={a.id} className="object" onClick={()=>setSelected(a)}><Preview asset={a}/><span className="label"><strong>{catalogueTitle(a.name)}</strong>{cardCategory(a)&&<small>{cardCategory(a)}</small>}</span></button>;
 return <><header className="app-header"><button className="brand-icon" title="Asset Library" aria-label="Asset Library start" onClick={()=>setMode("browse")}><img src={logo} alt=""/></button><div className="header-controls"><details className="settings-menu"><summary title="Menu" aria-label="Menu"><Glyph kind="menu"/></summary><div className="settings-dropdown">
+ {/* On a narrow window the side navigation moves into this menu. */}
+ <div className="menu-libraries" role="group" aria-label="Bibliotheken"><span className="menu-heading">Objecten</span>{([...productKinds,'templates','resources','tools'] as SourceKind[]).map(kind=><button key={kind} className={productKinds.includes(kind)?'menu-child':undefined} aria-current={mode===kind||(kind==='objects'&&mode==='browse')?'page':undefined} onClick={e=>{openLibrary(kind);e.currentTarget.closest("details")?.removeAttribute("open")}}>{libraryLabel(kind)}</button>)}</div>
  <button onClick={e=>{setMode("browse");e.currentTarget.closest("details")?.removeAttribute("open")}}><Glyph kind="library"/>Bibliotheek</button>
  <button onClick={e=>{setMode("sources");e.currentTarget.closest("details")?.removeAttribute("open")}}><Glyph kind="folder"/>Mappen</button>
  <button onClick={e=>{setMode("removed");e.currentTarget.closest("details")?.removeAttribute("open")}}><Glyph kind="remove"/>Prullenbak</button>
