@@ -388,3 +388,5 @@ header .settings-menu .settings-dropdown button .glyph{width:14px;height:14px;co
  header .settings-menu .settings-dropdown .menu-libraries .menu-child{padding-left:26px}
  header .settings-menu .settings-dropdown .menu-libraries [aria-current=page]{font-weight:500}
 }
+/* The line under the header runs from the left edge of the search field to the right edge of the content, like the other rules. */
+.app-header{margin:0 var(--edge);padding-left:0;padding-right:0}
