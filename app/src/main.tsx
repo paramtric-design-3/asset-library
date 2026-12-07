@@ -55,7 +55,7 @@ const [linked,setLinked]=useState<Asset[]>([]);
 const [sourceRevision,setSourceRevision]=useState(0);
 const [missing,setMissing]=useState<Set<string>>(()=>new Set()),[folderCheck,setFolderCheck]=useState(0);const missingRef=useRef(missing);
 const sources=useMemo(()=>prefs.sources.filter(source=>pathKey(source.path)!==pathKey(prefs.library)),[prefs.sources,prefs.library]);
-const allSources=useMemo(()=>prefs.library?[librarySource(prefs.library,prefs.librarySubfolders,prefs.libraryKind),...sources]:sources,[prefs.library,prefs.librarySubfolders,sources]);
+const allSources=useMemo(()=>prefs.library?[librarySource(prefs.library,prefs.librarySubfolders,prefs.libraryKind),...sources]:sources,[prefs.library,prefs.librarySubfolders,prefs.libraryKind,sources]);
 const libraryExclude=useMemo(()=>Object.entries(prefs.librarySubfolders||{}).filter(([,kind])=>kind!=='objects').map(([name])=>name),[prefs.librarySubfolders]);
 const indexFolders=useMemo(()=>({objects2d:scanFolders('objects2d',allSources),materials:scanFolders('materials',allSources),templates:scanFolders('templates',allSources),resources:scanFolders('resources',allSources),tools:scanFolders('tools',allSources)}),[allSources]);
 const index=useLibraryIndex(desktop,indexFolders);
@@ -72,7 +72,7 @@ useEffect(()=>{
  if(!desktop)return;
  scanObjectFolders(prefs.library,prefs.sources,prefs.librarySubfolders,prefs.libraryKind).then(({items,errors})=>{if(active){setLinked(items);if(errors.length)setNotice(errors.join("\n"))}});
  return()=>{active=false};
-},[desktop,prefs.library,prefs.sources,prefs.librarySubfolders,sourceRevision]);
+},[desktop,prefs.library,prefs.sources,prefs.librarySubfolders,prefs.libraryKind,sourceRevision]);
 // Folders that cannot be found are marked on the Sources page instead of printing raw OS errors.
 useEffect(()=>{
  let active=true;

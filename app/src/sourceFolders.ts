@@ -107,11 +107,11 @@ type ModelFile = {name:string;path:string;relative:string;bytes:number};
 type IndexedModel = {asset:Asset;files:ModelFile[];primary:boolean};
 
 /** The main library as a source: it holds 3D objects unless linked to another library, except for subfolders assigned elsewhere. */
-export function librarySource(library:string,subfolders?:Record<string,SourceKind>,kind:SourceKind='objects'):SourceFolder {
+export function librarySource(library:string,subfolders?:Record<string,SourceKind>,kind:SourceKind|'unassigned'='objects'):SourceFolder {
  return {path:library,kind,...(subfolders&&Object.keys(subfolders).length?{subfolders}:{})};
 }
 
-export async function scanObjectFolders(library:string,sources:SourceFolder[],librarySubfolders?:Record<string,SourceKind>,libraryKind?:SourceKind) {
+export async function scanObjectFolders(library:string,sources:SourceFolder[],librarySubfolders?:Record<string,SourceKind>,libraryKind?:SourceKind|'unassigned') {
  const scans=new Map<string,ScanFolder>();
  for(const scan of scanFolders('objects',library?[librarySource(library,librarySubfolders,libraryKind),...sources]:sources))scans.set(pathKey(scan.path),scan);
  // Missing folders are marked on the Sources page; scanning them would only produce raw OS errors.
