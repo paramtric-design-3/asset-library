@@ -4,10 +4,10 @@ import {Fragment,useRef} from 'react';
 export type LinkOption={value:string;label:string;group?:string};
 
 /** The name of the linked library in small grey text, or Koppelen; a click opens a small menu in the style of the main menu; the chosen library is marked. */
-export function LinkMenu({label,value,options,onChange,linked,onRelocate,onUnlink,onTransfer}:{label:string;value:string;options:LinkOption[];onChange:(value:string)=>void;linked:boolean;onRelocate?:()=>void;onUnlink?:()=>void;onTransfer?:()=>void}) {
+export function LinkMenu({label,value,options,onChange,linked,onRelocate,onUnlink,onTransfer,quiet}:{quiet?:boolean;label:string;value:string;options:LinkOption[];onChange:(value:string)=>void;linked:boolean;onRelocate?:()=>void;onUnlink?:()=>void;onTransfer?:()=>void}) {
  const menu=useRef<HTMLDetailsElement>(null);
  const current=value&&options.find(option=>option.value===value)?.label||'';
- return <details className={'link-menu'+(linked?' linked':'')} ref={menu} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false}} onKeyDown={e=>{if(e.key==='Escape'&&e.currentTarget.open){e.preventDefault();e.currentTarget.open=false;e.currentTarget.querySelector('summary')?.focus()}}}>
+ return <details className={'link-menu'+(linked?' linked':'')+(quiet?' quiet':'')} ref={menu} onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))e.currentTarget.open=false}} onKeyDown={e=>{if(e.key==='Escape'&&e.currentTarget.open){e.preventDefault();e.currentTarget.open=false;e.currentTarget.querySelector('summary')?.focus()}}}>
   <summary title={label+': '+(current||'niet gekoppeld')} aria-label={label+': '+(current||'niet gekoppeld')}>{current||'Koppelen'}</summary>
   <div className="settings-dropdown link-options" role="menu">
    {options.map((option,index)=><Fragment key={option.value}>
