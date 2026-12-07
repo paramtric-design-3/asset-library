@@ -386,3 +386,7 @@ header .settings-menu summary{margin-right:-9px}
 .source-library .toolbar-actions .icon-action{margin-right:-8px}
 .link-menu.dots summary{margin-right:-7px}
 .attention-heading .source-expand{justify-items:end;margin-right:1px}
+/* Hernoemen en sorteren: a plain button beside the plus on Mappen. */
+.toolbar-actions .sort-button,.toolbar-actions .sort-menu summary.sort-button{display:inline-flex;align-items:center;width:auto;height:30px;margin:0;padding:0 12px;border:var(--rule-fine);border-radius:4px;background:none;color:var(--ink);font-size:12px;line-height:1;white-space:nowrap;cursor:pointer;list-style:none}
+.toolbar-actions .sort-button:hover,.toolbar-actions .sort-menu[open] summary.sort-button{background:var(--hover)}
+.toolbar-actions .sort-menu summary::-webkit-details-marker{display:none}
