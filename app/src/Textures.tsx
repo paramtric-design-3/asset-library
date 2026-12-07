@@ -7,10 +7,24 @@ import {useCatalogueBatch} from './useCatalogueBatch';
 import {catalogueTitle} from './assets';
 import {libraryLabel,pathKey,type ImageKind} from './sourceFolders';
 type Texture=ImageItem;
-export function TextureImage({folder,item,tile=false}:{folder:string;item:Texture;tile?:boolean}){
- const [url,setUrl]=useState(''),[error,setError]=useState(false);
- useEffect(()=>{let active=true,owned='';setUrl('');setError(false);invoke<number[]>('read_texture',{folder,relative:item.relative}).then(bytes=>{if(active){owned=URL.createObjectURL(new Blob([new Uint8Array(bytes)],/\.svg$/i.test(item.relative)?{type:'image/svg+xml'}:undefined));setUrl(owned)}}).catch(()=>{if(active)setError(true)});return()=>{active=false;if(owned)URL.revokeObjectURL(owned)}},[folder,item.relative,item.bytes]);
- return <div className={'texture-image'+(tile?' tiled':'')} style={tile&&url?{backgroundImage:'url('+url+')'}:undefined}>{error?'Geen voorbeeld':!url?'Laden…':!tile?<img src={url} alt={item.name} onError={()=>setError(true)}/>:null}</div>
+/** A texture picture. Tiles load a small Windows thumbnail once they scroll into view; the detail view loads the whole file.
+ * While it loads, the box shows the loading animation. */
+export function TextureImage({folder,item,tile=false,full=false}:{folder:string;item:Texture;tile?:boolean;full?:boolean}){
+ const box=useRef<HTMLDivElement>(null),[url,setUrl]=useState(''),[error,setError]=useState(false);
+ useEffect(()=>{
+  let active=true,owned='';setUrl('');setError(false);
+  const el=box.current;if(!el)return;
+  const load=()=>invoke<ArrayBuffer>(full||tile?'read_texture':'texture_thumbnail',{folder,relative:item.relative}).then(bytes=>{
+   if(!active)return;
+   const data=new Uint8Array(bytes),svg=/\.svg$/i.test(item.relative)&&data[0]!==0x89;
+   owned=URL.createObjectURL(new Blob([data],svg?{type:'image/svg+xml'}:undefined));setUrl(owned);
+  }).catch(()=>{if(active)setError(true)});
+  const watch=new IntersectionObserver(entries=>{if(entries.some(entry=>entry.isIntersecting)){watch.disconnect();void load()}},{rootMargin:'400px'});
+  watch.observe(el);
+  return()=>{active=false;watch.disconnect();if(owned)URL.revokeObjectURL(owned)};
+ },[folder,item.relative,item.bytes,full,tile]);
+ const loading=!url&&!error;
+ return <div ref={box} className={'texture-image'+(tile?' tiled':'')+(loading?' is-loading':'')} aria-busy={loading||undefined} style={tile&&url?{backgroundImage:'url('+url+')'}:undefined}>{error?'Geen voorbeeld':loading?<span className="visually-hidden">Laden…</span>:!tile?<img src={url} alt={item.name} onError={()=>setError(true)}/>:null}</div>
 }
 export function Textures({library,rows,status:scanStatus,onRefresh,hasFolders,onLink,desktop,query,clearQuery}:{library:ImageKind;rows:Texture[];status:string;onRefresh:()=>void;hasFolders:boolean;onLink:()=>void;desktop:boolean;query:string;clearQuery:()=>void}){
  const label=libraryLabel(library),scanning='Scannen van '+label.toLowerCase()+'…';
@@ -34,5 +48,5 @@ export function Textures({library,rows,status:scanStatus,onRefresh,hasFolders,on
    <select aria-label="Categorie" value={category} onChange={e=>setCategory(e.target.value)}><option value="">Alle categorieën</option>{[...new Set(rows.map(r=>r.category))].sort().map(c=><option key={c}>{c}</option>)}</select>
    <button onClick={()=>{setCategory("");clearQuery()}}>Filters wissen</button>
   </div></aside></div>
-  <p role="status" style={{whiteSpace:'pre-wrap'}}>{status}</p><section className={"catalogue-grid texture-grid"+viewClass(layout)} aria-label={label}>{filtered.slice(0,limit).map(item=><button className="object" key={pathKey(item.folder+"/"+item.relative)} onClick={()=>{setSelected(item);setTile(false)}}><TextureImage folder={item.folder} item={item}/><span className="label"><strong>{catalogueTitle(item.name)}</strong><small>{item.category}</small></span></button>)}</section>{!status&&hasFolders&&filtered.length===0&&<p>Geen resultaten. Probeer een andere zoekterm of wis de filters.</p>}{hasMore&&<div className="catalogue-marker" ref={marker} aria-hidden="true"/>}<dialog className="texture-sheet" ref={details} onClose={()=>setSelected(null)} aria-labelledby="texture-title">{selected&&<section className="asset-editor"><div className="catalogue-toolbar"><h2 id="texture-title">{selected.name}</h2><button onClick={()=>setSelected(null)}>Sluiten</button></div><TextureImage folder={selected.folder} item={selected} tile={tile}/><p>{selected.category} · {(selected.bytes/1048576).toFixed(2)} MB</p><button onClick={()=>setTile(v=>!v)}>{tile?'Enkele textuur':'Naadloos herhalen testen'}</button> <button onClick={()=>void copyPath()}>Bestandspad kopiëren</button><p className="library-path">{selected.folder}\\{selected.relative}</p></section>}</dialog></>}</main>
+  <p role="status" style={{whiteSpace:'pre-wrap'}}>{status}</p><section className={"catalogue-grid texture-grid"+viewClass(layout)} aria-label={label}>{filtered.slice(0,limit).map(item=><button className="object" key={pathKey(item.folder+"/"+item.relative)} onClick={()=>{setSelected(item);setTile(false)}}><TextureImage folder={item.folder} item={item}/><span className="label"><strong>{catalogueTitle(item.name)}</strong><small>{item.category}</small></span></button>)}</section>{!status&&hasFolders&&filtered.length===0&&<p>Geen resultaten. Probeer een andere zoekterm of wis de filters.</p>}{hasMore&&<div className="catalogue-marker" ref={marker} aria-hidden="true"/>}<dialog className="texture-sheet" ref={details} onClose={()=>setSelected(null)} aria-labelledby="texture-title">{selected&&<section className="asset-editor"><h2 id="texture-title">{catalogueTitle(selected.name)}</h2><TextureImage folder={selected.folder} item={selected} tile={tile} full/><p>{selected.category} · {(selected.bytes/1048576).toFixed(2)} MB</p><div className="texture-sheet-actions"><button onClick={()=>setTile(v=>!v)}>{tile?'Enkele textuur':'Naadloos herhalen testen'}</button><button onClick={()=>void copyPath()}>Bestandspad kopiëren</button></div><p className="library-path">{selected.folder.replace(/[\\/]$/,'')+'\\'+selected.relative}</p></section>}</dialog></>}</main>
 }

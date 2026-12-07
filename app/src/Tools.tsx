@@ -13,22 +13,22 @@ export const toolType=(item:ToolItem)=>({GH:'Grasshopper-definitie',GHX:'Grassho
 
 /** The tool's preview: the picture next to it, or the thumbnail Grasshopper saved in the file. Loaded once in view. */
 function ToolPreview({item,large=false}:{item:ToolItem;large?:boolean}) {
- const box=useRef<HTMLDivElement>(null),[url,setUrl]=useState('');
+ const box=useRef<HTMLDivElement>(null),[url,setUrl]=useState(''),[done,setDone]=useState(false);
  useEffect(()=>{
   let active=true,made='';const el=box.current;if(!el)return;
   const watch=new IntersectionObserver(entries=>{
    if(!entries.some(entry=>entry.isIntersecting))return;
    watch.disconnect();
-   invoke<number[]>('tool_thumbnail',{folder:item.root,relative:item.relative}).then(bytes=>{
+   invoke<ArrayBuffer>('tool_thumbnail',{folder:item.root,relative:item.relative}).then(bytes=>{
     if(!active)return;
     const data=new Uint8Array(bytes),type=data[0]===0xff?'image/jpeg':data[0]===0x52?'image/webp':'image/png';
     made=URL.createObjectURL(new Blob([data],{type}));setUrl(made);
-   },()=>undefined);
+   },()=>undefined).finally(()=>{if(active)setDone(true)});
   },{rootMargin:'400px'});
   watch.observe(el);
   return()=>{active=false;watch.disconnect();if(made)URL.revokeObjectURL(made)};
  },[item.root,item.relative,item.preview]);
- return <div className={'file-preview tool-preview'+(url?' tool-preview-image':'')+(large?' tool-preview-large':'')} ref={box}>{url?<img src={url} alt="" onError={()=>setUrl('')}/>:<span>{item.extension}</span>}</div>;
+ return <div className={'file-preview tool-preview'+(url?' tool-preview-image':'')+(large?' tool-preview-large':'')+(!done&&!url?' is-loading':'')} aria-busy={!done||undefined} ref={box}>{url?<img src={url} alt="" onError={()=>setUrl('')}/>:<span>{item.extension}</span>}</div>;
 }
 
 async function startTool(item:ToolItem,report:(message:string)=>void) {

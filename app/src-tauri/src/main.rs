@@ -46,6 +46,7 @@ fn main() {
             unpack::stop_volume,
             textures::scan_textures,
             textures::read_texture,
+            textures::texture_thumbnail,
             library_path,
             library::set_up_axis,
             library::scan_library,

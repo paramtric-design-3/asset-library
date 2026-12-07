@@ -14,7 +14,7 @@ const joinRelative=(dir:string,reference:string)=>{const parts=dir?dir.split('/'
 /** The file a map statement names, after options such as -bm 0.5 or -s 1 1 1. */
 function mapReference(value:string){const tokens=value.trim().split(/\s+/);let k=0;while(k<tokens.length-1&&/^-[a-z]/i.test(tokens[k])){k++;let taken=0;while(taken<3&&k<tokens.length-1&&/^(-?[\d.]+|on|off|[rgbmlz])$/i.test(tokens[k])){k++;taken++}}return tokens.slice(k).join(' ')}
 const mimeOf=(name:string)=>/\.jpe?g$/i.test(name)?'image/jpeg':/\.png$/i.test(name)?'image/png':/\.webp$/i.test(name)?'image/webp':/\.bmp$/i.test(name)?'image/bmp':'application/octet-stream';
-async function readLocal(source:ModelSource,relative:string){return new Uint8Array(await invoke<number[]>('read_model',{folder:source.folder,relative}))}
+async function readLocal(source:ModelSource,relative:string){return new Uint8Array(await invoke<ArrayBuffer>('read_model',{folder:source.folder,relative}))}
 /** Reads the OBJ's MTL and the textures it names from the local folder. Returns undefined when there is no MTL. */
 async function loadMaterials(objText:string,source:ModelSource,urls:string[]){
  const dir=source.relative.replace(/\\/g,'/').replace(/\/?[^/]*$/,'');

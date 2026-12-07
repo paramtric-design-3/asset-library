@@ -11,6 +11,9 @@ const libraryOptions=libraries.map(item=>({value:item.kind,label:item.label,grou
 const missingNote='Map niet gevonden. De map is mogelijk verplaatst, hernoemd of nog niet gesynchroniseerd.';
 type Listing={names:string[]}|{error:string};
 
+/** The library folder the app creates in its own data folder (AppData\Local\com.parametricdesign.objectarchive\library). */
+export function isStandardLibrary(path:string){return /[\\/]com\.parametricdesign\.objectarchive[\\/]library[\\/]?$/i.test(path)}
+
 export function Sources({desktop,library,librarySubfolders,libraryKind,onLibraryKind,onLibrarySubfolders,folders,missing,onChange,onLink,onChooseLibrary,linkPath,unpackFolder,onChooseUnpackFolder,onUnpacked}:{unpackFolder:string;onChooseUnpackFolder:()=>void;onUnpacked:()=>void;desktop:boolean;library:string;librarySubfolders?:Record<string,SourceKind>;libraryKind?:SourceKind;onLibraryKind:(kind:SourceKind)=>void;onLibrarySubfolders:(subfolders:Record<string,SourceKind>)=>void;folders:SourceFolder[];missing:Set<string>;onChange:(folders:SourceFolder[])=>void;onLink:()=>void;onChooseLibrary:()=>void;linkPath:string}) {
  const [pending,setPending]=useState('');
  const main=library?librarySource(library,librarySubfolders,libraryKind):null;
@@ -105,11 +108,11 @@ export function Sources({desktop,library,librarySubfolders,libraryKind,onLibrary
   </div>
   {!desktop?<p>Lokale mappen werken alleen in Asset Library Desktop.</p>:<>
    <ul className="source-folders" aria-label="Bibliotheekmappen">
-    {(()=>{const shown=!!main&&expanded.has(pathKey(library))&&!libraryMissing;return <li className={'source-row'+(libraryMissing?' missing':'')}>
+    {(()=>{const standard=isStandardLibrary(library),shown=!!main&&!standard&&expanded.has(pathKey(library))&&!libraryMissing;return <li className={'source-row'+(libraryMissing?' missing':'')}>
      <span className="source-main">
-      <span><strong>{library?folderName(library):'Map'}{main&&!libraryMissing&&<button type="button" className="source-expand" aria-expanded={shown} title={shown?'Submappen verbergen':'Submappen tonen'} aria-label={(shown?'Submappen verbergen van ':'Submappen tonen van ')+folderName(library)} onClick={()=>toggle(main)}><span className="library-chevron" aria-hidden="true"/></button>}</strong><small>{library||'Map niet beschikbaar'}</small>{libraryMissing&&<small className="source-missing-note">{missingNote} Kies de map opnieuw.</small>}</span>
+      <span><strong>{standard?'Standaard bibliotheek':library?folderName(library):'Map'}{main&&!libraryMissing&&!standard&&<button type="button" className="source-expand" aria-expanded={shown} title={shown?'Submappen verbergen':'Submappen tonen'} aria-label={(shown?'Submappen verbergen van ':'Submappen tonen van ')+folderName(library)} onClick={()=>toggle(main)}><span className="library-chevron" aria-hidden="true"/></button>}</strong><small>{library||'Map niet beschikbaar'}</small>{libraryMissing&&<small className="source-missing-note">{missingNote} Kies de map opnieuw.</small>}</span>
      </span>
-     {libraryMissing||!main?<span className="source-status"><span className="source-missing-label">Niet gevonden</span><button className="source-locate" onClick={onChooseLibrary}>Zoeken…</button></span>:<LinkMenu label={'Bibliotheek voor '+folderName(library)} value={main.kind} linked options={libraryOptions} onChange={value=>setKind(main,value as SourceKind)} onRelocate={onChooseLibrary}/>}
+     {standard&&!libraryMissing?null:libraryMissing||!main?<span className="source-status"><span className="source-missing-label">Niet gevonden</span><button className="source-locate" onClick={onChooseLibrary}>Zoeken…</button></span>:<LinkMenu label={'Bibliotheek voor '+folderName(library)} value={main.kind} linked options={libraryOptions} onChange={value=>setKind(main,value as SourceKind)} onRelocate={onChooseLibrary}/>}
      {shown&&main&&<ul className="source-subfolders" aria-label={"Submappen van "+folderName(library)}>{subfolderRows(main)}</ul>}
     </li>})()}
     {folders.map(folder=>{
@@ -132,12 +135,11 @@ export function Sources({desktop,library,librarySubfolders,libraryKind,onLibrary
     <h2 id="source-type-title">Kies een bibliotheek</h2>
     <p>{pending}</p>
     <div className="source-type-options">
-     <button onClick={()=>assign('objects')}>Objecten<small>3D objecten, 2D objecten en Materialen; per submap te verdelen met het link-icoon</small></button>
+     <button onClick={()=>assign('objects')}>Objecten</button>
      <button onClick={()=>assign('templates')}>Templates</button>
      <button onClick={()=>assign('resources')}>Bronnen</button>
-     <button onClick={()=>assign('tools')}>Tools<small>Grasshopper-definities (.gh, .ghx) en Rhino-scripts (.py, .rvb)</small></button>
+     <button onClick={()=>assign('tools')}>Tools</button>
     </div>
-    <button className="source-type-cancel" onClick={()=>dialog.current?.close()}>Annuleren</button>
    </dialog>
   </>}
  </main>;
