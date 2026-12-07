@@ -87,14 +87,14 @@ export function Transfer({source,library,onClose,onDone,onUnlink}:{source:Source
 
  return <main className="source-library transfer">
   <div className="catalogue-toolbar">
-   <div className="catalogue-heading"><h1>Overzetten naar standaard bibliotheek</h1></div>
+   <div className="catalogue-heading"><h1>Hernoemen en sorteren</h1></div>
    <div className="toolbar-actions"><button className="text-action" disabled={busy} onClick={onClose}>Terug naar Mappen</button></div>
   </div>
   <dl className="transfer-route">
    <dt>Van</dt><dd><code title={source.path}>{source.path}</code></dd>
    <dt>Naar</dt><dd><code title={library}>{library}</code></dd>
   </dl>
-  <p className="transfer-note">De bestanden worden gekopieerd; de originelen blijven staan. Controleer de nieuwe namen en doelmappen. Elke regel is aan te passen of uit te vinken. Na het overzetten staat de overzetting onder Overzettingen op de pagina Mappen, waar je hem ongedaan kunt maken.</p>
+  <p className="transfer-note">Asset Library geeft elk bestand een nieuwe naam en zet het in de juiste map van de standaard bibliotheek. De bestanden worden gekopieerd; de originelen blijven staan. Controleer de nieuwe namen en doelmappen. Elke regel is aan te passen of uit te vinken. Na het overzetten staat de overzetting onder Overzettingen op de pagina Mappen, waar je hem ongedaan kunt maken.</p>
 
   {error&&<p className="transfer-error" role="alert">De map kon niet worden gelezen: {error}</p>}
   {!items&&!error&&<p className="transfer-note" role="status">Bestanden lezen…</p>}
