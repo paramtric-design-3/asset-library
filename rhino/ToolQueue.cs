@@ -5,15 +5,15 @@ using System.Text.Json;
 using Rhino;
 using Rhino.Commands;
 using Rhino.Input;
-namespace ObjectArchive;
+namespace AssetLibraryRhino;
 
 /// <summary>
 /// Starts tools from the Asset Library desktop app. The app writes a small request file to
-/// %LOCALAPPDATA%\ObjectArchive\rhino-tools; this watcher opens the Grasshopper definition or runs the script.
+/// %LOCALAPPDATA%\AssetLibrary\rhino-tools; this watcher opens the Grasshopper definition or runs the script.
 /// listener.json tells the app that a Rhino with this plugin is running.
 /// </summary>
 internal static class ToolQueue {
- public static string Folder=>Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"ObjectArchive","rhino-tools");
+ public static string Folder=>Path.Combine(Library.DataFolder,"rhino-tools");
  static string Listener=>Path.Combine(Folder,"listener.json");
  static FileSystemWatcher? watcher;
  /// <summary>Requests older than this were meant for an earlier session and are dropped.</summary>
@@ -21,6 +21,7 @@ internal static class ToolQueue {
 
  public static void Start(){
   try{
+   Library.MigrateLegacyFolder();
    Directory.CreateDirectory(Folder);
    File.WriteAllText(Listener,JsonSerializer.Serialize(new{pid=Environment.ProcessId}));
    watcher=new FileSystemWatcher(Folder,"*.request"){NotifyFilter=NotifyFilters.FileName|NotifyFilters.LastWrite};

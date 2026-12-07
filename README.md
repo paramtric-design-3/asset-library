@@ -1,4 +1,4 @@
-# Object Archive
+# Asset Library
 
 Private architectural asset library for Rhino. The shared React frontend in app/ is the primary website and desktop interface, with editorial four-column catalogue, collapsible filters, separate management workspace and horizontal labels.
 
@@ -16,4 +16,4 @@ See app/README.md and rhino/README.md for setup and limitations. Models remain d
 - After separate release approval, manually run **Signed updater release** from `main`. Development builds are Actions artifacts and do not feed the stable updater.
 
 ## Tools
-The Tools library lists Grasshopper definitions (.gh, .ghx) and Rhino scripts (.py, .rvb) from folders linked to Tools. A JSON file with the same name adds description, inputs and plug-ins; an image with the same name, or the thumbnail Grasshopper stores in the file, is the preview. Starten in Rhino writes a request to `%LOCALAPPDATA%\ObjectArchive\rhino-tools`; the Rhino plugin (now loaded at startup) opens the definition in Grasshopper or runs the script, and the app starts Rhino first when no listening Rhino runs. See toolcollectie/README.md. Rhino runtime tests pending.
+The Tools library lists Grasshopper definitions (.gh, .ghx) and Rhino scripts (.py, .rvb) from folders linked to Tools. A JSON file with the same name adds description, inputs and plug-ins; an image with the same name, or the thumbnail Grasshopper stores in the file, is the preview. Starten in Rhino writes a request to `%LOCALAPPDATA%\AssetLibrary\rhino-tools`; the Rhino plugin (now loaded at startup) opens the definition in Grasshopper or runs the script, and the app starts Rhino first when no listening Rhino runs. See toolcollectie/README.md. Rhino runtime tests pending.

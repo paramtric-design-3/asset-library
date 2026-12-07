@@ -10,7 +10,7 @@ using Rhino.Input;
 using Rhino.Geometry;
 using Rhino.DocObjects;
 using Rhino.FileIO;
-namespace ObjectArchive;
+namespace AssetLibraryRhino;
 public class AssetPublish:Command{
  public override string EnglishName=>"AssetPublish";
  protected override Result RunCommand(RhinoDoc doc,RunMode mode){
