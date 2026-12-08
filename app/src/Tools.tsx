@@ -6,7 +6,6 @@ import {useCatalogueBatch} from './useCatalogueBatch';
 import {catalogueTitle} from './assets';
 import {Glyph,type GlyphKind} from './Glyph';
 import {matches,type ToolItem} from './useLibraryIndex';
-import {useLibraryView,viewClass} from './libraryView';
 import {fileSize} from './Files';
 import {LineTool} from './LineTool';
 import {SiteTool} from './SiteTool';
@@ -32,21 +31,14 @@ function BuiltinTile({tool,index,onOpen}:{tool:BuiltinTool;index:number;onOpen:(
  </button></li>;
 }
 
-/** The toolbox: built-in tools side by side, under a large heading. */
-function Toolkit({tools,onOpen}:{tools:BuiltinTool[];onOpen:(tool:BuiltinTool)=>()=>void}) {
- return <section className="toolkit" aria-labelledby="toolkit-title">
-  <div className="toolkit-rule"><span className="toolkit-pill"><span>01</span>In de app</span><small>{tools.length} {tools.length===1?'tool':'tools'}</small></div>
-  <div className="toolkit-intro">
-   <h2 id="toolkit-title"><span>Tekenen, meten</span><span>en analyseren</span><span>in de app</span></h2>
-   <p>Werkt zonder Rhino en zonder gekoppelde map. Elke tool opent een eigen werkvlak.</p>
-  </div>
-  <ol className="toolkit-row">{tools.map((tool,i)=><BuiltinTile key={tool.id} tool={tool} index={i+1} onOpen={onOpen(tool)}/>)}</ol>
- </section>;
-}
-
-/** Heading above the tools from linked folders. */
-function LinkedHeading({count}:{count?:number}) {
- return <div className="toolkit-rule toolkit-rule-linked"><span className="toolkit-pill"><span>02</span>Uit gekoppelde mappen</span><small>{count===undefined?'':count+' '+(count===1?'tool':'tools')+' · '}start in Rhino</small></div>;
+/** A tool from a linked folder as the same card: its line icon, numbered name, and category and file type.
+ * Opens its details, from where it starts in Rhino. */
+function LinkedTile({item,index,onOpen}:{item:ToolItem;index:number;onOpen:(item:ToolItem)=>void}) {
+ return <li><button type="button" className="toolkit-card" title={item.description||item.relative} onClick={()=>onOpen(item)}>
+  <Glyph kind={toolLogo(item)}/>
+  <strong><span>{index}.</span>{"\u00a0"+catalogueTitle(item.name)}</strong>
+  <small>{[item.category,toolType(item)].filter(Boolean).join(' · ')}</small>
+ </button></li>;
 }
 
 /** What a tool is, read from its file type. */
@@ -120,18 +112,9 @@ export function ToolTile({item,onOpen}:{item:ToolItem;onOpen:(item:ToolItem)=>vo
  </button>;
 }
 
-function ToolRow({item,onOpen,onNote}:{item:ToolItem;onOpen:(item:ToolItem)=>void;onNote:(message:string)=>void}) {
- return <li className="file-row">
-  <span className="file-type">{item.extension}</span>
-  <button type="button" className="file-name" title={'Details: '+item.relative} onClick={()=>onOpen(item)}><strong>{catalogueTitle(item.name)}</strong><small>{item.description||item.folder}</small></button>
-  <span className="file-size">{toolType(item)}</span>
-  <button type="button" className="file-reveal" onClick={()=>void startTool(item,onNote)}>Starten in Rhino</button>
- </li>;
-}
-
 export function Tools({rows,status,problems,onRefresh,hasFolders,onLink,desktop,query,clearQuery}:{rows:ToolItem[];status:string;problems?:ReactNode;onRefresh:()=>void;hasFolders:boolean;onLink:()=>void;desktop:boolean;query:string;clearQuery:()=>void}) {
  const [category,setCategory]=useState(''),[type,setType]=useState(''),[filtersOpen,setFiltersOpen]=useState(false),[note,setNote]=useState('');
- const layout=useLibraryView(),[open,setOpen]=useState<ToolItem|null>(null),[builtin,setBuiltin]=useState<BuiltinTool['id']|null>(null);
+ const [open,setOpen]=useState<ToolItem|null>(null),[builtin,setBuiltin]=useState<BuiltinTool['id']|null>(null);
  const group=(item:ToolItem)=>item.category||'Overig';
  const filtered=rows.filter(item=>(!category||group(item)===category)&&(!type||item.extension===type)&&matches(query,item.name,item.relative,item.description,item.category,...item.plugins));
  const {limit,marker,hasMore}=useCatalogueBatch(filtered.length,JSON.stringify(['tools',rows.length,query,category,type]));
@@ -144,12 +127,11 @@ export function Tools({rows,status,problems,onRefresh,hasFolders,onLink,desktop,
  if(builtin==='bodemonderzoek')return <SoilTool onClose={close}/>;
  if(builtin==='schaduwstudie')return <ShadowTool onClose={close}/>;
  const openBuiltin=(tool:BuiltinTool)=>()=>{setBuiltin(tool.id);window.scrollTo({top:0})};
+ const builtinTiles=builtins.map((tool,i)=><BuiltinTile key={tool.id} tool={tool} index={i+1} onOpen={openBuiltin(tool)}/>);
  return <main className="file-library tool-library">
   <LibraryToolbar title="Tools" count={filtered.length+builtins.length} library="tools" onRefresh={desktop?()=>{setNote('');onRefresh()}:undefined} refreshDisabled={!hasFolders||status.startsWith('Scannen')} filters={[query&&{label:'“'+query+'”',clear:clearQuery},category&&{label:category,clear:()=>setCategory('')},type&&{label:type,clear:()=>setType('')}].filter((f):f is {label:string;clear:()=>void}=>!!f)} onAdd={desktop?onLink:undefined} addLabel="Map koppelen" filtersOpen={filtersOpen} onFilters={()=>{if(!filtersOpen)window.scrollTo({top:0});setFiltersOpen(!filtersOpen)}}/>
   {!desktop?<>
-   {builtins.length>0&&<Toolkit tools={builtins} onOpen={openBuiltin}/>}
-   <LinkedHeading/>
-   <p className="toolkit-note">Tools uit gekoppelde mappen werken alleen in Asset Library Desktop.</p>
+   {builtins.length>0&&<ol className="toolkit-row">{builtinTiles}</ol>}
   </>:<>
    <div hidden={!filtersOpen}><aside className="sidebar"><div className="library-tools">
     <select aria-label="Categorie" value={category} onChange={e=>setCategory(e.target.value)}><option value="">Alle categorieën</option>{[...new Set([...rows.map(group),...builtinTools.map(tool=>tool.category)])].sort().map(name=><option key={name}>{name}</option>)}</select>
@@ -157,11 +139,7 @@ export function Tools({rows,status,problems,onRefresh,hasFolders,onLink,desktop,
     <button onClick={()=>{setCategory('');setType('');clearQuery()}}>Filters wissen</button>
    </div></aside></div>
    {problems}{(note||status)&&<p role="status" className="scan-status">{note||status}</p>}
-   {builtins.length>0&&<Toolkit tools={builtins} onOpen={openBuiltin}/>}
-   {(hasFolders||filtered.length>0)&&<LinkedHeading count={filtered.length}/>}
-   {items.length>0&&(layout.layout==='list'?<ul className="file-list">{items.map(item=><ToolRow key={item.root+'/'+item.relative} item={item} onOpen={setOpen} onNote={setNote}/>)}</ul>:
-    <div className={'catalogue-grid texture-grid file-grid tool-grid'+viewClass(layout)}>{items.map(item=><ToolTile key={item.root+'/'+item.relative} item={item} onOpen={setOpen}/>)}</div>)}
-   {!hasFolders&&<><LinkedHeading/><p className="toolkit-note">Er is nog geen map gekoppeld aan Tools. Koppel een map met Grasshopper-definities (.gh, .ghx) of Rhino-scripts (.py, .rvb) op de pagina Mappen.</p></>}
+   {(builtins.length>0||items.length>0)&&<ol className="toolkit-row">{builtinTiles}{items.map((item,i)=><LinkedTile key={item.root+'/'+item.relative} item={item} index={builtins.length+i+1} onOpen={setOpen}/>)}</ol>}
    {!status&&hasFolders&&!filtered.length&&!builtins.length&&<p>Geen resultaten.</p>}
    {hasMore&&<div className="catalogue-marker" ref={marker} aria-hidden="true"/>}
    {open&&<ToolSheet key={open.root+'/'+open.relative} item={open} onClose={()=>setOpen(null)}/>}
