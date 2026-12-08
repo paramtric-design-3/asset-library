@@ -614,3 +614,10 @@ dialog.texture-sheet .texture-maps button[aria-pressed=true]{color:var(--ink);te
 .toolkit-card strong span{font-family:var(--font-mono);font-size:12px}
 .toolkit-card small{margin-top:auto;padding-top:24px;font-size:11px;line-height:1.4;color:var(--ink-70)}
 
+/* DWG and DXF drawn from their own lines: sharp at every size, so the viewer fills the space without pixel scaling. */
+.viewer-drawing.viewer-vector img{image-rendering:auto;min-width:0;min-height:0}
+/* A drawing that cannot be read: a line icon with the file type under it. */
+.file-preview-cad{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.file-preview-cad .glyph{width:44px;height:44px;color:var(--ink-70)}
+.view-list .file-preview-cad .glyph{width:24px;height:24px}
+.view-list .file-preview-cad{gap:2px}
