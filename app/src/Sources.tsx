@@ -18,7 +18,7 @@ type Listing={names:string[]}|{error:string};
 /** The library folder the app creates in its own data folder (AppData\Local\com.parametricdesign.objectarchive\library). */
 export function isStandardLibrary(path:string){return /[\\/]com\.parametricdesign\.objectarchive[\\/]library[\\/]?$/i.test(path)}
 
-export function Sources({onTidied,desktop,library,librarySubfolders,libraryKind,onLibraryKind,onLibrarySubfolders,folders,missing,onChange,onLink,onChooseLibrary,linkPath,unpackFolder,onChooseUnpackFolder,onUnpacked}:{onTidied:(plan:TidyPlan)=>void;unpackFolder:string;onChooseUnpackFolder:()=>void;onUnpacked:()=>void;desktop:boolean;library:string;librarySubfolders?:Record<string,SourceKind>;libraryKind?:SourceKind|'unassigned';onLibraryKind:(kind:SourceKind|'unassigned')=>void;onLibrarySubfolders:(subfolders:Record<string,SourceKind>)=>void;folders:SourceFolder[];missing:Set<string>;onChange:(folders:SourceFolder[])=>void;onLink:()=>void;onChooseLibrary:()=>void;linkPath:string}) {
+export function Sources({onTidied,desktop,library,librarySubfolders,libraryKind,onLibraryKind,onLibrarySubfolders,folders,missing,onChange,onLink,onChooseLibrary,onUnlinkLibrary,linkPath,unpackFolder,onChooseUnpackFolder,onUnpacked}:{onTidied:(plan:TidyPlan)=>void;unpackFolder:string;onChooseUnpackFolder:()=>void;onUnpacked:()=>void;desktop:boolean;library:string;librarySubfolders?:Record<string,SourceKind>;libraryKind?:SourceKind|'unassigned';onLibraryKind:(kind:SourceKind|'unassigned')=>void;onLibrarySubfolders:(subfolders:Record<string,SourceKind>)=>void;folders:SourceFolder[];missing:Set<string>;onChange:(folders:SourceFolder[])=>void;onLink:()=>void;onChooseLibrary:()=>void;onUnlinkLibrary:()=>void;linkPath:string}) {
  const [pending,setPending]=useState('');
  const main=library?librarySource(library,librarySubfolders,libraryKind):null;
  // The main library and folders split per subfolder start expanded, so their subfolders are visible.
@@ -125,7 +125,7 @@ export function Sources({onTidied,desktop,library,librarySubfolders,libraryKind,
     // Only a subfolder with its own library shows the link icon; the others show it on hover.
     return <li key={name} className={own?'source-own':'source-inherit'}>
      <span><strong><Glyph kind="folder"/>{name}</strong></span>
-     <LinkMenu label={'Bibliotheek voor '+name} value={own?.[1]||''} linked={!!own||folder.kind!=='unassigned'} options={options} onChange={value=>setSubfolder(folder,own?.[0]||name,value as SourceKind|'')}/>
+     <LinkMenu label={'Bibliotheek voor '+name} value={own?.[1]||''} linked={!!own||folder.kind!=='unassigned'} options={options} onChange={value=>setSubfolder(folder,own?.[0]||name,value as SourceKind|'')} onUnlink={own&&folder.kind==='unassigned'?()=>setSubfolder(folder,own[0],''):undefined}/>
     </li>;
    })}
    {gone.map(name=><li key={name} className="missing">
@@ -145,7 +145,7 @@ export function Sources({onTidied,desktop,library,librarySubfolders,libraryKind,
      <span className="source-main">
       <span><strong>{main&&!libraryMissing&&!standard?<button type="button" className="source-expand" aria-expanded={shown} title={shown?'Submappen verbergen':'Submappen tonen'} aria-label={(shown?'Submappen verbergen van ':'Submappen tonen van ')+folderName(library)} onClick={()=>toggle(main)}><span className="library-chevron" aria-hidden="true"/></button>:<span className="tree-space" aria-hidden="true"/>}<Glyph kind="folder"/>{standard?'Standaard bibliotheek':library?folderName(library):'Map'}</strong><small>{library||'Map niet beschikbaar'}</small>{libraryMissing&&<small className="source-missing-note">{missingNote} Kies de map opnieuw.</small>}</span>
      </span>
-     {standard&&!libraryMissing?null:libraryMissing||!main?<span className="source-status"><span className="source-missing-label">Niet gevonden</span><button className="source-locate" onClick={onChooseLibrary}>Zoeken…</button></span>:<LinkMenu label={'Bibliotheek voor '+folderName(library)} value={main.kind==='unassigned'?'':main.kind} linked={main.kind!=='unassigned'} quiet={main.kind==='unassigned'&&!!Object.keys(main.subfolders||{}).length} options={libraryOptions} onChange={value=>setKind(main,(value||'unassigned') as SourceKind|'unassigned')} onRelocate={onChooseLibrary} dots hideLink={!!Object.keys(main.subfolders||{}).length}/>}
+     {standard&&!libraryMissing?null:libraryMissing||!main?<span className="source-status"><span className="source-missing-label">Niet gevonden</span><button className="source-locate" onClick={onChooseLibrary}>Zoeken…</button></span>:<LinkMenu label={'Bibliotheek voor '+folderName(library)} value={main.kind==='unassigned'?'':main.kind} linked={main.kind!=='unassigned'} quiet={main.kind==='unassigned'&&!!Object.keys(main.subfolders||{}).length} options={libraryOptions} onChange={value=>setKind(main,(value||'unassigned') as SourceKind|'unassigned')} onRelocate={onChooseLibrary} onUnlink={onUnlinkLibrary} dots hideLink={!!Object.keys(main.subfolders||{}).length}/>}
      {shown&&main&&<ul className="source-subfolders" aria-label={"Submappen van "+folderName(library)}>{subfolderRows(main)}</ul>}
     </li>})()}
     {folders.map(folder=>{
