@@ -4,7 +4,7 @@ import {invoke} from '@tauri-apps/api/core';
 import {LibraryToolbar} from './LibraryToolbar';
 import {useCatalogueBatch} from './useCatalogueBatch';
 import {catalogueTitle} from './assets';
-import {Glyph} from './Glyph';
+import {Glyph,type GlyphKind} from './Glyph';
 import {matches,type ToolItem} from './useLibraryIndex';
 import {useLibraryView,viewClass} from './libraryView';
 import {fileSize} from './Files';
@@ -12,7 +12,12 @@ import {fileSize} from './Files';
 /** What a tool is, read from its file type. */
 export const toolType=(item:ToolItem)=>({GH:'Grasshopper-definitie',GHX:'Grasshopper-definitie (XML)',PY:'Python-script',RVB:'RhinoScript'} as Record<string,string>)[item.extension]||item.extension;
 
-/** The tool's preview: the picture next to it, or the thumbnail Grasshopper saved in the file. Loaded once in view. */
+/** Placeholder logo until the tool has its own: a line icon for the category, otherwise for the file type. */
+const categoryLogos:Record<string,GlyphKind>={analyse:'sun',bodem:'layers',omgeving:'buildings',weergave:'eye'};
+export const toolLogo=(item:ToolItem):GlyphKind=>categoryLogos[item.category.trim().toLowerCase()]||(item.extension.startsWith('GH')?'nodes':'script');
+
+/** The tool's logo: the picture next to it or named in its JSON file, the thumbnail Grasshopper saved in the file,
+ * or else a placeholder line icon. Loaded once in view. */
 function ToolPreview({item,large=false}:{item:ToolItem;large?:boolean}) {
  const box=useRef<HTMLDivElement>(null),[url,setUrl]=useState(''),[done,setDone]=useState(false);
  useEffect(()=>{
@@ -22,14 +27,14 @@ function ToolPreview({item,large=false}:{item:ToolItem;large?:boolean}) {
    watch.disconnect();
    invoke<ArrayBuffer>('tool_thumbnail',{folder:item.root,relative:item.relative}).then(bytes=>{
     if(!active)return;
-    const data=new Uint8Array(bytes),type=data[0]===0xff?'image/jpeg':data[0]===0x52?'image/webp':'image/png';
+    const data=new Uint8Array(bytes),type=item.preview?.toLowerCase().endsWith('.svg')?'image/svg+xml':data[0]===0xff?'image/jpeg':data[0]===0x52?'image/webp':'image/png';
     made=URL.createObjectURL(new Blob([data],{type}));setUrl(made);
    },()=>undefined).finally(()=>{if(active)setDone(true)});
   },{rootMargin:'400px'});
   watch.observe(el);
   return()=>{active=false;watch.disconnect();if(made)URL.revokeObjectURL(made)};
  },[item.root,item.relative,item.preview]);
- return <div className={'file-preview tool-preview'+(url?' tool-preview-image':'')+(large?' tool-preview-large':'')+(!done&&!url?' is-loading':'')} aria-busy={!done||undefined} ref={box}>{url?<img src={url} alt="" onError={()=>setUrl('')}/>:<span>{item.extension}</span>}</div>;
+ return <div className={'file-preview tool-preview'+(url?' tool-preview-image':'')+(large?' tool-preview-large':'')+(!done&&!url?' is-loading':'')} aria-busy={!done||undefined} ref={box}>{url?<img src={url} alt="" onError={()=>setUrl('')}/>:done&&<Glyph kind={toolLogo(item)}/>}</div>;
 }
 
 async function startTool(item:ToolItem,report:(message:string)=>void) {
@@ -90,8 +95,8 @@ export function Tools({rows,status,problems,onRefresh,hasFolders,onLink,desktop,
  const group=(item:ToolItem)=>item.category||'Overig';
  const filtered=rows.filter(item=>(!category||group(item)===category)&&(!type||item.extension===type)&&matches(query,item.name,item.relative,item.description,item.category,...item.plugins));
  const {limit,marker,hasMore}=useCatalogueBatch(filtered.length,JSON.stringify(['tools',rows.length,query,category,type]));
- const groups=[...filtered.slice(0,limit).reduce((map,item)=>map.set(group(item),[...(map.get(group(item))||[]),item]),new Map<string,ToolItem[]>())]
-  .sort(([a],[b])=>a==='Overig'?1:b==='Overig'?-1:a.localeCompare(b,'nl',{numeric:true}));
+ const items=filtered.slice().sort((a,b)=>catalogueTitle(a.name).localeCompare(catalogueTitle(b.name),'nl',{numeric:true})).slice(0,limit);
+
  return <main className="file-library tool-library">
   <LibraryToolbar title="Tools" count={filtered.length} library="tools" onRefresh={desktop?()=>{setNote('');onRefresh()}:undefined} refreshDisabled={!hasFolders||status.startsWith('Scannen')} filters={[query&&{label:'“'+query+'”',clear:clearQuery},category&&{label:category,clear:()=>setCategory('')},type&&{label:type,clear:()=>setType('')}].filter((f):f is {label:string;clear:()=>void}=>!!f)} onAdd={desktop?onLink:undefined} addLabel="Map koppelen" filtersOpen={filtersOpen} onFilters={()=>{if(!filtersOpen)window.scrollTo({top:0});setFiltersOpen(!filtersOpen)}}/>
   {!desktop?<p>Tools werken alleen in Asset Library Desktop.</p>:<>
@@ -102,11 +107,8 @@ export function Tools({rows,status,problems,onRefresh,hasFolders,onLink,desktop,
     <button onClick={()=>{setCategory('');setType('');clearQuery()}}>Filters wissen</button>
    </div></aside></div>
    {problems}{(note||status)&&<p role="status" className="scan-status">{note||status}</p>}
-   {groups.map(([name,items])=><section key={name} className="file-group" aria-label={name}>
-    <h2 className="file-group-title">{name}</h2>
-    {layout.layout==='list'?<ul className="file-list">{items.map(item=><ToolRow key={item.root+'/'+item.relative} item={item} onOpen={setOpen} onNote={setNote}/>)}</ul>:
-     <div className={'catalogue-grid texture-grid file-grid'+viewClass(layout)}>{items.map(item=><ToolTile key={item.root+'/'+item.relative} item={item} onOpen={setOpen}/>)}</div>}
-   </section>)}
+   {items.length>0&&(layout.layout==='list'?<ul className="file-list">{items.map(item=><ToolRow key={item.root+'/'+item.relative} item={item} onOpen={setOpen} onNote={setNote}/>)}</ul>:
+    <div className={'catalogue-grid texture-grid file-grid tool-grid'+viewClass(layout)}>{items.map(item=><ToolTile key={item.root+'/'+item.relative} item={item} onOpen={setOpen}/>)}</div>)}
    {!status&&hasFolders&&!filtered.length&&<p>Geen resultaten.</p>}
    {hasMore&&<div className="catalogue-marker" ref={marker} aria-hidden="true"/>}
    {open&&<ToolSheet key={open.root+'/'+open.relative} item={open} onClose={()=>setOpen(null)}/>}
