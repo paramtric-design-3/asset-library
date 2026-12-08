@@ -123,7 +123,7 @@ header .settings-menu{position:relative;margin-left:auto} .settings-menu summary
 .removed-objects li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:var(--rule-fine)}
 
 .glyph{display:inline-block;width:var(--icon-size);height:var(--icon-size);flex:none;background:currentColor;mask-repeat:no-repeat;vertical-align:middle}
-.texture-grid .texture-image{aspect-ratio:4/5}
+.texture-grid .texture-image{aspect-ratio:1}
 
 .object-sheet .sheet-bin,.sheet-top .sheet-close{display:grid;place-items:center;width:34px;height:34px;padding:0;border:0;border-radius:6px}.sheet-bin,.bin-delete{color:#b42328}
 .object-sheet .sheet-bin:hover,.bin-delete:hover{background:#fceced}
