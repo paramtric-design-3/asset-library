@@ -318,3 +318,16 @@ mod tests {
         assert_eq!(gh_thumbnail(&compressed.finish().unwrap()).unwrap(), png);
     }
 }
+
+/// Saves a drawing made by a built-in tool (Foto naar lijnen) to the place chosen in the save dialog.
+/// Only SVG and DXF, at most 200 MB.
+#[tauri::command]
+pub async fn save_drawing(target: String, contents: String) -> Result<(), String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let target = PathBuf::from(target);
+        if !target.is_absolute() { return Err("Kies een volledige doelmap".into()) }
+        if !matches!(extension(&target).as_str(), "svg" | "dxf") { return Err("Alleen SVG en DXF kunnen worden opgeslagen".into()) }
+        if contents.len() > 200 * 1024 * 1024 { return Err("De tekening is te groot om op te slaan".into()) }
+        std::fs::write(&target, contents).map_err(|e| e.to_string())
+    }).await.map_err(|e| e.to_string())?
+}
