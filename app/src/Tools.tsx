@@ -15,28 +15,38 @@ import {ShadowTool} from './ShadowTool';
 
 /** Tools built into the app itself: they run without Rhino and without a linked folder, side by side with the
  * tools from linked folders. Each opens its own workspace on the Tools page. */
-type BuiltinTool={id:'foto-naar-lijnen'|'omgeving'|'bodemonderzoek'|'schaduwstudie';name:string;category:string;description:string;logo:GlyphKind};
+type BuiltinTool={id:'foto-naar-lijnen'|'omgeving'|'bodemonderzoek'|'schaduwstudie';name:string;category:string;description:string;short:string;logo:GlyphKind};
 const builtinTools:BuiltinTool[]=[
- {id:'foto-naar-lijnen',name:'Foto naar lijnen',category:'Tekenen',logo:'trace',description:'Zet een foto om in een lijntekening, met de omtrek van het onderwerp als gesloten vorm. Opslaan als SVG of DXF.'},
- {id:'omgeving',name:'Omgeving importeren',category:'Omgeving',logo:'buildings',description:'Haalt gebouwen, wegen en water rond een adres op uit OpenStreetMap. Opslaan als plattegrond (DXF, SVG) of als 3D-volumes (DXF, OBJ).'},
- {id:'bodemonderzoek',name:'Bodemonderzoek',category:'Bodem',logo:'layers',description:'Zoekt sonderingen en geotechnische boringen rond een adres in de Basisregistratie Ondergrond, met conusweerstand en grondlagen. Opslaan als DXF, SVG of CSV.'},
- {id:'schaduwstudie',name:'Schaduwstudie',category:'Analyse',logo:'sun',description:'Zonnestand en schaduw van de omliggende gebouwen en een eigen volume, per datum en tijd. Opslaan als DXF met een laag per tijdstap.'},
+ {id:'foto-naar-lijnen',name:'Foto naar lijnen',short:'Foto naar lijntekening, als SVG of DXF.',category:'Tekenen',logo:'trace',description:'Zet een foto om in een lijntekening, met de omtrek van het onderwerp als gesloten vorm. Opslaan als SVG of DXF.'},
+ {id:'omgeving',name:'Omgeving importeren',short:'Gebouwen, wegen en water uit OpenStreetMap.',category:'Omgeving',logo:'buildings',description:'Haalt gebouwen, wegen en water rond een adres op uit OpenStreetMap. Opslaan als plattegrond (DXF, SVG) of als 3D-volumes (DXF, OBJ).'},
+ {id:'bodemonderzoek',name:'Bodemonderzoek',short:'Sonderingen en boringen uit de BRO.',category:'Bodem',logo:'layers',description:'Zoekt sonderingen en geotechnische boringen rond een adres in de Basisregistratie Ondergrond, met conusweerstand en grondlagen. Opslaan als DXF, SVG of CSV.'},
+ {id:'schaduwstudie',name:'Schaduwstudie',short:'Zonnestand en schaduw per datum en tijd.',category:'Analyse',logo:'sun',description:'Zonnestand en schaduw van de omliggende gebouwen en een eigen volume, per datum en tijd. Opslaan als DXF met een laag per tijdstap.'},
 ];
 
-function BuiltinTile({tool,onOpen}:{tool:BuiltinTool;onOpen:()=>void}) {
- return <button type="button" className="object file-tile tool-tile" title={tool.description} onClick={onOpen}>
-  <div className="file-preview tool-preview"><Glyph kind={tool.logo}/></div>
-  <span className="label"><strong>{tool.name}</strong><small>{tool.category} · In de app</small></span>
- </button>;
+/** A built-in tool as a tall, narrow card: icon, numbered name and a short line at the bottom. Opens its own workspace. */
+function BuiltinTile({tool,index,onOpen}:{tool:BuiltinTool;index:number;onOpen:()=>void}) {
+ return <li><button type="button" className="toolkit-card" title={tool.description} onClick={onOpen}>
+  <Glyph kind={tool.logo}/>
+  <strong><span>{index}.</span>{"\u00a0"+tool.name}</strong>
+  <small>{tool.short}</small>
+ </button></li>;
 }
 
-function BuiltinRow({tool,onOpen}:{tool:BuiltinTool;onOpen:()=>void}) {
- return <li className="file-row">
-  <span className="file-type">APP</span>
-  <button type="button" className="file-name" title={tool.description} onClick={onOpen}><strong>{tool.name}</strong><small>{tool.description}</small></button>
-  <span className="file-size">In de app</span>
-  <button type="button" className="file-reveal" onClick={onOpen}>Openen</button>
- </li>;
+/** The toolbox: built-in tools side by side, under a large heading. */
+function Toolkit({tools,onOpen}:{tools:BuiltinTool[];onOpen:(tool:BuiltinTool)=>()=>void}) {
+ return <section className="toolkit" aria-labelledby="toolkit-title">
+  <div className="toolkit-rule"><span className="toolkit-pill"><span>01</span>In de app</span><small>{tools.length} {tools.length===1?'tool':'tools'}</small></div>
+  <div className="toolkit-intro">
+   <h2 id="toolkit-title"><span>Tekenen, meten</span><span>en analyseren</span><span>in de app</span></h2>
+   <p>Werkt zonder Rhino en zonder gekoppelde map. Elke tool opent een eigen werkvlak.</p>
+  </div>
+  <ol className="toolkit-row">{tools.map((tool,i)=><BuiltinTile key={tool.id} tool={tool} index={i+1} onOpen={onOpen(tool)}/>)}</ol>
+ </section>;
+}
+
+/** Heading above the tools from linked folders. */
+function LinkedHeading({count}:{count?:number}) {
+ return <div className="toolkit-rule toolkit-rule-linked"><span className="toolkit-pill"><span>02</span>Uit gekoppelde mappen</span><small>{count===undefined?'':count+' '+(count===1?'tool':'tools')+' · '}start in Rhino</small></div>;
 }
 
 /** What a tool is, read from its file type. */
@@ -134,22 +144,24 @@ export function Tools({rows,status,problems,onRefresh,hasFolders,onLink,desktop,
  if(builtin==='bodemonderzoek')return <SoilTool onClose={close}/>;
  if(builtin==='schaduwstudie')return <ShadowTool onClose={close}/>;
  const openBuiltin=(tool:BuiltinTool)=>()=>{setBuiltin(tool.id);window.scrollTo({top:0})};
- const builtinTiles=builtins.map(tool=><BuiltinTile key={tool.id} tool={tool} onOpen={openBuiltin(tool)}/>);
  return <main className="file-library tool-library">
   <LibraryToolbar title="Tools" count={filtered.length+builtins.length} library="tools" onRefresh={desktop?()=>{setNote('');onRefresh()}:undefined} refreshDisabled={!hasFolders||status.startsWith('Scannen')} filters={[query&&{label:'“'+query+'”',clear:clearQuery},category&&{label:category,clear:()=>setCategory('')},type&&{label:type,clear:()=>setType('')}].filter((f):f is {label:string;clear:()=>void}=>!!f)} onAdd={desktop?onLink:undefined} addLabel="Map koppelen" filtersOpen={filtersOpen} onFilters={()=>{if(!filtersOpen)window.scrollTo({top:0});setFiltersOpen(!filtersOpen)}}/>
   {!desktop?<>
-   {builtins.length>0&&<div className={'catalogue-grid texture-grid file-grid tool-grid'+viewClass(layout)}>{builtinTiles}</div>}
-   <p>Tools uit gekoppelde mappen werken alleen in Asset Library Desktop.</p>
+   {builtins.length>0&&<Toolkit tools={builtins} onOpen={openBuiltin}/>}
+   <LinkedHeading/>
+   <p className="toolkit-note">Tools uit gekoppelde mappen werken alleen in Asset Library Desktop.</p>
   </>:<>
-   {!hasFolders&&<p>Er is nog geen map gekoppeld aan Tools. Koppel een map met Grasshopper-definities (.gh, .ghx) of Rhino-scripts (.py, .rvb) op de pagina Mappen.</p>}
    <div hidden={!filtersOpen}><aside className="sidebar"><div className="library-tools">
     <select aria-label="Categorie" value={category} onChange={e=>setCategory(e.target.value)}><option value="">Alle categorieën</option>{[...new Set([...rows.map(group),...builtinTools.map(tool=>tool.category)])].sort().map(name=><option key={name}>{name}</option>)}</select>
     <select aria-label="Bestandstype" value={type} onChange={e=>setType(e.target.value)}><option value="">Alle bestandstypen</option>{[...new Set(rows.map(item=>item.extension))].sort().map(ext=><option key={ext}>{ext}</option>)}</select>
     <button onClick={()=>{setCategory('');setType('');clearQuery()}}>Filters wissen</button>
    </div></aside></div>
    {problems}{(note||status)&&<p role="status" className="scan-status">{note||status}</p>}
-   {(items.length>0||builtins.length>0)&&(layout.layout==='list'?<ul className="file-list">{builtins.map(tool=><BuiltinRow key={tool.id} tool={tool} onOpen={openBuiltin(tool)}/>)}{items.map(item=><ToolRow key={item.root+'/'+item.relative} item={item} onOpen={setOpen} onNote={setNote}/>)}</ul>:
-    <div className={'catalogue-grid texture-grid file-grid tool-grid'+viewClass(layout)}>{builtinTiles}{items.map(item=><ToolTile key={item.root+'/'+item.relative} item={item} onOpen={setOpen}/>)}</div>)}
+   {builtins.length>0&&<Toolkit tools={builtins} onOpen={openBuiltin}/>}
+   {(hasFolders||filtered.length>0)&&<LinkedHeading count={filtered.length}/>}
+   {items.length>0&&(layout.layout==='list'?<ul className="file-list">{items.map(item=><ToolRow key={item.root+'/'+item.relative} item={item} onOpen={setOpen} onNote={setNote}/>)}</ul>:
+    <div className={'catalogue-grid texture-grid file-grid tool-grid'+viewClass(layout)}>{items.map(item=><ToolTile key={item.root+'/'+item.relative} item={item} onOpen={setOpen}/>)}</div>)}
+   {!hasFolders&&<><LinkedHeading/><p className="toolkit-note">Er is nog geen map gekoppeld aan Tools. Koppel een map met Grasshopper-definities (.gh, .ghx) of Rhino-scripts (.py, .rvb) op de pagina Mappen.</p></>}
    {!status&&hasFolders&&!filtered.length&&!builtins.length&&<p>Geen resultaten.</p>}
    {hasMore&&<div className="catalogue-marker" ref={marker} aria-hidden="true"/>}
    {open&&<ToolSheet key={open.root+'/'+open.relative} item={open} onClose={()=>setOpen(null)}/>}
