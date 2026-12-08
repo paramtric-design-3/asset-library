@@ -5,7 +5,7 @@ use std::{fs, io::Read, path::{Path, PathBuf}};
 
 /// File types that count as a tool.
 const TOOL_TYPES: [&str; 4] = ["gh", "ghx", "py", "rvb"];
-const IMAGE_TYPES: [&str; 4] = ["png", "jpg", "jpeg", "webp"];
+const IMAGE_TYPES: [&str; 5] = ["png", "jpg", "jpeg", "webp", "svg"];
 const LIMIT: usize = 5000;
 
 /// Metadata from a JSON file next to the tool with the same name, such as `Schaduwstudie.json`.
@@ -20,6 +20,20 @@ struct Sidecar {
     #[serde(alias = "invoer")] inputs: Option<Vec<String>>,
     plugins: Option<Vec<String>>,
     rhino: Option<String>,
+    /// A picture used as the tool's logo, relative to the tool's folder, such as `logo's/schaduw.svg`.
+    logo: Option<String>,
+}
+
+fn sidecar(p: &Path) -> Sidecar {
+    fs::read_to_string(p.with_extension("json")).ok().and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default()
+}
+
+/// The tool's logo: the picture named in its JSON file, otherwise a picture next to it with the same name.
+/// A named picture must lie inside the library folder.
+fn logo(base: &Path, p: &Path, named: Option<&str>) -> Option<PathBuf> {
+    let named = named.map(str::trim).filter(|n| !n.is_empty()).and_then(|n| p.parent()?.join(n.replace('\\', "/")).canonicalize().ok())
+        .filter(|found| found.starts_with(base) && found.is_file() && IMAGE_TYPES.contains(&extension(found).as_str()));
+    named.or_else(|| sibling_image(p))
 }
 
 /// One tool as the app shows it.
@@ -61,8 +75,8 @@ pub async fn scan_tools(folder: String, exclude: Option<Vec<String>>) -> Result<
                 let p = dir.join(&file.name);
                 if crate::files::hidden(&file.name) || !TOOL_TYPES.contains(&extension(&p).as_str()) { continue }
                 let relative = p.strip_prefix(&base).map_err(|e| e.to_string())?;
-                let meta: Sidecar = fs::read_to_string(p.with_extension("json")).ok()
-                    .and_then(|text| serde_json::from_str(&text).ok()).unwrap_or_default();
+                let meta = sidecar(&p);
+                let logo = logo(&base, &p, meta.logo.as_deref());
                 let folder = relative.parent().map(|f| f.to_string_lossy().into_owned()).unwrap_or_default();
                 rows.push(Tool {
                     name: meta.name.unwrap_or_else(|| p.file_stem().unwrap_or_default().to_string_lossy().into_owned()),
@@ -77,7 +91,7 @@ pub async fn scan_tools(folder: String, exclude: Option<Vec<String>>) -> Result<
                     inputs: meta.inputs.unwrap_or_default(),
                     plugins: meta.plugins.unwrap_or_default(),
                     rhino: meta.rhino.unwrap_or_default(),
-                    preview: sibling_image(&p).and_then(|image| image.strip_prefix(&base).ok().map(|r| r.to_string_lossy().into_owned())),
+                    preview: logo.and_then(|image| image.strip_prefix(&base).ok().map(|r| r.to_string_lossy().into_owned())),
                 });
                 if rows.len() >= LIMIT { break 'walk }
             }
@@ -94,7 +108,8 @@ pub async fn scan_tools(folder: String, exclude: Option<Vec<String>>) -> Result<
 pub async fn tool_thumbnail(folder: String, relative: String) -> Result<tauri::ipc::Response, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let p = crate::files::inside(&folder, &relative)?;
-        if let Some(image) = sibling_image(&p) { return fs::read(image).map(tauri::ipc::Response::new).map_err(|e| e.to_string()) }
+        let base = crate::files::root(&folder)?;
+        if let Some(image) = logo(&base, &p, sidecar(&p).logo.as_deref()) { return fs::read(image).map(tauri::ipc::Response::new).map_err(|e| e.to_string()) }
         let bytes = fs::read(&p).map_err(|e| e.to_string())?;
         let found = match extension(&p).as_str() {
             "ghx" => ghx_thumbnail(&String::from_utf8_lossy(&bytes)),
@@ -268,6 +283,24 @@ mod tests {
         assert_eq!(rows[0].inputs, vec!["Datum"]);
         assert!(rows[0].preview.as_deref().unwrap().ends_with("Schaduw.png"));
         assert_eq!(rows[1].extension, "PY");
+        fs::remove_dir_all(&root).unwrap();
+    }
+    #[test]
+    fn reads_a_logo_named_in_the_json_file() {
+        let root = std::env::temp_dir().join(format!("asset-library-logos-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&root);
+        fs::create_dir_all(root.join("Bodem/logo's")).unwrap();
+        fs::write(root.join("Bodem/BRO.py"), "x").unwrap();
+        fs::write(root.join("Bodem/BRO.json"), r#"{"logo":"logo's/bro.svg"}"#).unwrap();
+        fs::write(root.join("Bodem/logo's/bro.svg"), "<svg/>").unwrap();
+        fs::write(root.join("Bodem/Buiten.py"), "x").unwrap();
+        fs::write(root.join("Bodem/Buiten.json"), r#"{"logo":"../../buiten.png"}"#).unwrap();
+        fs::write(root.join("Bodem/Los.py"), "x").unwrap();
+        fs::write(root.join("Bodem/Los.svg"), "<svg/>").unwrap();
+        let rows = tauri::async_runtime::block_on(scan_tools(root.to_string_lossy().into_owned(), None)).unwrap();
+        assert!(rows[0].preview.as_deref().unwrap().ends_with("bro.svg"));
+        assert!(rows[1].preview.is_none());
+        assert!(rows[2].preview.as_deref().unwrap().ends_with("Los.svg"));
         fs::remove_dir_all(&root).unwrap();
     }
     #[test]

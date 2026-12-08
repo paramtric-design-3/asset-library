@@ -19,11 +19,18 @@ Een JSON-bestand met dezelfde naam naast de tool geeft beschrijving, invoer en p
   "plugins": ["Ladybug"],
   "rhino": "8",
   "versie": "0.1",
-  "auteur": "Friso"
+  "auteur": "Friso",
+  "logo": "logo's/schaduwstudie.svg"
 }
 ```
 
-Een afbeelding met dezelfde naam (`.png`, `.jpg`, `.webp`) is het voorbeeld. Zonder afbeelding gebruikt de app de miniatuur die Grasshopper bij het opslaan in een `.gh`- of `.ghx`-bestand zet.
+## Logo
+
+Een afbeelding met dezelfde naam naast de tool is het logo, bijvoorbeeld `Schaduwstudie.svg` of `Schaduwstudie.png` naast `Schaduwstudie.py`. De app leest `.svg`, `.png`, `.jpg` en `.webp`. Een vierkante afbeelding past het best op de kaart.
+
+Staan de logo's liever in een eigen map, dan wijst het veld `logo` in het JSON-bestand de afbeelding aan, relatief aan de map van de tool, bijvoorbeeld `"logo": "logo's/schaduwstudie.svg"`. De afbeelding moet binnen de gekoppelde map staan.
+
+Zonder logo gebruikt de app de miniatuur die Grasshopper bij het opslaan in een `.gh`- of `.ghx`-bestand zet. Anders toont de kaart een tijdelijk lijnicoon: per categorie (Analyse, Bodem, Omgeving, Weergave) of, bij een andere categorie, per bestandstype. Na het toevoegen van een logo werkt de knop Vernieuwen de pagina bij.
 
 ## Starten in Rhino
 

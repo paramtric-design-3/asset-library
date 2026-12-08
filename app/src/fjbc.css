@@ -314,6 +314,9 @@ dialog.file-viewer:not([open]){display:none}
 /* File type on a tile, beside the size. */
 .file-kind{font-family:var(--font-mono);font-size:11px;letter-spacing:.04em;color:var(--ink)}
 /* Tools: tiles with the Grasshopper thumbnail, and a details sheet with Starten in Rhino. */
+.tool-preview{aspect-ratio:1}
+.tool-preview>.glyph{width:28%;height:28%;color:var(--ink-70)}
+.view-list .tool-preview>.glyph{width:40%;height:40%}
 .tool-preview-image{padding:8%}
 .tool-preview-image img{display:block;max-width:100%;max-height:100%;object-fit:contain;border-radius:2px}
 dialog.tool-sheet{width:min(820px,94vw);max-height:90vh;padding:0;overflow:auto;border:var(--rule-fine);border-radius:4px;background:var(--bg)}
