@@ -11,15 +11,19 @@ import {LineTool} from './LineTool';
 import {SiteTool} from './SiteTool';
 import {SoilTool} from './SoilTool';
 import {ShadowTool} from './ShadowTool';
+import {ConvertTool} from './ConvertTool';
+import {TemplateTool} from './TemplateTool';
 
 /** Tools built into the app itself: they run without Rhino and without a linked folder, side by side with the
  * tools from linked folders. Each opens its own workspace on the Tools page. */
-type BuiltinTool={id:'foto-naar-lijnen'|'omgeving'|'bodemonderzoek'|'schaduwstudie';name:string;category:string;description:string;short:string;logo:GlyphKind};
+type BuiltinTool={id:'foto-naar-lijnen'|'omgeving'|'bodemonderzoek'|'schaduwstudie'|'fjbc-sjabloon'|'omzetten';name:string;category:string;description:string;short:string;logo:GlyphKind};
 const builtinTools:BuiltinTool[]=[
  {id:'foto-naar-lijnen',name:'Foto naar lijnen',short:'Foto naar lijntekening, als SVG of DXF.',category:'Tekenen',logo:'trace',description:'Zet een foto om in een lijntekening, met de omtrek van het onderwerp als gesloten vorm. Opslaan als SVG of DXF.'},
  {id:'omgeving',name:'Omgeving importeren',short:'Gebouwen, wegen en water uit OpenStreetMap.',category:'Omgeving',logo:'buildings',description:'Haalt gebouwen, wegen en water rond een adres op uit OpenStreetMap. Opslaan als plattegrond (DXF, SVG) of als 3D-volumes (DXF, OBJ).'},
  {id:'bodemonderzoek',name:'Bodemonderzoek',short:'Sonderingen en boringen uit de BRO.',category:'Bodem',logo:'layers',description:'Zoekt sonderingen en geotechnische boringen rond een adres in de Basisregistratie Ondergrond, met conusweerstand en grondlagen. Opslaan als DXF, SVG of CSV.'},
  {id:'schaduwstudie',name:'Schaduwstudie',short:'Zonnestand en schaduw per datum en tijd.',category:'Analyse',logo:'sun',description:'Zonnestand en schaduw van de omliggende gebouwen en een eigen volume, per datum en tijd. Opslaan als DXF met een laag per tijdstap.'},
+ {id:'fjbc-sjabloon',name:'FJBC-sjabloon',short:'Rhino-sjabloon met de FJBC-lagen.',category:'Weergave',logo:'sheet',description:'Maakt een Rhino-bestand (.3dm) met de FJBC-lagen, kleuren, printdiktes (0,30 / 0,13 / 0,09 mm), lijntypen en maatstijl, te gebruiken als sjabloon.'},
+ {id:'omzetten',name:'Bestanden omzetten',short:'PDF, SVG en beeld naar PNG, JPEG, TIFF of PDF.',category:'Weergave',logo:'convert',description:'Zet PDF, SVG en afbeeldingen om naar PNG, JPEG, TIFF en PDF op een gekozen resolutie, één bestand of een hele reeks tegelijk.'},
 ];
 
 /** A built-in tool as a tall, narrow card: icon, numbered name and a short line at the bottom. Opens its own workspace. */
@@ -126,6 +130,8 @@ export function Tools({rows,status,problems,onRefresh,hasFolders,onLink,desktop,
  if(builtin==='omgeving')return <SiteTool onClose={close}/>;
  if(builtin==='bodemonderzoek')return <SoilTool onClose={close}/>;
  if(builtin==='schaduwstudie')return <ShadowTool onClose={close}/>;
+ if(builtin==='fjbc-sjabloon')return <TemplateTool onClose={close}/>;
+ if(builtin==='omzetten')return <ConvertTool onClose={close}/>;
  const openBuiltin=(tool:BuiltinTool)=>()=>{setBuiltin(tool.id);window.scrollTo({top:0})};
  const builtinTiles=builtins.map((tool,i)=><BuiltinTile key={tool.id} tool={tool} index={i+1} onOpen={openBuiltin(tool)}/>);
  return <main className="file-library tool-library">

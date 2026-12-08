@@ -1,5 +1,5 @@
 import {isTauri,invoke} from '@tauri-apps/api/core';
-import {save} from '@tauri-apps/plugin-dialog';
+import {open,save} from '@tauri-apps/plugin-dialog';
 import type {Point} from './geo';
 
 type Point3=[number,number,number];
@@ -102,3 +102,38 @@ export async function saveText(name:string,contents:string):Promise<boolean> {
 
 /** A file name without characters Windows does not allow. */
 export const fileName=(text:string)=>text.replace(/[<>:"/\\|?*\u0000-\u001f]/g,'').replace(/\s+/g,' ').trim().slice(0,80)||'Export';
+
+const binaryTypes:Record<string,{name:string;mime:string}>={
+ png:{name:'PNG',mime:'image/png'},jpg:{name:'JPEG',mime:'image/jpeg'},tif:{name:'TIFF',mime:'image/tiff'},pdf:{name:'PDF',mime:'application/pdf'},'3dm':{name:'Rhino 3DM',mime:'application/octet-stream'},
+};
+
+function download(name:string,bytes:Uint8Array){
+ const ext=name.split('.').pop()!.toLowerCase();
+ const url=URL.createObjectURL(new Blob([bytes as BlobPart],{type:binaryTypes[ext]?.mime||'application/octet-stream'}));
+ const link=document.createElement('a');link.href=url;link.download=name;link.click();
+ window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
+async function writeBinary(target:string,bytes:Uint8Array,unique:boolean):Promise<string> {
+ return invoke<string>('save_file',bytes,{headers:{'x-target':encodeURIComponent(target),'x-unique':unique?'1':'0'}});
+}
+
+/** Asks where to save one binary file and writes it. Returns false when the person cancelled. */
+export async function saveBinary(name:string,bytes:Uint8Array):Promise<boolean> {
+ const ext=name.split('.').pop()!.toLowerCase(),type=binaryTypes[ext];
+ if(!isTauri()){download(name,bytes);return true}
+ const target=await save({defaultPath:name,filters:[{name:type?.name||ext.toUpperCase(),extensions:[ext]}]});
+ if(!target)return false;
+ await writeBinary(target,bytes,false);
+ return true;
+}
+
+/** Asks for a folder once; the returned function writes files into it without overwriting existing ones.
+ * In a browser every file is a download. null when the person cancelled. */
+export async function chooseOutputFolder():Promise<((name:string,bytes:Uint8Array)=>Promise<string>)|null> {
+ if(!isTauri())return async(name,bytes)=>{download(name,bytes);return name};
+ const folder=await open({directory:true,multiple:false,title:'Map voor de omgezette bestanden'});
+ if(!folder||Array.isArray(folder))return null;
+ const sep=folder.includes('\\')?'\\':'/';
+ return (name,bytes)=>writeBinary(folder.replace(/[\\/]+$/,'')+sep+name,bytes,true);
+}
