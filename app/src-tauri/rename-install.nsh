@@ -3,17 +3,36 @@
 !define LEGACY_UNINSTALL_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\Object Archive"
 !define LEGACY_BINARY "object-archive.exe"
 
+; Ends every running copy of the given executable and waits until none is left, at most about ten seconds.
+; tasklist prints a CSV line starting with a quote for each match, and an INFO line when there is none.
+; No /T for taskkill: the in-app updater starts this installer, so the installer can be a child of the app.
+!macro AL_END_APP EXE ID
+  StrCpy $R8 0
+  al_check_${ID}:
+    nsExec::ExecToStack '"$SYSDIR\tasklist.exe" /NH /FO CSV /FI "IMAGENAME eq ${EXE}"'
+    Pop $R6
+    Pop $R7
+    StrCpy $R7 $R7 1
+    StrCmp $R7 '"' 0 al_done_${ID}
+    nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM "${EXE}"'
+    Pop $R6
+    Sleep 500
+    IntOp $R8 $R8 + 1
+    IntCmp $R8 20 0 al_check_${ID} 0
+    ; Still running after ten seconds: this copy runs as administrator (or for another Windows account),
+    ; which a per-user installer may not end. Ask Windows once for permission to end it, instead of stopping.
+    ExecShellWait "runas" "$SYSDIR\taskkill.exe" '/F /IM "${EXE}"' SW_HIDE
+    Sleep 1000
+  al_done_${ID}:
+!macroend
+
 !macro NSIS_HOOK_PREINSTALL
-  ; The in-app updater starts this installer and then closes the app, so the app can still be shutting
-  ; down here. Windows can then report it as a process the installer may not close, and the installer stops
-  ; with "Insufficient permissions to close Asset Library". Wait a moment, then end any copy that is
-  ; still running, under the new and the old executable name, before the installer checks.
-  Sleep 1500
-  nsExec::Exec '"$SYSDIR\taskkill.exe" /F /T /IM "${MAINBINARYNAME}.exe"'
-  Pop $1
-  nsExec::Exec '"$SYSDIR\taskkill.exe" /F /T /IM "${LEGACY_BINARY}"'
-  Pop $1
-  Sleep 500
+  ; The in-app updater starts this installer and then closes the app, so the app can still be shutting down
+  ; here. Windows then reports it as a process the installer may not close, and the installer stops with
+  ; "Insufficient permissions to close Asset Library". Wait until every copy is gone, under the new and the
+  ; old executable name, before the installer checks.
+  !insertmacro AL_END_APP "${MAINBINARYNAME}.exe" main
+  !insertmacro AL_END_APP "${LEGACY_BINARY}" legacy
   ReadRegStr $0 SHCTX "${UNINSTKEY}" "InstallLocation"
   ${If} $0 == ""
   ${AndIf} $INSTDIR == "$LOCALAPPDATA\${PRODUCTNAME}"

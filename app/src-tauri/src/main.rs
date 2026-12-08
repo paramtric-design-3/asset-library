@@ -71,7 +71,16 @@ fn share_library(folder:String)->Result<(),String>{
  std::fs::write(shared.join("library.txt"),folder).map_err(|e|e.to_string())
 }
 fn main() {
+    // One copy of the app at a time: a second start shows the open window instead. A second copy (for example
+    // one started as administrator) keeps the exe in use, and the installer of an update can then not close it.
     let builder = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            if let Some(window) = app.get_webview_window("main") {
+                let _ = window.show();
+                let _ = window.unminimize();
+                let _ = window.set_focus();
+            }
+        }))
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_dialog::init());
     #[cfg(windows)]
