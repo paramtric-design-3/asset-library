@@ -1,17 +1,53 @@
 import {useState,type ReactNode} from 'react';
+import {Glyph} from './Glyph';
 import {parseCoordinates,searchPlaces,roadWidth,type Place,type Point,type Surroundings,type Frame} from './geo';
 import {errorLine} from './errorText';
 
-/** Head of a built-in tool's workspace: back to Tools and the tool's name. */
-export function ToolHead({title,onClose}:{title:string;onClose:()=>void}) {
- return <div className="line-tool-head">
-  <button type="button" className="line-tool-back" onClick={onClose}><span aria-hidden="true">‹</span> Tools</button>
-  <h1>{title}</h1>
+/** The workspace of a built-in tool, laid out like the detail window of an object: a top line with Tools and
+ * a close cross, a small label above a large title, the preview on the left with a caption under a fine line,
+ * and on the right the settings as rows of a Specificaties table with black buttons below. */
+export function ToolPage({reference,title,onClose,preview,caption,children}:{reference:string;title:string;onClose:()=>void;preview:ReactNode;caption?:ReactNode;children:ReactNode}) {
+ return <main className="tool-page">
+  <div className="sheet-top"><button type="button" className="tool-page-back" onClick={onClose}>Tools</button>
+   <button type="button" className="icon-action sheet-close" aria-label="Sluiten" title="Terug naar Tools" onClick={onClose}><Glyph kind="close"/></button></div>
+  <div className="sheet-title"><div className="sheet-reference">{reference}</div><h1>{title}</h1></div>
+  <div className="tool-page-grid">
+   <div className="tool-page-preview">{preview}{caption&&<p className="tool-page-caption">{caption}</p>}</div>
+   <div className="tool-page-side">{children}</div>
+  </div>
+ </main>;
+}
+
+/** A section of the right column with a heading and rows, like Specificaties in the detail window. */
+export function Specs({title,children}:{title:string;children:ReactNode}) {
+ return <section className="tool-specs" aria-label={title}><h3>{title}</h3><div className="tool-spec-rows">{children}</div></section>;
+}
+
+/** One row: the name on the left, the value or control on the right. */
+export function Spec({label,children,wide}:{label:ReactNode;children:ReactNode;wide?:boolean}) {
+ return <div className={'tool-spec'+(wide?' is-wide':'')}><span className="tool-spec-label">{label}</span><span className="tool-spec-value">{children}</span></div>;
+}
+
+export function CheckSpec({label,checked,onChange,title}:{label:string;checked:boolean;onChange:(checked:boolean)=>void;title?:string}) {
+ return <label className="tool-spec is-check" title={title}><span className="tool-spec-label">{label}</span><span className="tool-spec-value"><input type="checkbox" checked={checked} onChange={e=>onChange(e.target.checked)}/></span></label>;
+}
+
+/** Black buttons under the settings, as in the detail window. */
+export function Actions({children}:{children:ReactNode}) {return <div className="tool-actions">{children}</div>}
+
+/** "Opslaan als" with the formats in a small menu under it. */
+export function SaveMenu({items,disabled}:{items:{label:string;onClick:()=>void}[];disabled?:boolean}) {
+ const [open,setOpen]=useState(false);
+ return <div className="tool-save" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpen(false)}} onKeyDown={e=>{if(e.key==='Escape')setOpen(false)}}>
+  <button type="button" className="tool-primary" disabled={disabled} aria-expanded={open} onClick={()=>setOpen(!open)}>Opslaan als</button>
+  {open&&!disabled&&<div className="tool-save-menu" role="menu">{items.map(item=><button key={item.label} type="button" role="menuitem" onClick={()=>{setOpen(false);item.onClick()}}>{item.label}</button>)}</div>}
  </div>;
 }
 
+export const Hint=({children}:{children:ReactNode})=><p className="tool-hint">{children}</p>;
+
 /** An address, street or place in the Netherlands (PDOK), or coordinates such as "52.373, 4.893". */
-export function LocationField({place,onPlace}:{place:Place;onPlace:(place:Place)=>void}) {
+export function LocationSpec({place,onPlace}:{place:Place;onPlace:(place:Place)=>void}) {
  const [text,setText]=useState(''),[results,setResults]=useState<Place[]>([]),[note,setNote]=useState(''),[busy,setBusy]=useState(false);
  const search=async()=>{
   const query=text.trim();if(!query)return;
@@ -25,32 +61,32 @@ export function LocationField({place,onPlace}:{place:Place;onPlace:(place:Place)
   }catch(error){setNote(errorLine(error,'Zoeken is niet gelukt.'))}
   finally{setBusy(false)}
  };
- return <div className="geo-location">
-  <label className="line-tool-field"><span>Locatie</span>
-   <span className="geo-search">
-    <input type="search" value={text} placeholder="Adres, postcode of 52.373, 4.893" onChange={e=>setText(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();void search()}}}/>
+ return <>
+  <Spec label="Locatie"><span className="tool-place"><strong>{place.name}</strong><small>{place.lat.toFixed(5)}, {place.lon.toFixed(5)}</small></span></Spec>
+  <Spec label="Zoeken" wide>
+   <span className="tool-search">
+    <input type="search" aria-label="Adres, postcode of coördinaten" value={text} placeholder="Adres, postcode of 52.373, 4.893" onChange={e=>setText(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();void search()}}}/>
     <button type="button" disabled={busy||!text.trim()} onClick={()=>void search()}>{busy?'…':'Zoek'}</button>
    </span>
-  </label>
-  {results.length>0&&<ul className="geo-results">{results.map(result=><li key={result.name+result.lat}><button type="button" onClick={()=>{onPlace(result);setResults([]);setText('')}}>{result.name}</button></li>)}</ul>}
-  {note&&<p className="line-tool-hint">{note}</p>}
-  <p className="geo-place"><strong>{place.name}</strong><small>{place.lat.toFixed(5)}, {place.lon.toFixed(5)}</small></p>
- </div>;
+   {results.length>0&&<ul className="tool-results">{results.map(result=><li key={result.name+result.lat}><button type="button" onClick={()=>{onPlace(result);setResults([]);setText('')}}>{result.name}</button></li>)}</ul>}
+   {note&&<small className="tool-note">{note}</small>}
+  </Spec>
+ </>;
 }
 
-export function NumberField({label,value,min,max,step=1,onChange,unit}:{label:string;value:number;min:number;max:number;step?:number;onChange:(value:number)=>void;unit?:string}) {
- return <label className="line-tool-field"><span>{label}{unit&&<b>{unit}</b>}</span>
-  <input type="number" min={min} max={max} step={step} value={value} onChange={e=>{const v=+e.target.value;if(!isNaN(v))onChange(Math.min(max,Math.max(min,v)))}}/>
- </label>;
+export function NumberSpec({label,value,min,max,step=1,onChange,unit}:{label:string;value:number;min:number;max:number;step?:number;onChange:(value:number)=>void;unit?:string}) {
+ return <Spec label={label}><span className="tool-number">
+  <input type="number" aria-label={label} min={min} max={max} step={step} value={value} onChange={e=>{const v=+e.target.value;if(!isNaN(v))onChange(Math.min(max,Math.max(min,v)))}}/>{unit&&<small>{unit}</small>}
+ </span></Spec>;
 }
 
-export function FrameField({frame,onFrame}:{frame:Frame;onFrame:(frame:Frame)=>void}) {
- return <label className="line-tool-field"><span>Coördinaten in de export</span>
-  <select value={frame} onChange={e=>onFrame(e.target.value as Frame)}>
-   <option value="lokaal">Lokaal, midden is 0,0</option>
-   <option value="rd">Rijksdriehoek (RD)</option>
+export function FrameSpec({frame,onFrame}:{frame:Frame;onFrame:(frame:Frame)=>void}) {
+ return <Spec label="Coördinaten">
+  <select aria-label="Coördinaten in de export" value={frame} onChange={e=>onFrame(e.target.value as Frame)}>
+   <option value="lokaal">Lokaal, midden 0,0</option>
+   <option value="rd">Rijksdriehoek</option>
   </select>
- </label>;
+ </Spec>;
 }
 
 /** SVG path for a list of points in metres; north is up, so y flips. */
@@ -80,8 +116,3 @@ export function PlanView({radius,surroundings,children,label,buildingFill='var(-
 }
 
 function niceBar(target:number){const p=10**Math.floor(Math.log10(target)),f=target/p;return (f>=5?5:f>=2?2:1)*p}
-
-/** Status line under the settings. */
-export function Status({busy,text}:{busy:boolean;text:string}) {
- return text||busy?<p className="line-tool-status" role="status">{busy?'Bezig… ':''}{text}</p>:null;
-}

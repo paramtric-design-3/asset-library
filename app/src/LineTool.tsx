@@ -2,6 +2,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {isTauri,invoke} from '@tauri-apps/api/core';
 import {save} from '@tauri-apps/plugin-dialog';
 import {Glyph} from './Glyph';
+import {Actions,CheckSpec,Hint,SaveMenu,Spec,Specs,ToolPage} from './GeoTool';
 import {errorLine} from './errorText';
 import {showToast} from './toast';
 import {svgPath,toDxf,toSvg} from './lineExport';
@@ -98,51 +99,40 @@ export function LineTool({onClose}:{onClose:()=>void}) {
 
  const empty=!!result&&!result.lines.length&&!result.outline.length;
  const stroke=result?Math.max(1,result.width/700):1;
- return <main className="line-tool">
-  <div className="line-tool-head">
-   <button type="button" className="line-tool-back" onClick={onClose}><span aria-hidden="true">‹</span> Tools</button>
-   <h1>Foto naar lijnen</h1>
-  </div>
-  <div className="line-tool-body">
-   <aside className="line-tool-panel" aria-label="Instellingen">
-    <button type="button" className="tool-run" onClick={()=>input.current?.click()}>{photo?'Andere foto kiezen…':'Foto kiezen…'}</button>
-    <input ref={input} type="file" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif" hidden onChange={e=>{const file=e.target.files?.[0];if(file)void load(file,file.name);e.target.value=''}}/>
-    <p className="line-tool-hint">Of sleep een foto hierheen, of plak er een met Ctrl+V. Een foto met een duidelijk onderwerp en gelijkmatig licht geeft de schoonste lijnen.</p>
-    <label className="line-tool-field"><span>Detail <b>{detailLabels[detail-1]}</b></span>
-     <input type="range" min={1} max={5} step={1} value={detail} onChange={e=>setDetail(+e.target.value)}/>
-    </label>
-    <fieldset className="line-tool-checks">
-     <label><input type="checkbox" checked={lines} onChange={e=>setLines(e.target.checked)}/> Lijnen</label>
-     <label title="Eén gesloten vorm om het onderwerp, op een eigen laag. Werkt het best bij een onderwerp tegen een rustige achtergrond."><input type="checkbox" checked={outline} onChange={e=>setOutline(e.target.checked)}/> Omtrek van het onderwerp</label>
-     <label><input type="checkbox" checked={smooth} onChange={e=>setSmooth(e.target.checked)}/> Vloeiende lijnen</label>
-     <label><input type="checkbox" checked={underlay} onChange={e=>setUnderlay(e.target.checked)}/> Foto als onderlegger</label>
-    </fieldset>
-    <label className="line-tool-field"><span>Breedte van de tekening in mm</span>
-     <input type="number" min={1} max={1000000} step={1} value={widthMm} onChange={e=>setWidthMm(Math.max(1,+e.target.value||1))}/>
-    </label>
-    <div className="line-tool-actions">
-     <button type="button" disabled={!result||empty} onClick={()=>void saveAs('svg')}>Opslaan als SVG</button>
-     <button type="button" disabled={!result||empty} onClick={()=>void saveAs('dxf')}>Opslaan als DXF</button>
-    </div>
-    <p className="line-tool-hint">SVG voor Illustrator, Inkscape en Figma. DXF voor AutoCAD en Rhino, in millimeters, met de lagen Lijnen en Omtrek.</p>
-    {status&&<p className="line-tool-status" role="status">{busy?'Bezig… ':''}{status}</p>}
-   </aside>
-   <div className={'line-tool-views'+(dragging?' is-dragging':'')}
-    onDragOver={e=>{if([...e.dataTransfer.items].some(item=>item.kind==='file')){e.preventDefault();setDragging(true)}}}
-    onDragLeave={()=>setDragging(false)}
-    onDrop={e=>{e.preventDefault();setDragging(false);const file=e.dataTransfer.files[0];if(file)void load(file,file.name)}}>
-    {!photo?<button type="button" className="line-tool-drop" onClick={()=>input.current?.click()}><Glyph kind="trace"/><span>Kies of sleep een foto</span></button>:<>
-     <figure><figcaption>Foto</figcaption><div className="line-tool-frame" style={{aspectRatio:photo.pixels.width+'/'+photo.pixels.height}}><img src={photo.url} alt={photo.name}/></div></figure>
-     <figure><figcaption>Lijntekening{busy?' · bezig…':''}</figcaption><div className="line-tool-frame" style={{aspectRatio:photo.pixels.width+'/'+photo.pixels.height}}>
-      {result&&<svg viewBox={`0 0 ${result.width} ${result.height}`} role="img" aria-label="Lijntekening">
-       {underlay&&<image href={photo.url} width={result.width} height={result.height} opacity={0.25}/>}
-       {result.outline.map((line,i)=><path key={'o'+i} d={svgPath(line,smooth)} fill="var(--accent)" fillOpacity={0.12} stroke="var(--accent)" strokeWidth={stroke*1.4} strokeLinejoin="round"/>)}
-       <g fill="none" stroke="var(--ink)" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round">{result.lines.map((line,i)=><path key={i} d={svgPath(line,smooth)}/>)}</g>
-      </svg>}
-      {empty&&<p className="line-tool-empty">Geen lijnen gevonden. Zet Detail hoger of kies een foto met meer contrast.</p>}
-     </div></figure>
-    </>}
-   </div>
-  </div>
- </main>;
+ const drop={
+  onDragOver:(e:React.DragEvent)=>{if([...e.dataTransfer.items].some(item=>item.kind==='file')){e.preventDefault();setDragging(true)}},
+  onDragLeave:()=>setDragging(false),
+  onDrop:(e:React.DragEvent)=>{e.preventDefault();setDragging(false);const file=e.dataTransfer.files[0];if(file)void load(file,file.name)},
+ };
+ return <ToolPage reference="Tool · Tekenen" title="Foto naar lijnen" onClose={onClose}
+  preview={<div className={'line-tool-views'+(dragging?' is-dragging':'')} {...drop}>
+   {!photo?<button type="button" className="line-tool-drop" onClick={()=>input.current?.click()}><Glyph kind="trace"/><span>Kies of sleep een foto</span></button>:<>
+    <figure><div className="tool-frame" style={{aspectRatio:photo.pixels.width+'/'+photo.pixels.height}}><img src={photo.url} alt={photo.name}/></div><figcaption>Foto</figcaption></figure>
+    <figure><div className="tool-frame" style={{aspectRatio:photo.pixels.width+'/'+photo.pixels.height}}>
+     {result&&<svg viewBox={`0 0 ${result.width} ${result.height}`} role="img" aria-label="Lijntekening">
+      {underlay&&<image href={photo.url} width={result.width} height={result.height} opacity={0.25}/>}
+      {result.outline.map((line,i)=><path key={'o'+i} d={svgPath(line,smooth)} fill="var(--accent)" fillOpacity={0.12} stroke="var(--accent)" strokeWidth={stroke*1.4} strokeLinejoin="round"/>)}
+      <g fill="none" stroke="var(--ink)" strokeWidth={stroke} strokeLinecap="round" strokeLinejoin="round">{result.lines.map((line,i)=><path key={i} d={svgPath(line,smooth)}/>)}</g>
+     </svg>}
+     {empty&&<p className="tool-empty">Geen lijnen gevonden. Zet Detail hoger of kies een foto met meer contrast.</p>}
+    </div><figcaption>Lijntekening{busy?' · bezig…':''}</figcaption></figure>
+   </>}
+  </div>}
+  caption={<span role="status">{busy?'Bezig… ':''}{status||'Sleep een foto hierheen of plak er een met Ctrl+V.'}</span>}>
+  <input ref={input} type="file" accept="image/png,image/jpeg,image/webp,image/bmp,image/gif" hidden onChange={e=>{const file=e.target.files?.[0];if(file)void load(file,file.name);e.target.value=''}}/>
+  <Specs title="Instellingen">
+   {photo&&<Spec label="Foto"><span className="tool-place"><strong>{photo.name}</strong></span></Spec>}
+   <Spec label={<>Detail <b>{detailLabels[detail-1]}</b></>}><input type="range" aria-label="Detail" min={1} max={5} step={1} value={detail} onChange={e=>setDetail(+e.target.value)}/></Spec>
+   <CheckSpec label="Lijnen" checked={lines} onChange={setLines}/>
+   <CheckSpec label="Omtrek van het onderwerp" title="Eén gesloten vorm om het onderwerp, op een eigen laag. Werkt het best bij een onderwerp tegen een rustige achtergrond." checked={outline} onChange={setOutline}/>
+   <CheckSpec label="Vloeiende lijnen" checked={smooth} onChange={setSmooth}/>
+   <CheckSpec label="Foto als onderlegger" checked={underlay} onChange={setUnderlay}/>
+   <Spec label="Breedte tekening"><span className="tool-number"><input type="number" aria-label="Breedte van de tekening in mm" min={1} max={1000000} step={1} value={widthMm} onChange={e=>setWidthMm(Math.max(1,+e.target.value||1))}/><small>mm</small></span></Spec>
+  </Specs>
+  <Actions>
+   <button type="button" className="tool-primary" onClick={()=>input.current?.click()}>{photo?'Andere foto kiezen':'Foto kiezen'}</button>
+   <SaveMenu disabled={!result||empty} items={[{label:'SVG',onClick:()=>void saveAs('svg')},{label:'DXF',onClick:()=>void saveAs('dxf')}]}/>
+  </Actions>
+  <Hint>SVG voor Illustrator, Inkscape en Figma. DXF voor AutoCAD en Rhino, in millimeters, met de lagen Lijnen en Omtrek. Een foto met een duidelijk onderwerp en gelijkmatig licht geeft de schoonste lijnen.</Hint>
+ </ToolPage>;
 }

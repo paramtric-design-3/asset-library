@@ -2,7 +2,7 @@ import {useState} from 'react';
 import {defaultPlace,fetchSurroundings,frameOffset,localProjection,type Frame,type Place,type Point,type Surroundings} from './geo';
 import {fetchBorehole,fetchCpt,kindNames,searchInvestigations,soilColour,soilLabel,type Borehole,type Cpt,type Investigation} from './bro';
 import {Dxf,fileName,saveText,toCsv} from './cadExport';
-import {FrameField,LocationField,NumberField,PlanView,Status,ToolHead} from './GeoTool';
+import {Actions,FrameSpec,Hint,LocationSpec,NumberSpec,PlanView,SaveMenu,Spec,Specs,ToolPage} from './GeoTool';
 import {errorLine} from './errorText';
 import {showToast} from './toast';
 
@@ -83,52 +83,42 @@ export function SoilTool({onClose}:{onClose:()=>void}) {
  };
 
  const r=found?.radius??radius;
- return <main className="line-tool geo-tool">
-  <ToolHead title="Bodemonderzoek" onClose={onClose}/>
-  <div className="line-tool-body">
-   <aside className="line-tool-panel" aria-label="Instellingen">
-    <LocationField place={place} onPlace={setPlace}/>
-    <NumberField label="Straal" unit="m, 20 tot 2000" value={radius} min={20} max={2000} step={10} onChange={setRadius}/>
-    <button type="button" className="tool-run" disabled={busy} onClick={()=>void load()}>{found?'Opnieuw zoeken':'Zoeken'}</button>
-    <Status busy={busy} text={status}/>
-    <FrameField frame={frame} onFrame={setFrame}/>
-    <div className="line-tool-actions">
-     <button type="button" disabled={!found?.rows.length} onClick={exportMap}>Locatiekaart als DXF</button>
-     <button type="button" disabled={!found?.rows.length} onClick={exportList}>Overzicht als CSV</button>
-    </div>
-    <p className="line-tool-hint">Sonderingen en geotechnische boringen die sinds 2015 in de BRO zijn geregistreerd. Oudere onderzoeken staan in DINOloket. Controleer de uitvoer in BROloket voor gebruik in een ontwerp. {ATTRIBUTION}.</p>
-   </aside>
-   <div className="geo-views geo-views-split">
-    <figure><figcaption>Kaart{found?' · '+found.place.name:''}</figcaption>
-     <div className="line-tool-frame geo-frame">
-      <PlanView radius={r} surroundings={surroundings} label="Kaart met sonderingen en boringen">
-       {found?.rows.map(row=>{const active=detail?.item.id===row.id,s=r/45;
-        return <g key={row.id} className="geo-marker" role="button" tabIndex={0} onClick={()=>void open(row)} onKeyDown={e=>{if(e.key==='Enter')void open(row)}}>
-         <title>{row.id} · {kindNames[row.kind]}{row.depth?' · '+nl(row.depth,1)+' m':''}</title>
-         {row.kind==='CPT'?<path d={`M${row.at[0]} ${-row.at[1]+s}l${s} ${-2*s}h${-2*s}z`} transform={`translate(0 ${-s/3})`} fill={active?'var(--accent)':'#8a5a2b'}/>:
-          <circle cx={row.at[0]} cy={-row.at[1]} r={s*0.9} fill={active?'var(--accent)':'#2b5f8a'}/>}
-        </g>;})}
-      </PlanView>
-      {!found&&!busy&&<p className="line-tool-empty">Kies een locatie en klik op Zoeken.</p>}
-     </div>
-     {found&&found.rows.length>0&&<p className="geo-legend"><span className="geo-key geo-key-cpt"/>Sondering <span className="geo-key geo-key-bhr"/>Geotechnische boring · Klik op een punt voor de meetgegevens.</p>}
-    </figure>
-    <figure><figcaption>{detail?`${detail.item.id} · ${kindNames[detail.item.kind]}`:'Meetgegevens'}</figcaption>
-     <div className="line-tool-frame geo-chart">
-      {!detail&&<p className="line-tool-empty">Kies een sondering of boring op de kaart.</p>}
-      {detail&&!detail.cpt&&!detail.borehole&&<p className="line-tool-empty">{detail.error||'Bezig met ophalen…'}</p>}
-      {detail?.cpt&&(detail.cpt.rows.length?<CptChart cpt={detail.cpt}/>:<p className="line-tool-empty">Deze sondering heeft geen meetwaarden in de BRO.</p>)}
-      {detail?.borehole&&(detail.borehole.layers.length?<BoreholeChart borehole={detail.borehole}/>:<p className="line-tool-empty">Deze boring heeft geen grondlagen in de BRO.</p>)}
-     </div>
-     {detail&&(detail.cpt||detail.borehole)&&<div className="geo-detail-actions">
-      <span>{surfaceText(detail.cpt?.surface??detail.borehole?.surface??null)}{detail.item.date?' · '+detail.item.date:''}</span>
-      <button type="button" onClick={()=>exportDetail('svg')}>Grafiek als SVG</button>
-      <button type="button" onClick={()=>exportDetail('csv')}>Waarden als CSV</button>
-     </div>}
-    </figure>
+ return <ToolPage reference="Tool · Bodem" title="Bodemonderzoek" onClose={onClose}
+  preview={<div className="tool-frame is-square">
+   <PlanView radius={r} surroundings={surroundings} label="Kaart met sonderingen en boringen">
+    {found?.rows.map(row=>{const active=detail?.item.id===row.id,s=r/45;
+     return <g key={row.id} className="geo-marker" role="button" tabIndex={0} onClick={()=>void open(row)} onKeyDown={e=>{if(e.key==='Enter')void open(row)}}>
+      <title>{row.id} · {kindNames[row.kind]}{row.depth?' · '+nl(row.depth,1)+' m':''}</title>
+      {row.kind==='CPT'?<path d={`M${row.at[0]} ${-row.at[1]+s}l${s} ${-2*s}h${-2*s}z`} transform={`translate(0 ${-s/3})`} fill={active?'var(--accent)':'#8a5a2b'}/>:
+       <circle cx={row.at[0]} cy={-row.at[1]} r={s*0.9} fill={active?'var(--accent)':'#2b5f8a'}/>}
+     </g>;})}
+   </PlanView>
+   {!found&&!busy&&<p className="tool-empty">Kies een locatie en klik op Zoeken.</p>}
+  </div>}
+  caption={<span role="status">{busy?'Bezig… ':''}{status||'Kaart, noord boven.'}{found&&found.rows.length>0&&<span className="geo-legend"><span className="geo-key geo-key-cpt"/>Sondering <span className="geo-key geo-key-bhr"/>Geotechnische boring · klik op een punt</span>}</span>}>
+  <Specs title="Instellingen">
+   <LocationSpec place={place} onPlace={setPlace}/>
+   <NumberSpec label="Straal" unit="m" value={radius} min={20} max={2000} step={10} onChange={setRadius}/>
+   <FrameSpec frame={frame} onFrame={setFrame}/>
+  </Specs>
+  <Actions>
+   <button type="button" className="tool-primary" disabled={busy} onClick={()=>void load()}>{found?'Opnieuw zoeken':'Zoeken'}</button>
+   <SaveMenu disabled={!found?.rows.length} items={[{label:'Locatiekaart, DXF',onClick:exportMap},{label:'Overzicht, CSV',onClick:exportList}]}/>
+  </Actions>
+  {detail&&<Specs title={detail.item.id}>
+   <Spec label="Soort">{kindNames[detail.item.kind]}</Spec>
+   {detail.item.depth!==null&&<Spec label="Einddiepte">{nl(detail.item.depth,1)} m</Spec>}
+   {(detail.cpt||detail.borehole)&&<Spec label="Maaiveld">{surfaceText(detail.cpt?.surface??detail.borehole?.surface??null).replace(/^Maaiveld /,'')}</Spec>}
+   {detail.item.date&&<Spec label="Rapportdatum">{detail.item.date}</Spec>}
+   <div className="tool-chart">
+    {!detail.cpt&&!detail.borehole&&<p className="tool-empty">{detail.error||'Bezig met ophalen…'}</p>}
+    {detail.cpt&&(detail.cpt.rows.length?<CptChart cpt={detail.cpt}/>:<p className="tool-empty">Deze sondering heeft geen meetwaarden in de BRO.</p>)}
+    {detail.borehole&&(detail.borehole.layers.length?<BoreholeChart borehole={detail.borehole}/>:<p className="tool-empty">Deze boring heeft geen grondlagen in de BRO.</p>)}
    </div>
-  </div>
- </main>;
+  </Specs>}
+  {detail&&(detail.cpt||detail.borehole)&&<Actions><SaveMenu items={[{label:'Grafiek, SVG',onClick:()=>exportDetail('svg')},{label:'Waarden, CSV',onClick:()=>exportDetail('csv')}]}/></Actions>}
+  <Hint>Sonderingen en geotechnische boringen die sinds 2015 in de BRO zijn geregistreerd. Oudere onderzoeken staan in DINOloket. Het is verstandig om de uitvoer in BROloket te controleren voor gebruik in een ontwerp. {ATTRIBUTION}.</Hint>
+ </ToolPage>;
 }
 
 const surfaceText=(surface:number|null)=>surface===null?'Maaiveld onbekend':'Maaiveld '+nl(surface)+' m NAP';
