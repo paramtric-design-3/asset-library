@@ -28,6 +28,8 @@ fn library_path(app: tauri::AppHandle) -> Result<String,String> {
 /// Templates of the standard library at every start. A file that is missing is added; a file that is still the copy
 /// the app put there is updated when the installer brings a newer version. A file the person changed is never
 /// overwritten, and a file they deleted does not come back. The copies are kept in .asset-library\startcollecties.json.
+/// A file that left the collection (such as a Rhino script that became a tool inside the app) is removed from the
+/// library when it is still the untouched copy; a changed copy stays.
 fn seed_collections(collections:&std::path::Path,library:&std::path::Path){
  use sha2::Digest;
  if !collections.is_dir(){return}
@@ -49,6 +51,20 @@ fn seed_collections(collections:&std::path::Path,library:&std::path::Path){
    };
    if copy{if let Some(parent)=dst.parent(){let _=std::fs::create_dir_all(parent);}if std::fs::copy(&src,&dst).is_ok(){copied.insert(key,new);changed=true}}
    else if dst.exists()&&!copied.contains_key(&key)&&hash(&dst).as_deref()==Some(new.as_str()){copied.insert(key,new);changed=true}
+  }
+ }
+ let mut current=std::collections::BTreeSet::new();
+ for name in ["Tools","Templates"]{let mut files=vec![];list_files(&collections.join(name),std::path::Path::new(name),&mut files);current.extend(files.into_iter().map(|(_,r)|r.to_string_lossy().replace('\\',"/")))}
+ // Only within a collection the installer actually brought: a missing Tools folder must not empty Tools.
+ let present=|k:&String|k.split('/').next().is_some_and(|top|collections.join(top).is_dir());
+ let retired:Vec<String>=copied.keys().filter(|k|!current.contains(*k)&&present(k)).cloned().collect();
+ for key in retired{
+  let dst=library.join(&key);
+  if dst.exists()&&hash(&dst).as_deref()!=copied.get(&key).map(String::as_str){copied.remove(&key);changed=true;continue} // changed by the person: keep it
+  if !dst.exists()||std::fs::remove_file(&dst).is_ok(){
+   copied.remove(&key);changed=true;
+   // An empty category folder that only held start files goes too; std::fs::remove_dir refuses a folder with files.
+   if let Some(parent)=dst.parent(){if parent!=library.join("Tools")&&parent!=library.join("Templates"){let _=std::fs::remove_dir(parent);}}
   }
  }
  if changed{if let Some(parent)=record.parent(){let _=std::fs::create_dir_all(parent);}if let Ok(bytes)=serde_json::to_vec_pretty(&copied){let _=std::fs::write(&record,bytes);}}
@@ -98,7 +114,7 @@ fn main() {
             files::reveal_file,
             files::read_document,
             files::file_thumbnail,files::file_text,files::epub_book,
-            tools::scan_tools,tools::tool_thumbnail,tools::run_tool,tools::save_drawing,
+            tools::scan_tools,tools::tool_thumbnail,tools::run_tool,tools::save_drawing,tools::web_request,
             unpack::find_volumes,
             unpack::volume_status,
             unpack::volume_jobs,
@@ -145,6 +161,14 @@ mod tests{
   super::seed_collections(&col,&lib);
   let read=|p:&str|std::fs::read_to_string(lib.join(p)).unwrap();
   assert_eq!(read("Tools/Analyse/a.py"),"eigen");assert!(!lib.join("Tools/Analyse/b.py").exists());assert_eq!(read("Tools/Analyse/c.py"),"v1");assert_eq!(read("Templates/Tekenbladen/A1.pdf"),"d2");
+  // A tool leaves the collection: the untouched copy goes, with its now empty folder; the edited a.py stays.
+  std::fs::create_dir_all(col.join("Tools/Bodem")).unwrap();std::fs::write(col.join("Tools/Bodem/d.py"),"v1").unwrap();
+  super::seed_collections(&col,&lib);assert!(lib.join("Tools/Bodem/d.py").is_file());
+  std::fs::remove_dir_all(col.join("Tools/Bodem")).unwrap();for f in ["a.py","b.py","c.py"]{std::fs::remove_file(col.join("Tools/Analyse").join(f)).unwrap()}
+  super::seed_collections(&col,&lib);
+  assert!(!lib.join("Tools/Bodem").exists());assert!(!lib.join("Tools/Analyse/c.py").exists());assert_eq!(read("Tools/Analyse/a.py"),"eigen");
+  // Removed files are not brought back when they return to the record's view later.
+  let record=read(".asset-library/startcollecties.json");assert!(!record.contains("Bodem/d.py"));
   std::fs::remove_dir_all(&tmp).unwrap();
  }
 }

@@ -284,30 +284,28 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 dialog .model-viewer,dialog .preview,.sheet-preview .model-viewer,.sheet-preview .preview{background:transparent}
 /* While a window is open, the strips beside the page (the scrollbar gutters) take the same dimmed tone as the backdrop. */
 html:has(dialog[open]){background:color-mix(in srgb,var(--bg) 67%,#24231f 33%)}
-/* File viewer (Bronnen): a large window with the file, its type and size, previous and next, and buttons to open it elsewhere. */
-dialog.file-viewer{width:min(1100px,96vw);height:94vh;max-height:94vh;padding:0;display:flex;flex-direction:column;overflow:hidden;border:var(--rule-fine);border-radius:4px;background:var(--bg)}
-dialog.file-viewer:not([open]){display:none}
-.viewer-top{display:flex;align-items:center;gap:8px;padding:12px 16px 12px 20px}
-.viewer-title{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.viewer-title strong{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.viewer-title small{font-size:13px;color:var(--ink-70);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.viewer-action{margin:0;padding:6px 12px;border:var(--rule-fine);border-radius:3px;background:transparent;color:var(--ink);font-size:13px;white-space:nowrap}
-.viewer-top .sheet-close{display:grid;place-items:center;width:36px;height:36px;margin:0 0 0 4px;padding:0;border:0;border-radius:6px;background:transparent}
-.viewer-top .sheet-close:hover{background:var(--hover)}
-.viewer-body{flex:1;min-height:0;display:flex;flex-direction:column}
-.viewer-scroll{flex:1;min-height:0;overflow:auto;padding:24px}
+/* File viewer (Bronnen): the same window as the detail window of 2D objects (sheet-top, sheet-title, sheet-grid, Specificaties),
+ * with the file itself on the left in a fixed-height box that scrolls, and previous and next under a fine line. */
+dialog.object-sheet.file-viewer{width:min(1180px,94vw)}
+.file-viewer .sheet-grid{grid-template-columns:minmax(0,1.9fr) minmax(220px,1fr)}
+.file-viewer .sheet-preview .viewer-body{height:clamp(320px,calc(92vh - 330px),760px);display:flex;flex-direction:column;background:var(--media-empty);outline:none}
+.file-viewer .sheet-side{min-width:0}
+.file-viewer .sheet-save{flex-wrap:wrap;gap:8px;margin-top:20px}
+dialog.file-viewer .sheet-save .sheet-primary{font-size:13px}
+.viewer-scroll{flex:1;min-height:0;overflow:auto;padding:20px}
 .viewer-pdf{display:flex;flex-direction:column;align-items:center;gap:16px}
 .viewer-pdf-page{display:block;flex:none;background:#fff;box-shadow:0 1px 3px rgba(19,19,19,.18)}
-.viewer-pages{margin:0;font-family:var(--font-mono);font-size:12px;color:var(--ink-70)}
-.viewer-picture{flex:1;min-height:0;display:grid;place-items:center;padding:24px}
+.viewer-pages{margin:0;font-size:11px;color:var(--ink-70)}
+.viewer-picture{flex:1;min-height:0;display:grid;place-items:center;padding:20px}
 .viewer-picture img{max-width:100%;max-height:100%;object-fit:contain}
 .viewer-drawing img{background:#fff;image-rendering:pixelated;box-shadow:0 1px 3px rgba(19,19,19,.18)}
 .viewer-text{max-width:720px;margin:0 auto;padding:56px 64px;background:#fff;box-shadow:0 1px 3px rgba(19,19,19,.18);font-size:14px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
 .viewer-message{padding:28px 20px;color:var(--ink-70)}
-.viewer-bottom,.epub-bottom{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 20px;font-family:var(--font-mono);font-size:12px;color:var(--ink-70)}
-.viewer-bottom{border-top:var(--rule-main)}
-.epub-bottom{border-top:var(--rule-fine)}
-.viewer-bottom button,.epub-bottom button{margin:0;padding:6px 12px;border:var(--rule-fine);border-radius:3px;background:transparent;color:var(--ink);font-family:var(--font-sans);font-size:13px}
+.viewer-bottom{display:flex;align-items:center;justify-content:space-between;gap:16px;padding-top:10px;border-top:var(--rule-fine);font-size:12px;color:var(--ink-70)}
+dialog .viewer-bottom button,dialog .viewer-bottom button:hover:not(:disabled){margin:0;padding:8px 0;border:0;border-radius:0;background:transparent;color:var(--ink);font-size:13px;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:3px}
+dialog .viewer-bottom button:hover:not(:disabled){text-decoration-color:var(--ink)}
+.epub-bottom{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:10px 20px;font-size:12px;color:var(--ink-70);border-top:var(--rule-fine)}
+.epub-bottom button{margin:0;padding:6px 12px;border:var(--rule-fine);border-radius:3px;background:transparent;color:var(--ink);font-family:var(--font-sans);font-size:13px}
 .epub-bottom select{max-width:50%;margin:0;padding:6px 8px;border:var(--rule-fine);border-radius:3px;background:transparent;font-family:var(--font-sans)}
 .epub-book{flex:1;min-height:0;display:flex;flex-direction:column}
 .epub-page{flex:1;width:100%;border:0;background:var(--bg)}
@@ -341,7 +339,7 @@ dialog.tool-sheet .tool-sheet-actions .tool-run,dialog.tool-sheet .tool-sheet-ac
 /* Main lines (0,30 mm): the header, page headings, group titles and dialog heads carry the structure. */
 .app-header{border-bottom:var(--rule-main)}
 .file-group-title,.search-section-head{border-bottom:var(--rule-main)}
-.tool-sheet-head,.viewer-top{border-bottom:var(--rule-main)}
+.tool-sheet-head{border-bottom:var(--rule-main)}
 /* Loading: a soft light band moves across the empty tile until its picture arrives. Still for people who prefer less motion. */
 .is-loading{position:relative;overflow:hidden}
 .is-loading>span:not(.visually-hidden){visibility:hidden}
@@ -550,3 +548,42 @@ dialog.texture-sheet .texture-maps button[aria-pressed=true]{color:var(--ink);te
 .line-tool-drop{grid-column:1/-1;display:grid;place-items:center;align-content:center;gap:12px;border:.5px dashed var(--hatch);background:transparent;color:var(--ink-70);font-size:13px}
 .line-tool-drop .glyph{width:40px;height:40px}
 @media(max-width:900px){.line-tool-body{grid-template-columns:1fr}.line-tool-panel{position:static}.line-tool-views{grid-template-columns:1fr}}
+/* Omgeving, Bodemonderzoek, Schaduwstudie: same workspace as Foto naar lijnen, with a plan and a side view. */
+.geo-location{display:grid;gap:8px}
+.geo-search{display:grid!important;grid-template-columns:minmax(0,1fr) auto;gap:6px}
+.geo-search button{font-size:13px;padding:6px 10px}
+.geo-results{list-style:none;margin:0;padding:0;border:var(--rule-fine);background:var(--white)}
+.geo-results button{display:block;width:100%;text-align:left;border:0;border-bottom:var(--rule-fine);padding:6px 8px;font-size:12px;background:transparent}
+.geo-results li:last-child button{border-bottom:0}
+.geo-results button:hover{background:var(--hover,rgba(0,0,0,.04))}
+.geo-place{margin:0;display:grid;gap:2px;font-size:13px}
+.geo-place strong{font-weight:500}
+.geo-place small{font-family:var(--font-mono);font-size:11px;color:var(--ink-70)}
+.geo-tool .line-tool-field select,.geo-tool .line-tool-field input[type=date]{font-size:13px}
+.geo-presets{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+.geo-presets button{font-size:12px;padding:5px 4px}
+.geo-presets button[aria-pressed=true]{border-color:var(--accent);color:var(--accent)}
+.geo-volume{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.geo-views{display:grid;gap:20px;min-width:0}
+.geo-views figure{margin:0;min-width:0}
+.geo-views figcaption{font-size:12px;color:var(--ink-70);margin-bottom:8px}
+.geo-views-split{grid-template-columns:minmax(0,3fr) minmax(0,2fr);align-items:start}
+.geo-frame{aspect-ratio:1/1;width:min(100%,calc(100vh - 230px));min-width:320px}
+.geo-plan{display:block;width:100%;height:100%}
+.geo-marker{cursor:pointer}
+.geo-marker:focus-visible{outline:none}.geo-marker:focus-visible>*{stroke:var(--accent);stroke-width:2px}
+.geo-legend{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0 0;font-size:12px;color:var(--ink-70)}
+.geo-key{display:inline-block;width:9px;height:9px}
+.geo-key-cpt{background:#8a5a2b;clip-path:polygon(50% 100%,0 0,100% 0)}
+.geo-key-bhr{background:#2b5f8a;border-radius:50%;margin-left:8px}
+.geo-chart{aspect-ratio:300/420}
+.geo-chart-svg{display:block;width:100%;height:100%}
+.geo-detail-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:8px;font-size:12px;color:var(--ink-70)}
+.geo-detail-actions span{flex:1 1 100%}
+.geo-detail-actions button{font-size:12px;padding:5px 8px}
+.geo-sun{display:grid;gap:16px;background:var(--white);border:var(--rule-fine);padding:16px}
+.geo-sunpath{display:block;width:100%;max-width:280px;margin:0 auto}
+.geo-sun dl{display:grid;grid-template-columns:auto auto;gap:6px 16px;margin:0;font-size:13px}
+.geo-sun dt{color:var(--ink-70)}
+.geo-sun dd{margin:0;text-align:right;font-family:var(--font-mono);font-size:12px}
+@media(max-width:1100px){.geo-views-split{grid-template-columns:1fr}}

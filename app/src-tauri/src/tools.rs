@@ -319,15 +319,63 @@ mod tests {
     }
 }
 
-/// Saves a drawing made by a built-in tool (Foto naar lijnen) to the place chosen in the save dialog.
-/// Only SVG and DXF, at most 200 MB.
+/// Saves a drawing made by a built-in tool (Foto naar lijnen, Omgeving, Bodemonderzoek, Schaduwstudie)
+/// to the place chosen in the save dialog. Only SVG, DXF, OBJ and CSV, at most 200 MB.
 #[tauri::command]
 pub async fn save_drawing(target: String, contents: String) -> Result<(), String> {
     tauri::async_runtime::spawn_blocking(move || {
         let target = PathBuf::from(target);
         if !target.is_absolute() { return Err("Kies een volledige doelmap".into()) }
-        if !matches!(extension(&target).as_str(), "svg" | "dxf") { return Err("Alleen SVG en DXF kunnen worden opgeslagen".into()) }
+        if !matches!(extension(&target).as_str(), "svg" | "dxf" | "obj" | "csv") { return Err("Alleen SVG, DXF, OBJ en CSV kunnen worden opgeslagen".into()) }
         if contents.len() > 200 * 1024 * 1024 { return Err("De tekening is te groot om op te slaan".into()) }
         std::fs::write(&target, contents).map_err(|e| e.to_string())
     }).await.map_err(|e| e.to_string())?
+}
+
+/// Hosts the built-in tools may ask for data: OpenStreetMap (Overpass), PDOK (addresses) and the
+/// Basisregistratie Ondergrond. The request runs here and not in the web view, so the services need no CORS.
+const WEB_HOSTS: [&str; 4] = ["overpass-api.de", "overpass.kumi.systems", "api.pdok.nl", "publiek.broservices.nl"];
+
+fn web_client() -> Result<reqwest::Client, String> {
+    // reqwest comes without a crypto provider (as in the updater); ring is installed once.
+    if rustls::crypto::CryptoProvider::get_default().is_none() { let _ = rustls::crypto::ring::default_provider().install_default(); }
+    reqwest::Client::builder()
+        .user_agent(concat!("AssetLibrary/", env!("CARGO_PKG_VERSION")))
+        .timeout(std::time::Duration::from_secs(120))
+        .build().map_err(|e| e.to_string())
+}
+
+/// GET, or POST when a body is given, to one of WEB_HOSTS. Returns the answer as text, at most 50 MB.
+#[tauri::command]
+pub async fn web_request(url: String, body: Option<String>, content_type: Option<String>, accept: Option<String>) -> Result<String, String> {
+    let parsed = url::Url::parse(&url).map_err(|_| "Ongeldig webadres".to_string())?;
+    if parsed.scheme() != "https" || !parsed.host_str().is_some_and(|h| WEB_HOSTS.contains(&h)) {
+        return Err("Deze dienst is niet toegestaan".into());
+    }
+    let client = web_client()?;
+    let mut request = match body {
+        Some(body) => client.post(parsed).body(body),
+        None => client.get(parsed),
+    };
+    if let Some(kind) = content_type { request = request.header("Content-Type", kind) }
+    if let Some(kind) = accept { request = request.header("Accept", kind) }
+    let response = request.send().await.map_err(|e| if e.is_timeout() { "De dienst antwoordt niet binnen twee minuten".to_string() } else { format!("Geen verbinding met de dienst: {e}") })?;
+    let status = response.status();
+    let bytes = response.bytes().await.map_err(|e| e.to_string())?;
+    if bytes.len() > 50 * 1024 * 1024 { return Err("Het antwoord van de dienst is te groot".into()) }
+    let text = String::from_utf8_lossy(&bytes).into_owned();
+    if !status.is_success() { return Err(format!("De dienst gaf foutcode {}: {}", status.as_u16(), text.chars().take(300).collect::<String>())) }
+    Ok(text)
+}
+#[cfg(test)]
+mod web_tests {
+    #[test]
+    fn refuses_other_hosts() {
+        tauri::async_runtime::block_on(async {
+            assert!(super::web_request("https://example.com/".into(), None, None, None).await.is_err());
+            assert!(super::web_request("http://api.pdok.nl/".into(), None, None, None).await.is_err());
+        });
+    }
+    #[test]
+    fn client_builds() { super::web_client().unwrap(); }
 }
