@@ -6,7 +6,7 @@ import {Glyph} from './Glyph';
 import {catalogueTitle} from './assets';
 import type {FileItem} from './useLibraryIndex';
 import {EpubBook} from './EpubReader';
-import {fileText,fileThumbnail,openPdf} from './pdfThumbnail';
+import {fileText,fileThumbnail,isDrawing,openPdf} from './pdfThumbnail';
 
 /** Pictures the desktop app reads whole (read_texture). */
 const pictures=new Set(['jpg','jpeg','png','webp','bmp','svg']);
@@ -74,7 +74,7 @@ function Picture({item,command}:{item:FileItem;command:'read_texture'|'file_thum
   return()=>{active=false;if(owned)URL.revokeObjectURL(owned)};
  },[item.root,item.relative,command]);
  if(error)return <NoPreview item={item}/>;
- return <div className={'viewer-picture'+(command==='file_thumbnail'?' viewer-drawing':'')}>{url?<img src={url} alt={catalogueTitle(item.name)} onError={()=>setError(true)}/>:<p className="viewer-message">Laden…</p>}</div>;
+ return <div className={'viewer-picture'+(command==='file_thumbnail'?' viewer-drawing':'')+(isDrawing(item.relative)?' viewer-vector':'')}>{url?<img src={url} alt={catalogueTitle(item.name)} onError={()=>setError(true)}/>:<p className="viewer-message">Laden…</p>}</div>;
 }
 
 /** The text of a .txt, .doc or .docx file on a page. */

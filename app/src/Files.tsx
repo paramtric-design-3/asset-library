@@ -9,7 +9,8 @@ import {matches,type FileItem} from './useLibraryIndex';
 import {TextureImage} from './Textures';
 import {FileViewer,fileTypeLabel} from './FileViewer';
 import {useLibraryView,viewClass} from './libraryView';
-import {fileText,fileThumbnail,pdfThumbnail} from './pdfThumbnail';
+import {fileText,fileThumbnail,isDrawing,pdfThumbnail} from './pdfThumbnail';
+import {Glyph} from './Glyph';
 
 /** Files shown as their opening text on a page. */
 const textTypes=new Set(['txt','doc','docx']);
@@ -47,7 +48,9 @@ function FilePreview({item}:{item:FileItem}) {
   return()=>{active=false;watch.disconnect()};
  },[item.root,item.relative]);
  if(text)return <div className="file-preview file-preview-page file-preview-text" ref={box}><div className="file-text-page" aria-hidden="true">{text}</div></div>;
- return <div className={'file-preview'+(url?' file-preview-page':'')+(url&&extension==='dwg'?' file-preview-drawing':'')+(wide?' file-preview-wide':'')+(!done&&!url?' is-loading':'')} aria-busy={!done||undefined} ref={box}>{url?<img src={url} alt="" loading="lazy" onLoad={event=>setWide(event.currentTarget.naturalWidth>event.currentTarget.naturalHeight)} onError={()=>setUrl('')}/>:<span>{extension||'—'}</span>}</div>;
+ // A drawing that cannot be read shows a line icon for CAD files instead of only its file type.
+ const cad=isDrawing(item.relative);
+ return <div className={'file-preview'+(url?' file-preview-page':'')+(url&&cad?' file-preview-drawing':'')+(!url&&cad&&done?' file-preview-cad':'')+(wide?' file-preview-wide':'')+(!done&&!url?' is-loading':'')} aria-busy={!done||undefined} ref={box}>{url?<img src={url} alt="" loading="lazy" onLoad={event=>setWide(event.currentTarget.naturalWidth>event.currentTarget.naturalHeight)} onError={()=>setUrl('')}/>:cad&&done?<><Glyph kind="drawing"/><span>{extension}</span></>:<span>{extension||'—'}</span>}</div>;
 }
 
 /** One file as a gallery tile: the image itself for pictures, otherwise a preview, with the file type beside the size.

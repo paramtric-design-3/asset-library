@@ -27,6 +27,8 @@ const outlines={
  eye:["0 0 24 24","M2.5 12.5c2.5-4 5.8-6 10-6s7.5 2 10 6c-2.5 4-5.8 6-10 6s-7.5-2-10-6zM12.5 9.5a3 3 0 1 0 0 6a3 3 0 1 0 0-6z"],
  script:["0 0 24 24","M5.5 2.5h9l4 4v15h-13zM14.5 2.5v4h4M10.5 11.5l-2.5 2.5 2.5 2.5M14.5 11.5l2.5 2.5-2.5 2.5"],
  trace:["0 0 24 24","M3.5 5.5h17v13h-17zM6.5 15.5c1.5-3 3-5 5-3.5s3.5 1 5-3.5"],
+ // A CAD drawing: a sheet with a hatched section and a dimension line under it.
+ drawing:["0 0 24 24","M5.5 2.5h9l4 4v15h-13zM14.5 2.5v4h4M8.5 9.5h7v6h-7zM8.5 13.5l4-4M11.5 15.5l4-4M8.5 18.5h7M8.5 17.5v2M15.5 17.5v2"],
  nodes:["0 0 24 24","M3.5 5.5h6v5h-6zM15.5 14.5h6v5h-6zM9.5 8h3v9h3"],
 } as const;
 
