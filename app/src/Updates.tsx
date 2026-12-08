@@ -1,4 +1,5 @@
 import {useEffect,useState} from 'react';
+import {errorLine} from './errorText';
 import {getVersion} from '@tauri-apps/api/app';
 import {invoke} from '@tauri-apps/api/core';
 import {Glyph} from './Glyph';
@@ -34,7 +35,7 @@ export function Updates(){
    }
   }catch(e){
    setState('error');
-   setStatus((version||'unknown')+' · Controle op updates mislukt: '+String(e));
+   setStatus((version||'onbekend')+' · '+errorLine(e,'Controle op updates mislukt.'));
   }finally{
    setBusy(false);
   }
@@ -60,7 +61,7 @@ export function Updates(){
    setStatus('Versie '+update.version+' geïnstalleerd. Start Asset Library opnieuw als de app niet vanzelf opent.');
   }catch(e){
    setState('error');
-   setStatus('Update mislukt: '+String(e));
+   setStatus(errorLine(e,'Update mislukt.'));
   }finally{
    setBusy(false);
   }

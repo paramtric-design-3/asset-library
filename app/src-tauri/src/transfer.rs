@@ -212,7 +212,7 @@ pub async fn transfer_undo(library:String,log:String)->Result<UndoResult,String>
   }
   // Folders the transfer made and that are now empty go too, up to the library itself.
   let mut dirs:Vec<PathBuf>=dirs.into_iter().collect();dirs.sort_by_key(|d|std::cmp::Reverse(d.components().count()));
-  for dir in dirs{let mut d=dir;while d.starts_with(&lib)&&d!=lib{if fs::remove_dir(&d).is_err(){break}match d.parent(){Some(p)=>d=p.to_path_buf(),None=>break}}}
+  for dir in dirs{let mut d=dir;while d.starts_with(&lib)&&d!=lib&&!fixed_folder(&lib,&d){if fs::remove_dir(&d).is_err(){break}match d.parent(){Some(p)=>d=p.to_path_buf(),None=>break}}}
   book.undone=true;write_log(&path,&book)?;
   Ok(UndoResult{removed,kept})
  }).await.map_err(err)?
@@ -228,8 +228,12 @@ fn tidy_path(root:&Path,lib:&Path,relative:&str)->Result<PathBuf,String>{
 }
 /// The folder next to the standard library where unpacked volumes wait to be sorted.
 const TIDY_SORT:&str="Te sorteren";
-/// Removes empty folders from `dir` upwards, stopping at the library and at Te sorteren.
-fn prune(root:&Path,lib:&Path,dir:&Path){let mut d=dir.to_path_buf();while d.starts_with(root)&&d!=lib&&d!=root.join(TIDY_SORT)&&d!=root{if fs::remove_dir(&d).is_err(){break}match d.parent(){Some(p)=>d=p.to_path_buf(),None=>break}}}
+/// The fixed folders of the library (3D objecten, Materialen, …). They stay when they become empty, because every
+/// library page scans one of them; removing one showed a raw "cannot find the file" error on that page.
+pub const FIXED_FOLDERS:[&str;6]=["3D objecten","2D objecten","Materialen","Templates","Bronnen","Tools"];
+fn fixed_folder(lib:&Path,dir:&Path)->bool{dir.parent()==Some(lib)&&dir.file_name().is_some_and(|n|FIXED_FOLDERS.iter().any(|f|n.to_string_lossy().eq_ignore_ascii_case(f)))}
+/// Removes empty folders from `dir` upwards, stopping at the library, its fixed folders and Te sorteren.
+fn prune(root:&Path,lib:&Path,dir:&Path){let mut d=dir.to_path_buf();while d.starts_with(root)&&d!=lib&&!fixed_folder(lib,&d)&&d!=root.join(TIDY_SORT)&&d!=root{if fs::remove_dir(&d).is_err(){break}match d.parent(){Some(p)=>d=p.to_path_buf(),None=>break}}}
 
 /// Bibliotheek opschonen: moves files and folders of the old layout to their place in the fixed layout,
 /// writes the metadata files that go with them, and keeps every step in a logbook so it can be undone.
@@ -307,7 +311,7 @@ mod tests{
   assert_eq!(out[0].status,"fout");assert_eq!(out[1].to.replace('\\',"/"),"Materialen/Beton/C 2.jpg");
   assert_eq!(transfer_logs(l.clone()).unwrap().len(),2);
   let undo=tauri::async_runtime::block_on(transfer_undo(l.clone(),"t1".into())).unwrap();assert_eq!(undo.removed,2);
-  assert!(!lib.join("3D objecten").exists());assert!(lib.join("Materialen/Beton/C.jpg").exists());
+  assert!(lib.join("3D objecten").is_dir()&&!lib.join("3D objecten/Stoelen").exists());assert!(lib.join("Materialen/Beton/C.jpg").exists());
   assert!(tauri::async_runtime::block_on(transfer_undo(l,"t1".into())).is_err());
   let _=fs::remove_dir_all(&tmp);
  }
@@ -325,7 +329,7 @@ mod tests{
   assert!(tmp.join("Te sorteren/AM01/m1").is_dir());assert!(!lib.join("Archmodels").exists());
   let undo=tauri::async_runtime::block_on(transfer_undo(lib.to_string_lossy().into_owned(),"opschonen-1".into())).unwrap();
   assert_eq!(undo.removed,4);assert!(lib.join("Stoel - abc/model.obj").is_file());assert!(lib.join("Archmodels/AM01/m1").is_dir());
-  assert!(!lib.join("3D objecten").exists());assert!(!lib.join(".asset-library").exists());
+  assert!(lib.join("3D objecten").is_dir()&&!lib.join("3D objecten/Stoelen").exists());assert!(!lib.join(".asset-library").exists());
   fs::remove_dir_all(&tmp).unwrap();
  }
  #[test]

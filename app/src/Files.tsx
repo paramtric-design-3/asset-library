@@ -1,4 +1,5 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useRef,useState,type ReactNode} from 'react';
+import {ErrorNotice} from './Notice';
 import {invoke} from '@tauri-apps/api/core';
 import {LibraryToolbar} from './LibraryToolbar';
 import {useCatalogueBatch} from './useCatalogueBatch';
@@ -66,7 +67,7 @@ function groups(items:FileItem[],top:(item:FileItem)=>string) {
  return [...byFolder].sort(([a],[b])=>a==='Overig'?1:b==='Overig'?-1:a.localeCompare(b,'nl',{numeric:true}));
 }
 
-export function Files({library,rows,status,onRefresh,hasFolders,onLink,desktop,query,clearQuery}:{library:FileKind;rows:FileItem[];status:string;onRefresh:()=>void;hasFolders:boolean;onLink:()=>void;desktop:boolean;query:string;clearQuery:()=>void}) {
+export function Files({library,rows,status,problems,onRefresh,hasFolders,onLink,desktop,query,clearQuery}:{library:FileKind;rows:FileItem[];status:string;problems?:ReactNode;onRefresh:()=>void;hasFolders:boolean;onLink:()=>void;desktop:boolean;query:string;clearQuery:()=>void}) {
  const label=libraryLabel(library),[folder,setFolder]=useState(''),[type,setType]=useState(''),[filtersOpen,setFiltersOpen]=useState(false),[note,setNote]=useState('');
  const layout=useLibraryView(),[viewing,setViewing]=useState<number|null>(null);
  const top=(item:FileItem)=>item.folder.split(/[\\/]/)[0]||'';
@@ -85,7 +86,7 @@ export function Files({library,rows,status,onRefresh,hasFolders,onLink,desktop,q
     <select aria-label="Bestandstype" value={type} onChange={e=>setType(e.target.value)}><option value="">Alle bestandstypen</option>{[...new Set(rows.map(item=>item.extension).filter(Boolean))].sort().map(ext=><option key={ext}>{ext}</option>)}</select>
     <button onClick={()=>{setFolder('');setType('');clearQuery()}}>Filters wissen</button>
    </div></aside></div>
-   <p role="status" style={{whiteSpace:'pre-wrap'}}>{note||status}</p>
+   {problems}{note&&<ErrorNotice error={note} onClose={()=>setNote('')}/>}{status&&<p role="status" className="scan-status">{status}</p>}
    {groups(filtered.slice(0,limit),top).map(([name,items])=><section key={name} className="file-group" aria-label={name}>
     <h2 className="file-group-title">{name}</h2>
     {layout.layout==='list'?<ul className="file-list">{items.map(item=><FileRow key={item.root+'/'+item.relative} item={item} onError={setNote} onView={view}/>)}</ul>:

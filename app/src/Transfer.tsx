@@ -1,4 +1,6 @@
 import {useEffect,useMemo,useRef,useState} from 'react';
+import {ErrorNotice} from './Notice';
+import {describeFolderError,errorLine} from './errorText';
 import {invoke} from '@tauri-apps/api/core';
 import {objectCategories} from './objectCategory';
 import {folderName,libraries,type SourceFolder,type SourceKind} from './sourceFolders';
@@ -98,7 +100,7 @@ export function Transfer({source,library,onClose,onDone,onUnlink}:{source:Source
   </dl>
   <p className="transfer-note">Asset Library geeft elk bestand een nieuwe naam en zet het in de juiste map van de standaard bibliotheek. De bestanden worden gekopieerd; de originelen blijven staan. Controleer de nieuwe namen en doelmappen. Elke regel is aan te passen of uit te vinken. Na het overzetten staat de overzetting onder Overzettingen op de pagina Mappen, waar je hem ongedaan kunt maken.</p>
 
-  {error&&<p className="transfer-error" role="alert">De map kon niet worden gelezen: {error}</p>}
+  {error&&<ErrorNotice friendly={describeFolderError(source.path,error)}/>}
   {!items&&!error&&<p className="transfer-note" role="status">Bestanden lezen…</p>}
 
   {items&&!results&&<>
@@ -151,7 +153,7 @@ function TransferReport({results,stopped,folder,onUnlink,onClose}:{results:CopyR
   <h2>{stopped?'Overzetten gestopt':'Overzetten voltooid'}</h2>
   <p>{count(copied,'bestand','bestanden')} gekopieerd.{same>0&&` ${count(same,'bestand','bestanden')} overgeslagen omdat de inhoud al in de bibliotheek staat.`}{failed.length>0&&` ${count(failed.length,'bestand','bestanden')} niet gelukt.`}</p>
   {renamed.length>0&&<details><summary>{count(renamed.length,'bestand kreeg','bestanden kregen')} een volgnummer omdat de naam al bestond</summary><ul>{renamed.slice(0,200).map(row=><li key={row.from}><code>{row.to}</code></li>)}</ul></details>}
-  {failed.length>0&&<details open><summary>Niet gelukt</summary><ul>{failed.slice(0,200).map(row=><li key={row.from}><code>{row.from}</code> <small>{row.message}</small></li>)}</ul></details>}
+  {failed.length>0&&<details open><summary>Niet gelukt</summary><ul>{failed.slice(0,200).map(row=><li key={row.from}><code>{row.from}</code> <small>{errorLine(row.message)}</small></li>)}</ul></details>}
   <p className="transfer-note">De map {folder} is nog gekoppeld. Zolang dat zo is, staat elk overgezet bestand twee keer in de app. Het is verstandig om de map te ontkoppelen zodra de overzetting klopt.</p>
   <div className="transfer-actions"><button onClick={onUnlink}>Map {folder} ontkoppelen</button><button className="text-action" onClick={onClose}>Terug naar Mappen</button></div>
  </section>;
@@ -173,9 +175,9 @@ export function TidyLibrary({library,revision,onTidied}:{library:string;revision
    const results=await invoke<CopyResult[]>('tidy_library',{library,log:'opschonen-'+Date.now(),rows:plan.rows});
    const failed=results.filter(result=>result.status==='fout');
    onTidied(plan);
-   setNote(failed.length?`Opgeschoond, ${count(failed.length,'onderdeel','onderdelen')} niet: ${failed.slice(0,3).map(result=>result.from+' ('+result.message+')').join('; ')}`:'De bibliotheek is opgeschoond. Terugzetten kan onder Overzettingen.');
+   setNote(failed.length?`Opgeschoond, ${count(failed.length,'onderdeel','onderdelen')} niet: ${failed.slice(0,3).map(result=>result.from+' ('+errorLine(result.message)+')').join('; ')}`:'De bibliotheek is opgeschoond. Terugzetten kan onder Overzettingen.');
    setOpen(false);setPlan(await tidyPlan(library));
-  }catch(e){setNote(String(e))}
+  }catch(e){setNote(errorLine(e))}
   setWorking(false);
  }
  const summary=[plan.objects.length?count(plan.objects.length,'object staat','objecten staan')+' nog in de oude indeling':'',plan.volumes.length?count(plan.volumes.length,'uitgepakt volume staat','uitgepakte volumes staan')+' nog in Archmodels':''].filter(Boolean).join(' en ');
@@ -211,7 +213,7 @@ export function TransferLogs({library,revision,onUndone}:{library:string;revisio
    const tidy=logs.find(log=>log.id===id)?.source===tidySource;
    setNotes(current=>({...current,[id]:tidy?`${count(result.removed,'onderdeel','onderdelen')} teruggezet.`+(result.kept.length?` ${count(result.kept.length,'onderdeel blijft','onderdelen blijven')} staan.`:''):`${count(result.removed,'bestand','bestanden')} verwijderd.`+(result.kept.length?` ${count(result.kept.length,'bestand is','bestanden zijn')} sinds het overzetten gewijzigd en blijft staan.`:'')}));
    onUndone();
-  }catch(e){setNotes(current=>({...current,[id]:String(e)}))}
+  }catch(e){setNotes(current=>({...current,[id]:errorLine(e)}))}
   setWorking('');setReload(n=>n+1);
  }
 

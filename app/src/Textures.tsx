@@ -1,5 +1,6 @@
 import {useLibraryView,viewClass} from './libraryView';
-import {useEffect,useMemo,useRef,useState} from 'react';
+import {useEffect,useMemo,useRef,useState,type ReactNode} from 'react';
+import {errorLine} from './errorText';
 import {Glyph} from './Glyph';
 import {invoke} from '@tauri-apps/api/core';
 import {showToast} from './toast';
@@ -29,7 +30,7 @@ export function TextureImage({folder,item,tile=false,full=false,onSize}:{folder:
  const loading=!url&&!error;
  return <div ref={box} className={'texture-image'+(tile?' tiled':'')+(loading?' is-loading':'')} aria-busy={loading||undefined} style={tile&&url?{backgroundImage:'url('+url+')'}:undefined}>{error?'Geen voorbeeld':loading?<span className="visually-hidden">Laden…</span>:!tile?<img src={url} alt={item.name} data-type={mimeOf(item.relative)} onLoad={e=>onSize?.(e.currentTarget.naturalWidth+' × '+e.currentTarget.naturalHeight+' px')} onError={()=>setError(true)}/>:null}</div>
 }
-export function Textures({library,rows:allRows,removed,onRemove,status:scanStatus,onRefresh,hasFolders,onLink,desktop,query,clearQuery}:{library:ImageKind;rows:Texture[];removed:(id:string)=>boolean;onRemove:(id:string,name:string)=>void;status:string;onRefresh:()=>void;hasFolders:boolean;onLink:()=>void;desktop:boolean;query:string;clearQuery:()=>void}){
+export function Textures({library,rows:allRows,removed,onRemove,status:scanStatus,problems,onRefresh,hasFolders,onLink,desktop,query,clearQuery}:{library:ImageKind;rows:Texture[];removed:(id:string)=>boolean;onRemove:(id:string,name:string)=>void;status:string;problems?:ReactNode;onRefresh:()=>void;hasFolders:boolean;onLink:()=>void;desktop:boolean;query:string;clearQuery:()=>void}){
  const label=libraryLabel(library),scanning='Scannen van '+label.toLowerCase()+'…';
  const [filtersOpen,setFiltersOpen]=useState(false),[category,setCategory]=useState(''),[note,setNote]=useState(''),[chosen,setSelected]=useState<Texture|null>(null),[mapView,setMapView]=useState(''),[tile,setTile]=useState(false),[size,setSize]=useState('');
  // A texture set shows one map at a time; the buttons under the picture switch between them.
@@ -62,7 +63,7 @@ export function Textures({library,rows:allRows,removed,onRemove,status:scanStatu
   const extension=selected.relative.split('.').pop()||'';
   const target=await save({defaultPath:selected.relative.split(/[\\/]/).pop(),filters:extension?[{name:extension.toUpperCase(),extensions:[extension]}]:undefined});
   if(!target)return;
-  try{await invoke('save_texture_as',{folder:selected.folder,relative:selected.relative,target});flash('Opgeslagen')}catch(error){flash('Opslaan is niet gelukt: '+String(error))}
+  try{await invoke('save_texture_as',{folder:selected.folder,relative:selected.relative,target});flash('Opgeslagen')}catch(error){flash(errorLine(error,'Opslaan is niet gelukt.'))}
  }
  const {limit,marker,hasMore}=useCatalogueBatch(filtered.length,JSON.stringify([library,rows.length,query,category]));
  const details=useRef<HTMLDialogElement>(null);
@@ -78,7 +79,7 @@ export function Textures({library,rows:allRows,removed,onRemove,status:scanStatu
    <select aria-label="Categorie" value={category} onChange={e=>setCategory(e.target.value)}><option value="">Alle categorieën</option>{[...new Set(rows.map(r=>r.category))].sort().map(c=><option key={c}>{c}</option>)}</select>
    <button onClick={()=>{setCategory("");clearQuery()}}>Filters wissen</button>
   </div></aside></div>
-  <p role="status" style={{whiteSpace:'pre-wrap'}}>{status}</p><section className={"catalogue-grid texture-grid"+viewClass(layout)} aria-label={label}>{filtered.slice(0,limit).map(item=><button className="object" key={pathKey(item.folder+"/"+item.relative)} onClick={()=>{setSelected(item);setTile(false)}}><TextureImage folder={item.folder} item={item}/><span className="label"><strong>{catalogueTitle(item.name)}</strong><small>{item.category}</small></span></button>)}</section>{!status&&hasFolders&&filtered.length===0&&<p>Geen resultaten. Probeer een andere zoekterm of wis de filters.</p>}{hasMore&&<div className="catalogue-marker" ref={marker} aria-hidden="true"/>}<dialog className="object-sheet texture-sheet" ref={details} onClose={()=>{setSelected(null);setSize('')}} aria-labelledby="texture-title">
+  {problems}{status&&<p role="status" className="scan-status">{status}</p>}<section className={"catalogue-grid texture-grid"+viewClass(layout)} aria-label={label}>{filtered.slice(0,limit).map(item=><button className="object" key={pathKey(item.folder+"/"+item.relative)} onClick={()=>{setSelected(item);setTile(false)}}><TextureImage folder={item.folder} item={item}/><span className="label"><strong>{catalogueTitle(item.name)}</strong><small>{item.category}</small></span></button>)}</section>{!status&&hasFolders&&filtered.length===0&&<p>Geen resultaten. Probeer een andere zoekterm of wis de filters.</p>}{hasMore&&<div className="catalogue-marker" ref={marker} aria-hidden="true"/>}<dialog className="object-sheet texture-sheet" ref={details} onClose={()=>{setSelected(null);setSize('')}} aria-labelledby="texture-title">
  <div className="sheet-top"><span>Asset Library</span><button className="icon-action sheet-close" title="Sluiten" aria-label="Details sluiten" onClick={()=>details.current?.close()}><Glyph kind="close"/></button></div>
  {selected&&<>
   <div className="sheet-title"><div className="sheet-reference">{label}</div><h2 id="texture-title">{catalogueTitle(selected.name)}</h2></div>

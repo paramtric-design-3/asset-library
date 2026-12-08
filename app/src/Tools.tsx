@@ -1,4 +1,5 @@
-import {useEffect,useRef,useState} from 'react';
+import {useEffect,useRef,useState,type ReactNode} from 'react';
+import {errorLine} from './errorText';
 import {invoke} from '@tauri-apps/api/core';
 import {LibraryToolbar} from './LibraryToolbar';
 import {useCatalogueBatch} from './useCatalogueBatch';
@@ -34,7 +35,7 @@ function ToolPreview({item,large=false}:{item:ToolItem;large?:boolean}) {
 async function startTool(item:ToolItem,report:(message:string)=>void) {
  report('Bezig met starten…');
  try{report(await invoke<string>('run_tool',{folder:item.root,relative:item.relative}))}
- catch(error){report(String(error))}
+ catch(error){report(errorLine(error,'Starten is niet gelukt.'))}
 }
 
 /** A tool's details, with buttons to start it in Rhino and to show it in its folder. */
@@ -58,7 +59,7 @@ function ToolSheet({item,onClose}:{item:ToolItem;onClose:()=>void}) {
     <dl>{facts.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
     <div className="tool-sheet-actions">
      <button type="button" className="tool-run" onClick={()=>void startTool(item,setNote)}>Starten in Rhino</button>
-     <button type="button" onClick={()=>invoke('reveal_file',{folder:item.root,relative:item.relative}).catch(error=>setNote(String(error)))}>Toon in map</button>
+     <button type="button" onClick={()=>invoke('reveal_file',{folder:item.root,relative:item.relative}).catch(error=>setNote(errorLine(error,'De map kon niet worden geopend.')))}>Toon in map</button>
     </div>
     {note&&<p className="tool-sheet-note" role="status">{note}</p>}
    </div>
@@ -83,7 +84,7 @@ function ToolRow({item,onOpen,onNote}:{item:ToolItem;onOpen:(item:ToolItem)=>voi
  </li>;
 }
 
-export function Tools({rows,status,onRefresh,hasFolders,onLink,desktop,query,clearQuery}:{rows:ToolItem[];status:string;onRefresh:()=>void;hasFolders:boolean;onLink:()=>void;desktop:boolean;query:string;clearQuery:()=>void}) {
+export function Tools({rows,status,problems,onRefresh,hasFolders,onLink,desktop,query,clearQuery}:{rows:ToolItem[];status:string;problems?:ReactNode;onRefresh:()=>void;hasFolders:boolean;onLink:()=>void;desktop:boolean;query:string;clearQuery:()=>void}) {
  const [category,setCategory]=useState(''),[type,setType]=useState(''),[filtersOpen,setFiltersOpen]=useState(false),[note,setNote]=useState('');
  const layout=useLibraryView(),[open,setOpen]=useState<ToolItem|null>(null);
  const group=(item:ToolItem)=>item.category||'Overig';
@@ -100,7 +101,7 @@ export function Tools({rows,status,onRefresh,hasFolders,onLink,desktop,query,cle
     <select aria-label="Bestandstype" value={type} onChange={e=>setType(e.target.value)}><option value="">Alle bestandstypen</option>{[...new Set(rows.map(item=>item.extension))].sort().map(ext=><option key={ext}>{ext}</option>)}</select>
     <button onClick={()=>{setCategory('');setType('');clearQuery()}}>Filters wissen</button>
    </div></aside></div>
-   <p role="status" style={{whiteSpace:'pre-wrap'}}>{note||status}</p>
+   {problems}{(note||status)&&<p role="status" className="scan-status">{note||status}</p>}
    {groups.map(([name,items])=><section key={name} className="file-group" aria-label={name}>
     <h2 className="file-group-title">{name}</h2>
     {layout.layout==='list'?<ul className="file-list">{items.map(item=><ToolRow key={item.root+'/'+item.relative} item={item} onOpen={setOpen} onNote={setNote}/>)}</ul>:

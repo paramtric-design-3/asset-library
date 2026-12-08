@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
+import {errorLine} from './errorText';
 import {invoke} from '@tauri-apps/api/core';
 import type {PDFDocumentProxy} from 'pdfjs-dist';
 import {Glyph} from './Glyph';
@@ -55,7 +56,7 @@ function PdfDocument({item}:{item:FileItem}) {
   return()=>watch.disconnect();
  },[]);
  return <div className="viewer-scroll viewer-pdf" ref={box}>
-  {error?<p className="viewer-message">Deze PDF kan niet worden getoond. {error}</p>:!pdf?<p className="viewer-message">PDF laden…</p>:
+  {error?<p className="viewer-message">{errorLine(error,'Deze PDF kan niet worden getoond.')}</p>:!pdf?<p className="viewer-message">PDF laden…</p>:
    <>{Array.from({length:pdf.numPages},(_,i)=><PdfPage key={i} pdf={pdf} number={i+1} width={width}/>)}<p className="viewer-pages">{pdf.numPages===1?'1 pagina':pdf.numPages+' pagina’s'}</p></>}
  </div>;
 }

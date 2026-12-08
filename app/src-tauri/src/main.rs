@@ -20,7 +20,7 @@ fn library_path(app: tauri::AppHandle) -> Result<String,String> {
  let p=app.path().app_local_data_dir().map_err(|e|e.to_string())?.join("library");
  std::fs::create_dir_all(&p).map_err(|e|e.to_string())?;
  // The fixed layout of the standard library: one folder per library, linked by name.
- for folder in ["3D objecten","2D objecten","Materialen","Templates","Bronnen","Tools"]{std::fs::create_dir_all(p.join(folder)).map_err(|e|e.to_string())?;}
+ for folder in transfer::FIXED_FOLDERS{std::fs::create_dir_all(p.join(folder)).map_err(|e|e.to_string())?;}
  if let Ok(resources)=app.path().resource_dir(){seed_collections(&resources.join("startcollecties"),&p)}
  Ok(p.to_string_lossy().into_owned())
 }
@@ -91,6 +91,7 @@ fn main() {
             sources::scan_sources,
             sources::extract_source,
             sources::missing_folders,
+            sources::create_folder,
             sources::list_subfolders,
             files::scan_files,
             files::open_file,
