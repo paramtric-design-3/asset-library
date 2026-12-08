@@ -38,10 +38,9 @@ De knop Starten in Rhino schrijft een verzoek naar `%LOCALAPPDATA%\AssetLibrary\
 
 ## Inhoud
 
-- `Analyse/Schaduwstudie.py`: zon op locatie en datum, per tijdstap een PNG van de actieve viewport.
-- `Omgeving/Omgeving importeren (OSM).py`: gebouwen als extrusies en wegen als lijnen uit OpenStreetMap rond een punt.
-- `Bodem/Bodemonderzoek (BRO).py`: sonderingen en geotechnische boringen uit de Basisregistratie Ondergrond rond een punt, met de conusweerstand als grafiek.
 - `Weergave/FJBC-standaard.py`: weergavemodus, lagen met drie lijndiktes (0,30 / 0,13 / 0,09 mm, arcering grijs 147,149,152) en maatstijl in de FJBC-huisstijl, met de optie om er een Rhino-sjabloon van te maken.
 - `Weergave/Exporteren (PNG, JPEG, TIFF, PDF).py`: actieve viewport, alle viewports of alle layouts in één keer naar afbeeldingen en een PDF.
 
 De scripts zijn voor Rhino 8 geschreven en nog niet in Rhino getest.
+
+Schaduwstudie, Omgeving importeren en Bodemonderzoek waren eerst Rhino-scripts in deze map. Ze draaien nu in de app zelf, als ingebouwde tools op de pagina Tools, en exporteren naar DXF, SVG, OBJ en CSV. Een ongewijzigde kopie van de oude scripts verdwijnt bij de volgende start uit de standaard bibliotheek; een aangepaste kopie blijft staan.
