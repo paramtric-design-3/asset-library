@@ -492,3 +492,7 @@ dialog.texture-sheet .texture-maps{display:flex;flex-wrap:wrap;gap:4px 16px;marg
 dialog.texture-sheet .texture-maps button,dialog.texture-sheet .texture-maps button:hover:not(:disabled){margin:0;padding:4px 0;border:0;border-radius:0;background:none;color:var(--ink-70,var(--ink));font-size:12px;text-decoration:none}
 dialog.texture-sheet .texture-maps button[aria-pressed=true]{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
 .viewer-body:focus{outline:none}
+/* Mappen: the three dots and the library label of a folder sit on the line with the folder path, not on the name line.
+   The name line is 22px high and the path line 14px, so a 22px menu button starts 18px down to share the path line's centre. */
+.source-folders>li.source-row>.link-menu,.source-folders>li.source-row>.link-current-only{margin-top:18px}
+.source-folders>li.source-row>.link-current-only{line-height:22px}
