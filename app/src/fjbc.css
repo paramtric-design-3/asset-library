@@ -137,8 +137,8 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 .source-type-dialog{width:min(460px,90vw);padding:28px;border:var(--rule-fine);border-radius:4px;background:var(--bg)}
 .source-type-dialog h2{margin:0 0 6px;font-size:24px;font-weight:400}
 .source-type-dialog>p{margin:0 0 36px;color:var(--ink-70);font-family:var(--font-mono);font-size:12px}
-.source-type-options{border-top:var(--rule-fine)}
-.source-type-options button{display:block;width:100%;padding:12px 0;border:0;border-bottom:var(--rule-fine);border-radius:0;background:none;text-align:left;font-size:16px}
+.source-type-options{margin-top:-12px}
+.source-type-options button{display:block;width:100%;padding:12px 0;border:0;border-radius:0;background:none;text-align:left;font-size:16px}
 .source-type-options button:last-child{border-bottom:0}
 .source-type-options button:hover:not(:disabled){background:none;padding-left:6px;transition:padding .45s var(--ease)}
 
