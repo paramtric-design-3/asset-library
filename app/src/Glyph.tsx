@@ -29,6 +29,8 @@ const outlines={
  trace:["0 0 24 24","M3.5 5.5h17v13h-17zM6.5 15.5c1.5-3 3-5 5-3.5s3.5 1 5-3.5"],
  sheet:["0 0 24 24","M4.5 3.5h15v17h-15zM7.5 8.5h9M7.5 12.5h9M7.5 16.5h5"],
  convert:["0 0 24 24","M3.5 3.5h9v12h-9zM11.5 8.5h9v12h-9zM6.5 18.5l-2 2 2 2M4.5 20.5h5"],
+ // A CAD drawing: a sheet with a hatched section and a dimension line under it.
+ drawing:["0 0 24 24","M5.5 2.5h9l4 4v15h-13zM14.5 2.5v4h4M8.5 9.5h7v6h-7zM8.5 13.5l4-4M11.5 15.5l4-4M8.5 18.5h7M8.5 17.5v2M15.5 17.5v2"],
  nodes:["0 0 24 24","M3.5 5.5h6v5h-6zM15.5 14.5h6v5h-6zM9.5 8h3v9h3"],
 } as const;
 

@@ -81,15 +81,17 @@ mod tests{
  }
 }
 
-/// Reads a PDF from a library folder, so the app can draw its first page as a thumbnail.
+/// Reads a PDF, DWG or DXF from a library folder, so the app can draw it as a thumbnail.
 #[tauri::command]
 pub async fn read_document(folder:String,relative:String)->Result<tauri::ipc::Response,String>{
  tauri::async_runtime::spawn_blocking(move||read_document_bytes(folder,relative).map(tauri::ipc::Response::new)).await.map_err(|e|e.to_string())?
 }
 fn read_document_bytes(folder:String,relative:String)->Result<Vec<u8>,String>{
  let p=inside(&folder,&relative)?;
- if !p.extension().and_then(|e|e.to_str()).is_some_and(|e|e.eq_ignore_ascii_case("pdf")){return Err("Only PDF files have a preview".into())}
- if std::fs::metadata(&p).map_err(|e|e.to_string())?.len()>80*1024*1024{return Err("PDF exceeds 80 MB preview limit".into())}
+ let extension=p.extension().and_then(|e|e.to_str()).unwrap_or("").to_ascii_lowercase();
+ // Drawings are read whole into WebAssembly memory, so their limit is lower than for PDFs.
+ let limit=match extension.as_str(){"pdf"=>80,"dwg"|"dxf"=>40,_=>return Err("Only PDF, DWG and DXF files have a preview".into())};
+ if std::fs::metadata(&p).map_err(|e|e.to_string())?.len()>limit*1024*1024{return Err(format!("File exceeds {limit} MB preview limit"))}
  std::fs::read(p).map_err(|e|e.to_string())
 }
 

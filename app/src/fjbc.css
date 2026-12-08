@@ -636,3 +636,10 @@ dialog.texture-sheet .texture-maps button[aria-pressed=true]{color:var(--ink);te
 .template-sheet td{padding:9px 8px 9px 0;border-bottom:var(--rule-fine);white-space:nowrap}
 .template-sheet td svg{display:block;width:120px;height:10px}
 .template-swatch{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px;border:.5px solid var(--ink-15)}
+/* DWG and DXF drawn from their own lines: sharp at every size, so the viewer fills the space without pixel scaling. */
+.viewer-drawing.viewer-vector img{image-rendering:auto;min-width:0;min-height:0}
+/* A drawing that cannot be read: a line icon with the file type under it. */
+.file-preview-cad{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+.file-preview-cad .glyph{width:44px;height:44px;color:var(--ink-70)}
+.view-list .file-preview-cad .glyph{width:24px;height:24px}
+.view-list .file-preview-cad{gap:2px}
