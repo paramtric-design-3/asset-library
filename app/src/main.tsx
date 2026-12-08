@@ -5,7 +5,7 @@ import {Notice,AppNotice,ScanProblems} from './Notice';
 import {errorLine} from './errorText';
 import {LibraryToolbar} from './LibraryToolbar';
 import {useCatalogueBatch} from './useCatalogueBatch';
-import {fixedLibraryFolders,standardSubfolders,libraryLabel,productKinds,joinPath,librarySource,missingFolders,pathKey,pickerStart,scanFolders,scanObjectFolders,sourcePaths,type SourceKind} from './sourceFolders';
+import {folderName,fixedLibraryFolders,standardSubfolders,libraryLabel,productKinds,joinPath,librarySource,missingFolders,pathKey,pickerStart,scanFolders,scanObjectFolders,sourcePaths,type SourceKind} from './sourceFolders';
 import {Textures} from './Textures';
 import {Files} from './Files';
 import {Tools} from './Tools';
@@ -151,9 +151,12 @@ useEffect(()=>{if(desktop&&!prefs.library)invoke<string>('library_path').then(li
 async function linkSourceFolder(){
  setNotice("");setSourceLinkPath("");
  try{
-  const path=await open({directory:true,multiple:false});
+  // The picker starts in the folder above the library, not in the folder picked last time, so a quick Selecteren does not pick a linked folder again.
+  const start=prefs.library?prefs.library.replace(/[\\/]+$/,'').replace(/[\\/][^\\/]+$/,''):'';
+  const path=await open({directory:true,multiple:false,defaultPath:start?await pickerStart(start):undefined});
   if(typeof path!=="string")return;
-  if([prefs.library,...sources.map(source=>source.path)].some(folder=>pathKey(folder)===pathKey(path))){setNotice("Deze map staat al in de lijst.");return}
+  const linked=[{path:prefs.library,kind:prefs.libraryKind||'objects'},...sources].find(folder=>folder.path&&pathKey(folder.path)===pathKey(path));
+  if(linked){setNotice(`De map ${folderName(linked.path)} is al gekoppeld${linked.kind==='unassigned'?'':' aan '+libraryLabel(linked.kind)}. Kies een andere map, of wijzig de koppeling via de drie puntjes achter de map.`);return}
   setSourceLinkPath(path);setMode("sources");
  }catch(error){setNotice(String(error))}
 }
