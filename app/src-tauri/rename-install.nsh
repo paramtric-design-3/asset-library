@@ -7,6 +7,8 @@
 ; tasklist prints a CSV line starting with a quote for each match, and an INFO line when there is none.
 ; No /T for taskkill: the in-app updater starts this installer, so the installer can be a child of the app.
 !macro AL_END_APP EXE ID
+  nsExec::Exec '"$SYSDIR\taskkill.exe" /F /IM "${EXE}"'
+  Pop $R6
   StrCpy $R8 0
   al_check_${ID}:
     nsExec::ExecToStack '"$SYSDIR\tasklist.exe" /NH /FO CSV /FI "IMAGENAME eq ${EXE}"'
@@ -45,9 +47,18 @@
       ${EndIf}
     ${EndIf}
   ${EndIf}
+  ; Even with no copy of the app left, Windows Restart Manager can still report the exe as in use by a process
+  ; the installer may not close, and the installer then stops with "Insufficient permissions". Move the old exe
+  ; aside first: Windows allows renaming an exe that is in use, the check right after this hook then finds no
+  ; process, and the installer writes the new exe in its place. The old file is removed after the install.
+  Delete "$INSTDIR\${MAINBINARYNAME}.exe.old"
+  ${If} ${FileExists} "$INSTDIR\${MAINBINARYNAME}.exe"
+    Rename "$INSTDIR\${MAINBINARYNAME}.exe" "$INSTDIR\${MAINBINARYNAME}.exe.old"
+  ${EndIf}
 !macroend
 
 !macro NSIS_HOOK_POSTINSTALL
+  Delete "$INSTDIR\${MAINBINARYNAME}.exe.old"
   ReadRegStr $0 SHCTX "${LEGACY_UNINSTALL_KEY}" "InstallLocation"
   ${If} $0 == $INSTDIR
     ReadRegStr $0 SHCTX "${UNINSTKEY}" "InstallLocation"
