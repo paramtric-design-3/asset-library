@@ -1,9 +1,0 @@
-{
-  "naam": "Schaduwstudie",
-  "beschrijving": "Zet de zon van het model op een breedtegraad, lengtegraad en datum en slaat per tijdstap de actieve viewport op als PNG, in de weergave Rendered. Zomertijd wordt uit de datum afgeleid. Nog niet getest in Rhino.",
-  "categorie": "Analyse",
-  "invoer": ["Breedtegraad en lengtegraad (standaard Amsterdam)", "Datum, jjjj-mm-dd", "Eerste en laatste uur", "Stap in minuten", "Map voor de afbeeldingen"],
-  "plugins": [],
-  "rhino": "8",
-  "versie": "0.1"
-}
