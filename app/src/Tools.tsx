@@ -8,6 +8,30 @@ import {Glyph,type GlyphKind} from './Glyph';
 import {matches,type ToolItem} from './useLibraryIndex';
 import {useLibraryView,viewClass} from './libraryView';
 import {fileSize} from './Files';
+import {LineTool} from './LineTool';
+
+/** Tools built into the app itself: they run without Rhino and without a linked folder, side by side with the
+ * tools from linked folders. Each opens its own workspace on the Tools page. */
+type BuiltinTool={id:'foto-naar-lijnen';name:string;category:string;description:string;logo:GlyphKind};
+const builtinTools:BuiltinTool[]=[
+ {id:'foto-naar-lijnen',name:'Foto naar lijnen',category:'Tekenen',logo:'trace',description:'Zet een foto om in een lijntekening, met de omtrek van het onderwerp als gesloten vorm. Opslaan als SVG of DXF.'},
+];
+
+function BuiltinTile({tool,onOpen}:{tool:BuiltinTool;onOpen:()=>void}) {
+ return <button type="button" className="object file-tile tool-tile" title={tool.description} onClick={onOpen}>
+  <div className="file-preview tool-preview"><Glyph kind={tool.logo}/></div>
+  <span className="label"><strong>{tool.name}</strong><small>{tool.category} · In de app</small></span>
+ </button>;
+}
+
+function BuiltinRow({tool,onOpen}:{tool:BuiltinTool;onOpen:()=>void}) {
+ return <li className="file-row">
+  <span className="file-type">APP</span>
+  <button type="button" className="file-name" title={tool.description} onClick={onOpen}><strong>{tool.name}</strong><small>{tool.description}</small></button>
+  <span className="file-size">In de app</span>
+  <button type="button" className="file-reveal" onClick={onOpen}>Openen</button>
+ </li>;
+}
 
 /** What a tool is, read from its file type. */
 export const toolType=(item:ToolItem)=>({GH:'Grasshopper-definitie',GHX:'Grasshopper-definitie (XML)',PY:'Python-script',RVB:'RhinoScript'} as Record<string,string>)[item.extension]||item.extension;
@@ -91,25 +115,32 @@ function ToolRow({item,onOpen,onNote}:{item:ToolItem;onOpen:(item:ToolItem)=>voi
 
 export function Tools({rows,status,problems,onRefresh,hasFolders,onLink,desktop,query,clearQuery}:{rows:ToolItem[];status:string;problems?:ReactNode;onRefresh:()=>void;hasFolders:boolean;onLink:()=>void;desktop:boolean;query:string;clearQuery:()=>void}) {
  const [category,setCategory]=useState(''),[type,setType]=useState(''),[filtersOpen,setFiltersOpen]=useState(false),[note,setNote]=useState('');
- const layout=useLibraryView(),[open,setOpen]=useState<ToolItem|null>(null);
+ const layout=useLibraryView(),[open,setOpen]=useState<ToolItem|null>(null),[builtin,setBuiltin]=useState<BuiltinTool['id']|null>(null);
  const group=(item:ToolItem)=>item.category||'Overig';
  const filtered=rows.filter(item=>(!category||group(item)===category)&&(!type||item.extension===type)&&matches(query,item.name,item.relative,item.description,item.category,...item.plugins));
  const {limit,marker,hasMore}=useCatalogueBatch(filtered.length,JSON.stringify(['tools',rows.length,query,category,type]));
+ const builtins=builtinTools.filter(tool=>!type&&(!category||tool.category===category)&&matches(query,tool.name,tool.description,tool.category));
  const items=filtered.slice().sort((a,b)=>catalogueTitle(a.name).localeCompare(catalogueTitle(b.name),'nl',{numeric:true})).slice(0,limit);
 
+ if(builtin==='foto-naar-lijnen')return <LineTool onClose={()=>setBuiltin(null)}/>;
+ const openBuiltin=(tool:BuiltinTool)=>()=>{setBuiltin(tool.id);window.scrollTo({top:0})};
+ const builtinTiles=builtins.map(tool=><BuiltinTile key={tool.id} tool={tool} onOpen={openBuiltin(tool)}/>);
  return <main className="file-library tool-library">
-  <LibraryToolbar title="Tools" count={filtered.length} library="tools" onRefresh={desktop?()=>{setNote('');onRefresh()}:undefined} refreshDisabled={!hasFolders||status.startsWith('Scannen')} filters={[query&&{label:'“'+query+'”',clear:clearQuery},category&&{label:category,clear:()=>setCategory('')},type&&{label:type,clear:()=>setType('')}].filter((f):f is {label:string;clear:()=>void}=>!!f)} onAdd={desktop?onLink:undefined} addLabel="Map koppelen" filtersOpen={filtersOpen} onFilters={()=>{if(!filtersOpen)window.scrollTo({top:0});setFiltersOpen(!filtersOpen)}}/>
-  {!desktop?<p>Tools werken alleen in Asset Library Desktop.</p>:<>
+  <LibraryToolbar title="Tools" count={filtered.length+builtins.length} library="tools" onRefresh={desktop?()=>{setNote('');onRefresh()}:undefined} refreshDisabled={!hasFolders||status.startsWith('Scannen')} filters={[query&&{label:'“'+query+'”',clear:clearQuery},category&&{label:category,clear:()=>setCategory('')},type&&{label:type,clear:()=>setType('')}].filter((f):f is {label:string;clear:()=>void}=>!!f)} onAdd={desktop?onLink:undefined} addLabel="Map koppelen" filtersOpen={filtersOpen} onFilters={()=>{if(!filtersOpen)window.scrollTo({top:0});setFiltersOpen(!filtersOpen)}}/>
+  {!desktop?<>
+   {builtins.length>0&&<div className={'catalogue-grid texture-grid file-grid tool-grid'+viewClass(layout)}>{builtinTiles}</div>}
+   <p>Tools uit gekoppelde mappen werken alleen in Asset Library Desktop.</p>
+  </>:<>
    {!hasFolders&&<p>Er is nog geen map gekoppeld aan Tools. Koppel een map met Grasshopper-definities (.gh, .ghx) of Rhino-scripts (.py, .rvb) op de pagina Mappen.</p>}
    <div hidden={!filtersOpen}><aside className="sidebar"><div className="library-tools">
-    <select aria-label="Categorie" value={category} onChange={e=>setCategory(e.target.value)}><option value="">Alle categorieën</option>{[...new Set(rows.map(group))].sort().map(name=><option key={name}>{name}</option>)}</select>
+    <select aria-label="Categorie" value={category} onChange={e=>setCategory(e.target.value)}><option value="">Alle categorieën</option>{[...new Set([...rows.map(group),...builtinTools.map(tool=>tool.category)])].sort().map(name=><option key={name}>{name}</option>)}</select>
     <select aria-label="Bestandstype" value={type} onChange={e=>setType(e.target.value)}><option value="">Alle bestandstypen</option>{[...new Set(rows.map(item=>item.extension))].sort().map(ext=><option key={ext}>{ext}</option>)}</select>
     <button onClick={()=>{setCategory('');setType('');clearQuery()}}>Filters wissen</button>
    </div></aside></div>
    {problems}{(note||status)&&<p role="status" className="scan-status">{note||status}</p>}
-   {items.length>0&&(layout.layout==='list'?<ul className="file-list">{items.map(item=><ToolRow key={item.root+'/'+item.relative} item={item} onOpen={setOpen} onNote={setNote}/>)}</ul>:
-    <div className={'catalogue-grid texture-grid file-grid tool-grid'+viewClass(layout)}>{items.map(item=><ToolTile key={item.root+'/'+item.relative} item={item} onOpen={setOpen}/>)}</div>)}
-   {!status&&hasFolders&&!filtered.length&&<p>Geen resultaten.</p>}
+   {(items.length>0||builtins.length>0)&&(layout.layout==='list'?<ul className="file-list">{builtins.map(tool=><BuiltinRow key={tool.id} tool={tool} onOpen={openBuiltin(tool)}/>)}{items.map(item=><ToolRow key={item.root+'/'+item.relative} item={item} onOpen={setOpen} onNote={setNote}/>)}</ul>:
+    <div className={'catalogue-grid texture-grid file-grid tool-grid'+viewClass(layout)}>{builtinTiles}{items.map(item=><ToolTile key={item.root+'/'+item.relative} item={item} onOpen={setOpen}/>)}</div>)}
+   {!status&&hasFolders&&!filtered.length&&!builtins.length&&<p>Geen resultaten.</p>}
    {hasMore&&<div className="catalogue-marker" ref={marker} aria-hidden="true"/>}
    {open&&<ToolSheet key={open.root+'/'+open.relative} item={open} onClose={()=>setOpen(null)}/>}
   </>}

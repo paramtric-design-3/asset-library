@@ -17,3 +17,5 @@ See app/README.md and rhino/README.md for setup and limitations. Models remain d
 
 ## Tools
 The Tools library lists Grasshopper definitions (.gh, .ghx) and Rhino scripts (.py, .rvb) from folders linked to Tools. A JSON file with the same name adds description, inputs and plug-ins; an image with the same name, or the thumbnail Grasshopper stores in the file, is the preview. Starten in Rhino writes a request to `%LOCALAPPDATA%\AssetLibrary\rhino-tools`; the Rhino plugin (now loaded at startup) opens the definition in Grasshopper or runs the script, and the app starts Rhino first when no listening Rhino runs. See toolcollectie/README.md. Rhino runtime tests pending.
+
+Besides the tools from linked folders, the Tools page has tools built into the app. Foto naar lijnen turns a photo into a line drawing in the app itself (no Rhino, no upload): Canny edges on the colour channels, thinning, tracing and joining into polylines, an optional closed outline of the subject, export to SVG and DXF (R12, millimetres, layers Lijnen and Omtrek). Code: app/src/lineTrace.ts, lineExport.ts and LineTool.tsx.
