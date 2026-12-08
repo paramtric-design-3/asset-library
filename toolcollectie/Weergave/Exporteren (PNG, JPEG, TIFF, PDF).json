@@ -1,9 +1,0 @@
-{
-  "naam": "Exporteren (PNG, JPEG, TIFF, PDF)",
-  "beschrijving": "Zet de actieve viewport, alle viewports of alle layouts in één keer om naar PNG, JPEG, TIFF en PDF. Afbeeldingen gebruiken de weergavemodus FJBC als die in het bestand staat. Layouts komen samen in één PDF op hun eigen papierformaat; een viewport wordt een A3-pagina. Nog niet getest in Rhino.",
-  "categorie": "Weergave",
-  "invoer": ["Actieve viewport, alle viewports of alle layouts", "Formaten: PNG, JPEG, TIFF, PDF", "Resolutie in dpi, standaard 300", "Breedte van afbeeldingen in pixels, standaard 3000", "Map voor de export"],
-  "plugins": [],
-  "rhino": "8",
-  "versie": "0.1"
-}

@@ -566,6 +566,7 @@ dialog.texture-sheet .texture-maps button[aria-pressed=true]{color:var(--ink);te
 .tool-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:-8px}
 .tool-primary,.tool-primary:hover:not(:disabled){margin:0;padding:8px 14px;border:0;border-radius:3px;background:var(--ink);color:var(--white);font-size:13px}
 .tool-primary:hover:not(:disabled){background:#454545}
+.tool-actions>button:not(.tool-primary){margin:0;padding:8px 14px;font-size:13px}
 .tool-save{position:relative}
 .tool-save-menu{position:absolute;z-index:5;top:calc(100% + 4px);left:0;min-width:200px;display:grid;padding:4px 0;border:var(--rule-fine);background:var(--bg);box-shadow:0 4px 14px rgba(19,19,19,.12)}
 .tool-save-menu button{margin:0;border:0;border-radius:0;padding:7px 12px;font-size:12px;text-align:left;background:transparent}
@@ -614,6 +615,27 @@ dialog.texture-sheet .texture-maps button[aria-pressed=true]{color:var(--ink);te
 .toolkit-card strong span{font-family:var(--font-mono);font-size:12px}
 .toolkit-card small{margin-top:auto;padding-top:24px;font-size:11px;line-height:1.4;color:var(--ink-70)}
 
+/* Bestanden omzetten: the files as a list with a small preview; FJBC-sjabloon: the layers as a table. */
+.convert-sources{min-height:420px}
+.convert-sources.is-dragging{outline:1.5px dashed var(--ink);outline-offset:6px}
+.convert-sources>.line-tool-drop{width:100%}
+.convert-sources ol{list-style:none;margin:0 0 12px;padding:0}
+.convert-sources li{display:grid;grid-template-columns:72px minmax(0,1fr) auto;align-items:center;gap:14px;padding:8px 0;border-top:var(--rule-fine)}
+.convert-sources li:last-child{border-bottom:var(--rule-fine)}
+.convert-thumb{width:72px;height:72px;display:grid;place-items:center;background:var(--white)}
+.convert-thumb img{max-width:100%;max-height:100%;object-fit:contain}
+.convert-name{display:grid;gap:2px;min-width:0;font-size:13px}
+.convert-name strong{font-weight:400;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.convert-name small{font-size:11px;color:var(--ink-70)}
+.convert-row-actions{display:flex;gap:2px}
+.convert-row-actions button{display:grid;place-items:center;width:28px;height:28px;margin:0;padding:0;border:0;background:transparent;font-size:13px;color:var(--ink-70)}
+.convert-row-actions .glyph{width:14px;height:14px}
+.template-sheet{background:var(--white);padding:18px 20px;margin-bottom:12px}
+.template-sheet table{width:100%;border-collapse:collapse;font-size:12px}
+.template-sheet th{text-align:left;font-weight:400;color:var(--ink-70);padding:0 8px 8px 0;border-bottom:var(--rule-fine)}
+.template-sheet td{padding:9px 8px 9px 0;border-bottom:var(--rule-fine);white-space:nowrap}
+.template-sheet td svg{display:block;width:120px;height:10px}
+.template-swatch{display:inline-block;width:10px;height:10px;margin-right:6px;vertical-align:-1px;border:.5px solid var(--ink-15)}
 /* DWG and DXF drawn from their own lines: sharp at every size, so the viewer fills the space without pixel scaling. */
 .viewer-drawing.viewer-vector img{image-rendering:auto;min-width:0;min-height:0}
 /* A drawing that cannot be read: a line icon with the file type under it. */
