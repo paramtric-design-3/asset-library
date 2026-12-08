@@ -2,7 +2,7 @@ import {useMemo,useState} from 'react';
 import {defaultPlace,fetchSurroundings,frameOffset,triangulate,DEFAULT_HEIGHT,type Frame,type Place,type Point,type Surroundings} from './geo';
 import {clock,dutchTime,isSummerTime,shadowVector,sunPosition,sunTimes} from './sun';
 import {Dxf,fileName,saveText,toCsv} from './cadExport';
-import {FrameField,LocationField,NumberField,PlanView,Status,ToolHead,planPath} from './GeoTool';
+import {Actions,CheckSpec,FrameSpec,Hint,LocationSpec,NumberSpec,PlanView,SaveMenu,Spec,Specs,ToolPage,planPath} from './GeoTool';
 import {errorLine} from './errorText';
 import {showToast} from './toast';
 
@@ -32,7 +32,7 @@ function volumeOutline(v:Volume):Point[] {
 }
 
 const today=new Date().getFullYear();
-const presets=[['21 maart',`${today}-03-21`],['21 juni',`${today}-06-21`],['21 september',`${today}-09-21`],['21 december',`${today}-12-21`]] as const;
+const presets=[['21 mrt',`${today}-03-21`],['21 jun',`${today}-06-21`],['21 sep',`${today}-09-21`],['21 dec',`${today}-12-21`]] as const;
 const deg=(v:number)=>v.toLocaleString('nl-NL',{maximumFractionDigits:1})+'°';
 
 /** Schaduwstudie: the sun for a place, date and time, and the shadows of the surrounding buildings
@@ -112,69 +112,59 @@ export function ShadowTool({onClose}:{onClose:()=>void}) {
 
  const setV=(patch:Partial<Volume>)=>setVolume(v=>({...v,...patch}));
  const sliderMin=times?Math.floor(times.rise/5)*5:0,sliderMax=times?Math.ceil(times.set/5)*5:24*60;
- return <main className="line-tool geo-tool">
-  <ToolHead title="Schaduwstudie" onClose={onClose}/>
-  <div className="line-tool-body">
-   <aside className="line-tool-panel" aria-label="Instellingen">
-    <LocationField place={place} onPlace={setPlace}/>
-    <NumberField label="Straal" unit="m, 20 tot 600" value={radius} min={20} max={600} step={10} onChange={setRadius}/>
-    <button type="button" className="tool-run" disabled={busy} onClick={()=>void load()}>{data?'Opnieuw ophalen':'Gebouwen ophalen'}</button>
-    <Status busy={busy} text={status}/>
-    <label className="line-tool-field"><span>Datum</span><input type="date" value={date} onChange={e=>{if(e.target.value)setDate(e.target.value)}}/></label>
-    <div className="geo-presets">{presets.map(([label,value])=><button key={value} type="button" aria-pressed={date===value} onClick={()=>setDate(value)}>{label}</button>)}</div>
-    <label className="line-tool-field"><span>Tijd <b>{clock(minutes)} {isSummerTime(date)?'zomertijd':'wintertijd'}</b></span>
-     <input type="range" min={sliderMin} max={sliderMax} step={5} value={Math.min(sliderMax,Math.max(sliderMin,minutes))} disabled={all} onChange={e=>setMinutes(+e.target.value)}/>
-    </label>
-    <NumberField label="Tijdstap" unit="minuten" value={step} min={10} max={240} step={10} onChange={setStep}/>
-    <fieldset className="line-tool-checks">
-     <label><input type="checkbox" checked={all} onChange={e=>setAll(e.target.checked)}/> Alle tijdstappen over elkaar</label>
-     <label><input type="checkbox" checked={volume.on} onChange={e=>setV({on:e.target.checked})}/> Eigen volume</label>
-     {volume.on&&<label><input type="checkbox" checked={replace} onChange={e=>setReplace(e.target.checked)}/> Bestaand gebouw op die plek weglaten</label>}
-    </fieldset>
-    {volume.on&&<div className="geo-volume">
-     <NumberField label="Breedte" unit="m" value={volume.width} min={1} max={500} onChange={width=>setV({width})}/>
-     <NumberField label="Diepte" unit="m" value={volume.depth} min={1} max={500} onChange={depth=>setV({depth})}/>
-     <NumberField label="Hoogte" unit="m" value={volume.height} min={1} max={500} step={0.5} onChange={height=>setV({height})}/>
-     <NumberField label="Draaiing" unit="°" value={volume.rotation} min={-180} max={180} step={5} onChange={rotation=>setV({rotation})}/>
-     <NumberField label="Oost" unit="m" value={volume.x} min={-600} max={600} onChange={x=>setV({x})}/>
-     <NumberField label="Noord" unit="m" value={volume.y} min={-600} max={600} onChange={y=>setV({y})}/>
-    </div>}
-    <FrameField frame={frame} onFrame={setFrame}/>
-    <div className="line-tool-actions">
-     <button type="button" disabled={!steps.length||!blocks.length} onClick={exportDxf}>Alle tijdstappen als DXF</button>
-     <button type="button" disabled={!blocks.length} onClick={exportSvg}>{all?'Alle tijdstappen als SVG':'Deze tijd als SVG'}</button>
-     <button type="button" disabled={!steps.length} onClick={exportCsv}>Zonnestand als CSV</button>
-    </div>
-    <p className="line-tool-hint">Schaduw op vlak maaiveld, gebouwen als blokken met een plat dak. Hoogtes uit OpenStreetMap, anders {DEFAULT_HEIGHT} m. Tijden in Nederlandse tijd. {ATTRIBUTION}.</p>
-   </aside>
-   <div className="geo-views geo-views-split">
-    <figure><figcaption>Bovenaanzicht · {date} · {all?`${steps.length} tijdstappen`:clock(minutes)}</figcaption>
-     <div className="line-tool-frame geo-frame">
-      <PlanView radius={loaded?.radius??radius} surroundings={null} label="Schaduw van de gebouwen">
-       {data&&<g fill="#c9d8e2">{data.water.map((w,i)=><path key={i} d={planPath(w,true)}/>)}</g>}
-       {shown.map(({m,pieces})=><g key={m} fill="var(--ink)" opacity={all?0.1:0.28}>{pieces.map((p,i)=><path key={i} d={planPath(p,true)}/>)}</g>)}
-       <g stroke="var(--ink-70)" strokeWidth={(loaded?.radius??radius)/600} strokeLinejoin="round">{blocks.map((b,i)=><path key={i} d={planPath(b.points,true)} fill={b.own?'var(--accent)':'var(--white)'}/>)}</g>
-       {!all&&vector&&<SunArrow azimuth={sun.azimuth} radius={loaded?.radius??radius}/>}
-      </PlanView>
-      {!blocks.length&&!busy&&<p className="line-tool-empty">Haal de gebouwen op of zet een eigen volume aan.</p>}
-      {blocks.length>0&&!all&&!vector&&<p className="line-tool-empty">De zon staat op dit moment onder de horizon.</p>}
-     </div>
-    </figure>
-    <figure><figcaption>Zonnestand</figcaption>
-     <div className="geo-sun">
-      <SunPath date={date} place={at} minutes={all?null:minutes} steps={steps}/>
-      <dl>
-       <dt>Zon op</dt><dd>{times?clock(times.rise):'–'}</dd>
-       <dt>Zon onder</dt><dd>{times?clock(times.set):'–'}</dd>
-       {!all&&<><dt>Azimut om {clock(minutes)}</dt><dd>{deg(sun.azimuth)}</dd>
-       <dt>Zonhoogte</dt><dd>{deg(sun.altitude)}</dd>
-       <dt>Schaduw van 10 m hoog</dt><dd>{vector?(Math.hypot(...vector)*10).toLocaleString('nl-NL',{maximumFractionDigits:1})+' m':'–'}</dd></>}
-      </dl>
-     </div>
-    </figure>
-   </div>
-  </div>
- </main>;
+ const r=loaded?.radius??radius;
+ return <ToolPage reference="Tool · Analyse" title="Schaduwstudie" onClose={onClose}
+  preview={<div className="tool-frame is-square">
+   <PlanView radius={r} surroundings={null} label="Schaduw van de gebouwen">
+    {data&&<g fill="#c9d8e2">{data.water.map((w,i)=><path key={i} d={planPath(w,true)}/>)}</g>}
+    {shown.map(({m,pieces})=><g key={m} fill="var(--ink)" opacity={all?0.1:0.28}>{pieces.map((p,i)=><path key={i} d={planPath(p,true)}/>)}</g>)}
+    <g stroke="var(--ink-70)" strokeWidth={r/600} strokeLinejoin="round">{blocks.map((b,i)=><path key={i} d={planPath(b.points,true)} fill={b.own?'var(--accent)':'var(--white)'}/>)}</g>
+    {!all&&vector&&<SunArrow azimuth={sun.azimuth} radius={r}/>}
+   </PlanView>
+   {!blocks.length&&!busy&&<p className="tool-empty">Haal de gebouwen op of zet een eigen volume aan.</p>}
+   {blocks.length>0&&!all&&!vector&&<p className="tool-empty">De zon staat op dit moment onder de horizon.</p>}
+  </div>}
+  caption={<span role="status">{busy?'Bezig… ':''}{status?status+' ':''}{date} · {all?`${steps.length} tijdstappen over elkaar`:clock(minutes)+' '+(isSummerTime(date)?'zomertijd':'wintertijd')}</span>}>
+  <Specs title="Instellingen">
+   <LocationSpec place={place} onPlace={setPlace}/>
+   <NumberSpec label="Straal" unit="m" value={radius} min={20} max={600} step={10} onChange={setRadius}/>
+   <Spec label="Datum"><input type="date" aria-label="Datum" value={date} onChange={e=>{if(e.target.value)setDate(e.target.value)}}/></Spec>
+   <Spec label="Snelkeuze" wide><span className="tool-presets">{presets.map(([label,value])=><button key={value} type="button" aria-pressed={date===value} onClick={()=>setDate(value)}>{label}</button>)}</span></Spec>
+   <Spec label={<>Tijd <b>{clock(minutes)}</b></>}><input type="range" aria-label="Tijd" min={sliderMin} max={sliderMax} step={5} value={Math.min(sliderMax,Math.max(sliderMin,minutes))} disabled={all} onChange={e=>setMinutes(+e.target.value)}/></Spec>
+   <NumberSpec label="Tijdstap" unit="min" value={step} min={10} max={240} step={10} onChange={setStep}/>
+   <CheckSpec label="Alle tijdstappen over elkaar" checked={all} onChange={setAll}/>
+   <CheckSpec label="Eigen volume" checked={volume.on} onChange={on=>setV({on})}/>
+   {volume.on&&<>
+    <CheckSpec label="Bestaand gebouw op die plek weglaten" checked={replace} onChange={setReplace}/>
+    <NumberSpec label="Breedte" unit="m" value={volume.width} min={1} max={500} onChange={width=>setV({width})}/>
+    <NumberSpec label="Diepte" unit="m" value={volume.depth} min={1} max={500} onChange={depth=>setV({depth})}/>
+    <NumberSpec label="Hoogte" unit="m" value={volume.height} min={1} max={500} step={0.5} onChange={height=>setV({height})}/>
+    <NumberSpec label="Draaiing" unit="°" value={volume.rotation} min={-180} max={180} step={5} onChange={rotation=>setV({rotation})}/>
+    <NumberSpec label="Oost van het midden" unit="m" value={volume.x} min={-600} max={600} onChange={x=>setV({x})}/>
+    <NumberSpec label="Noord van het midden" unit="m" value={volume.y} min={-600} max={600} onChange={y=>setV({y})}/>
+   </>}
+   <FrameSpec frame={frame} onFrame={setFrame}/>
+  </Specs>
+  <Actions>
+   <button type="button" className="tool-primary" disabled={busy} onClick={()=>void load()}>{data?'Opnieuw ophalen':'Gebouwen ophalen'}</button>
+   <SaveMenu disabled={!blocks.length&&!steps.length} items={[
+    ...(steps.length&&blocks.length?[{label:'Alle tijdstappen, DXF',onClick:exportDxf}]:[]),
+    ...(blocks.length?[{label:all?'Alle tijdstappen, SVG':'Deze tijd, SVG',onClick:exportSvg}]:[]),
+    ...(steps.length?[{label:'Zonnestand, CSV',onClick:exportCsv}]:[]),
+   ]}/>
+  </Actions>
+  <Specs title="Zonnestand">
+   <div className="tool-chart is-sun"><SunPath date={date} place={at} minutes={all?null:minutes} steps={steps}/></div>
+   <Spec label="Zon op">{times?clock(times.rise):'–'}</Spec>
+   <Spec label="Zon onder">{times?clock(times.set):'–'}</Spec>
+   {!all&&<>
+    <Spec label={'Azimut om '+clock(minutes)}>{deg(sun.azimuth)}</Spec>
+    <Spec label="Zonhoogte">{deg(sun.altitude)}</Spec>
+    <Spec label="Schaduw van 10 m hoog">{vector?(Math.hypot(...vector)*10).toLocaleString('nl-NL',{maximumFractionDigits:1})+' m':'–'}</Spec>
+   </>}
+  </Specs>
+  <Hint>Schaduw op vlak maaiveld, gebouwen als blokken met een plat dak. Hoogtes uit OpenStreetMap, anders {DEFAULT_HEIGHT} m. Tijden in Nederlandse tijd. {ATTRIBUTION}.</Hint>
+ </ToolPage>;
 }
 
 /** An arrow at the edge of the plan, pointing from the sun towards the centre. */

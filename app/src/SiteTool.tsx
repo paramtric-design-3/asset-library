@@ -1,7 +1,7 @@
 import {useState} from 'react';
 import {defaultPlace,fetchSurroundings,frameOffset,triangulate,DEFAULT_HEIGHT,type Frame,type Place,type Point,type Surroundings} from './geo';
 import {Dxf,Obj,fileName,saveText} from './cadExport';
-import {FrameField,LocationField,NumberField,PlanView,Status,ToolHead,planPath} from './GeoTool';
+import {Actions,FrameSpec,Hint,LocationSpec,NumberSpec,PlanView,SaveMenu,Specs,ToolPage,planPath} from './GeoTool';
 import {errorLine} from './errorText';
 import {showToast} from './toast';
 
@@ -67,32 +67,26 @@ export function SiteTool({onClose}:{onClose:()=>void}) {
  };
 
  const ready=!!data&&!busy;
- return <main className="line-tool geo-tool">
-  <ToolHead title="Omgeving importeren" onClose={onClose}/>
-  <div className="line-tool-body">
-   <aside className="line-tool-panel" aria-label="Instellingen">
-    <LocationField place={place} onPlace={setPlace}/>
-    <NumberField label="Straal" unit="m, 20 tot 1000" value={radius} min={20} max={1000} step={10} onChange={setRadius}/>
-    <button type="button" className="tool-run" disabled={busy} onClick={()=>void load()}>{data?'Opnieuw ophalen':'Ophalen'}</button>
-    <Status busy={busy} text={status}/>
-    <FrameField frame={frame} onFrame={setFrame}/>
-    <div className="line-tool-actions">
-     <button type="button" disabled={!ready} onClick={()=>void exportAs('dxf2d')}>Plattegrond als DXF</button>
-     <button type="button" disabled={!ready} onClick={()=>void exportAs('dxf3d')}>3D-volumes als DXF</button>
-     <button type="button" disabled={!ready} onClick={()=>void exportAs('obj')}>3D-volumes als OBJ</button>
-     <button type="button" disabled={!ready} onClick={()=>void exportAs('svg')}>Plattegrond als SVG</button>
-    </div>
-    <p className="line-tool-hint">Alle maten in meters. Gebouwhoogte komt uit de OSM-velden height of building:levels (3 m per laag), anders {DEFAULT_HEIGHT} m. Rijksdriehoek is benaderd en klopt tot op circa 1 m. {ATTRIBUTION}.</p>
-   </aside>
-   <div className="geo-views">
-    <figure><figcaption>Bovenaanzicht{loaded?' · '+loaded.place.name:''}</figcaption>
-     <div className="line-tool-frame geo-frame"><PlanView radius={loaded?.radius??radius} surroundings={data} label="Bovenaanzicht van de omgeving"/>
-      {!data&&!busy&&<p className="line-tool-empty">Kies een locatie en klik op Ophalen.</p>}
-     </div>
-    </figure>
-   </div>
-  </div>
- </main>;
+ return <ToolPage reference="Tool · Omgeving" title="Omgeving importeren" onClose={onClose}
+  preview={<div className="tool-frame is-square"><PlanView radius={loaded?.radius??radius} surroundings={data} label="Bovenaanzicht van de omgeving"/>
+   {!data&&!busy&&<p className="tool-empty">Kies een locatie en klik op Ophalen.</p>}</div>}
+  caption={<span role="status">{busy?'Bezig… ':''}{status||'Bovenaanzicht, noord boven. '+(loaded?loaded.place.name:'')}</span>}>
+  <Specs title="Instellingen">
+   <LocationSpec place={place} onPlace={setPlace}/>
+   <NumberSpec label="Straal" unit="m" value={radius} min={20} max={1000} step={10} onChange={setRadius}/>
+   <FrameSpec frame={frame} onFrame={setFrame}/>
+  </Specs>
+  <Actions>
+   <button type="button" className="tool-primary" disabled={busy} onClick={()=>void load()}>{data?'Opnieuw ophalen':'Ophalen'}</button>
+   <SaveMenu disabled={!ready} items={[
+    {label:'Plattegrond, DXF',onClick:()=>void exportAs('dxf2d')},
+    {label:'Plattegrond, SVG',onClick:()=>void exportAs('svg')},
+    {label:'3D-volumes, DXF',onClick:()=>void exportAs('dxf3d')},
+    {label:'3D-volumes, OBJ',onClick:()=>void exportAs('obj')},
+   ]}/>
+  </Actions>
+  <Hint>Alle maten in meters. Gebouwhoogte uit de OSM-velden height of building:levels (3 m per laag), anders {DEFAULT_HEIGHT} m. Rijksdriehoek is benaderd tot circa 1 m. {ATTRIBUTION}.</Hint>
+ </ToolPage>;
 }
 
 /** The plan as SVG in metres (1 unit = 1 m), north up, with layers for Inkscape and Illustrator. */
