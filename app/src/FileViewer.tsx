@@ -42,16 +42,16 @@ function PdfPage({pdf,number,width}:{pdf:PDFDocumentProxy;number:number;width:nu
 }
 
 /** All pages of a PDF under each other. */
-function PdfDocument({item}:{item:FileItem}) {
+function PdfDocument({item,onPages}:{item:FileItem;onPages:(pages:number)=>void}) {
  const box=useRef<HTMLDivElement>(null),[pdf,setPdf]=useState<PDFDocumentProxy|null>(null),[error,setError]=useState(''),[width,setWidth]=useState(0);
  useEffect(()=>{
   let active=true,opened:PDFDocumentProxy|null=null;
-  openPdf(item.root,item.relative).then(found=>{opened=found;if(active)setPdf(found);else void found.destroy()},e=>{if(active)setError(String(e))});
+  openPdf(item.root,item.relative).then(found=>{opened=found;if(active){setPdf(found);onPages(found.numPages)}else void found.destroy()},e=>{if(active)setError(String(e))});
   return()=>{active=false;void opened?.destroy()};
  },[item.root,item.relative]);
  useEffect(()=>{
   const el=box.current;if(!el)return;
-  const measure=()=>setWidth(Math.min(1000,el.clientWidth-48));
+  const measure=()=>setWidth(Math.min(1000,el.clientWidth-40));
   measure();const watch=new ResizeObserver(measure);watch.observe(el);
   return()=>watch.disconnect();
  },[]);
@@ -89,9 +89,9 @@ function NoPreview({item}:{item:FileItem}) {
  return <p className="viewer-message">Voor dit bestand ({fileTypeLabel(item)}) is geen voorbeeld beschikbaar. Open het in het eigen programma.</p>;
 }
 
-function Contents({item}:{item:FileItem}) {
+function Contents({item,onPages}:{item:FileItem;onPages:(pages:number)=>void}) {
  const extension=item.extension.toLowerCase();
- if(extension==='pdf')return <PdfDocument item={item}/>;
+ if(extension==='pdf')return <PdfDocument item={item} onPages={onPages}/>;
  if(extension==='epub')return <EpubBook folder={item.root} relative={item.relative}/>;
  if(pictures.has(extension))return <Picture item={item} command="read_texture"/>;
  if(texts.has(extension))return <TextPage item={item}/>;
@@ -99,12 +99,14 @@ function Contents({item}:{item:FileItem}) {
 }
 
 /** A viewer for library files: PDF, EPUB, pictures and text in the app, with previous and next over the files in the current view.
+ * Laid out like the detail window of 2D objects and materials: title, the file on the left, Specificaties and the actions on the right.
  * The arrow keys left and right go to the previous or next file. Other files show their preview, or open in their own program. */
-export function FileViewer({items,index,onIndex,onClose,onError}:{items:FileItem[];index:number;onIndex:(index:number)=>void;onClose:()=>void;onError:(message:string)=>void}) {
- const dialog=useRef<HTMLDialogElement>(null),body=useRef<HTMLDivElement>(null);
+export function FileViewer({items,index,label='Bronnen',onIndex,onClose,onError}:{items:FileItem[];index:number;label?:string;onIndex:(index:number)=>void;onClose:()=>void;onError:(message:string)=>void}) {
+ const dialog=useRef<HTMLDialogElement>(null),body=useRef<HTMLDivElement>(null),[pages,setPages]=useState(0);
  const item=items[index];
  // Focus goes to the file itself, not to the first button, so Page Down and the arrow keys work straight away.
  useEffect(()=>{dialog.current?.showModal();body.current?.focus()},[]);
+ useEffect(()=>setPages(0),[item?.root,item?.relative]);
  useEffect(()=>{
   const key=(e:KeyboardEvent)=>{
    if(e.target instanceof HTMLSelectElement||e.target instanceof HTMLInputElement||e.altKey||e.ctrlKey||e.metaKey)return;
@@ -116,17 +118,21 @@ export function FileViewer({items,index,onIndex,onClose,onError}:{items:FileItem
  },[index,items.length,onIndex]);
  if(!item)return null;
  const run=(command:string)=>invoke(command,{folder:item.root,relative:item.relative}).catch(error=>onError(String(error)));
- return <dialog className="file-viewer" ref={dialog} onClose={onClose} aria-labelledby="file-viewer-title">
-  <div className="viewer-top">
-   <div className="viewer-title">
-    <strong id="file-viewer-title">{catalogueTitle(item.name)}</strong>
-    <small><span className="file-kind">{fileTypeLabel(item)}</span> · {fileSize(item.bytes)}{item.folder&&' · '+item.folder}</small>
+ const specs=([['Map',item.folder],['Bibliotheek',label],['Formaat',fileTypeLabel(item)],['Pagina’s',pages?String(pages):''],['Bestandsgrootte',fileSize(item.bytes)]] as [string,string][]).filter(([,v])=>v);
+ return <dialog className="object-sheet file-viewer" ref={dialog} onClose={onClose} aria-labelledby="file-viewer-title">
+  <div className="sheet-top"><span>Asset Library</span><button type="button" className="icon-action sheet-close" aria-label="Sluiten" title="Sluiten (Esc)" onClick={()=>dialog.current?.close()}><Glyph kind="close"/></button></div>
+  <div className="sheet-title"><div className="sheet-reference">{label}</div><h2 id="file-viewer-title">{catalogueTitle(item.name)}</h2></div>
+  <div className="sheet-grid">
+   <div className="sheet-preview">
+    <div className="viewer-body" ref={body} tabIndex={-1}><Contents key={item.root+'/'+item.relative} item={item} onPages={setPages}/></div>
    </div>
-   <button type="button" className="viewer-action" onClick={()=>void run('open_file')}>Openen in programma</button>
-   <button type="button" className="viewer-action" onClick={()=>void run('reveal_file')}>Toon in map</button>
-   <button type="button" className="sheet-close" aria-label="Sluiten" title="Sluiten (Esc)" onClick={()=>dialog.current?.close()}><Glyph kind="close"/></button>
+   <div className="sheet-side">
+    <section className="sheet-specs" aria-label="Specificaties"><h3>Specificaties</h3><dl className="technical-data">
+     {specs.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
+    </dl></section>
+    <div className="sheet-save"><button type="button" className="sheet-primary" onClick={()=>void run('open_file')}>Openen in programma</button><button type="button" className="sheet-primary" onClick={()=>void run('reveal_file')}>Toon in map</button></div>
+   </div>
   </div>
-  <div className="viewer-body" ref={body} tabIndex={-1}><Contents key={item.root+'/'+item.relative} item={item}/></div>
   <div className="viewer-bottom">
    <button type="button" disabled={index===0} onClick={()=>onIndex(index-1)} title="Vorig bestand (pijl links)">Vorige</button>
    <span>{index+1} / {items.length}</span>
