@@ -45,7 +45,12 @@ pub fn walk(root:&Path,exclude:&[String],skip_hidden:bool)->Result<Vec<(PathBuf,
   let stamp=mtime(&dir);
   let folder=match(stamp,old.get(&relative)){
    (Some(s),Some(cached)) if cached.mtime==s=>cached.clone(),
-   (s,_)=>{changed=true;read(&dir,s.unwrap_or(0))?}
+   (s,_)=>{changed=true;match read(&dir,s.unwrap_or(0)){
+    Ok(folder)=>folder,
+    // A subfolder that was removed or moved since the index was written is skipped instead of failing the whole scan.
+    Err(_) if dir!=root&&!dir.is_dir()=>continue,
+    Err(e)=>return Err(e),
+   }}
   };
   for name in &folder.dirs{
    let lower=name.to_lowercase();

@@ -37,6 +37,9 @@ fn scan_folder(folder:String,models_only:bool,exclude:&[String])->Result<Vec<Sou
 /// Returns the paths that are not reachable folders, so the interface can mark them instead of failing a scan.
 #[tauri::command]
 pub fn missing_folders(paths:Vec<String>)->Vec<String>{paths.into_iter().filter(|p|!Path::new(p).is_dir()).collect()}
+/// Makes a folder that is missing again, such as a fixed folder of the library, from the button in an error message.
+#[tauri::command]
+pub fn create_folder(path:String)->Result<(),String>{let p=Path::new(&path);if !p.is_absolute(){return Err("Kies een volledige map".into())}std::fs::create_dir_all(p).map_err(|e|e.to_string())}
 fn run(cmd:&mut Command)->Result<(),String>{let out=cmd.output().map_err(|e|e.to_string())?;if !out.status.success(){return Err(String::from_utf8_lossy(&out.stderr).into_owned())}Ok(())}
 #[tauri::command]
 pub async fn extract_source(source:String,destination:String,converter:String,seven_zip:String)->Result<String,String>{

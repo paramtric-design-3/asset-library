@@ -496,3 +496,24 @@ dialog.texture-sheet .texture-maps button[aria-pressed=true]{color:var(--ink);te
    The name line is 22px high and the path line 14px, so a 22px menu button starts 18px down to share the path line's centre. */
 .source-folders>li.source-row>.link-menu,.source-folders>li.source-row>.link-current-only{margin-top:18px}
 .source-folders>li.source-row>.link-current-only{line-height:22px}
+/* Meldingen: one component for errors, warnings and results. A fine rule around, a 1.5px line on the left in the
+   tone's colour, the outline icon set at 18px, the same type sizes as the toolbar (13px title, 12px detail). */
+.notice{display:grid;grid-template-columns:18px minmax(0,1fr) auto auto;gap:4px 12px;align-items:start;margin:0 0 24px;padding:12px 12px 12px 14px;border:var(--rule-fine);border-left:1.5px solid var(--ink);border-radius:3px;background:rgba(255,255,255,.45);color:var(--ink);font-family:var(--font-sans)}
+.notice-error,.notice-warning{border-left-color:var(--accent)}
+.notice-icon{display:flex;height:18px;margin-top:1px;color:var(--ink-70)}
+.notice-error .notice-icon,.notice-warning .notice-icon{color:var(--accent)}
+.notice-icon .glyph{width:18px;height:18px}
+.notice-body{min-width:0}
+.notice-title{margin:0;font-size:13px;line-height:20px;font-weight:500}
+.notice-detail{margin:2px 0 0;font-size:12px;line-height:18px;color:var(--ink-70);white-space:pre-line;overflow-wrap:anywhere}
+.notice-technical{margin-top:6px;font-size:11px;color:var(--ink-50)}
+.notice-technical summary{cursor:pointer;width:max-content;list-style-position:inside}
+.notice-technical code{display:block;margin-top:4px;font-family:var(--font-mono);font-size:11px;line-height:16px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink-70)}
+.notice-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end}
+.notice-actions button{margin:0;padding:5px 12px;border:var(--rule-fine);border-radius:3px;background:transparent;color:var(--ink);font-size:12px;line-height:16px;white-space:nowrap}
+.notice-close{display:grid;place-items:center;width:28px;height:28px;margin:-4px -4px 0 0;padding:0;border:0;background:none;color:var(--ink-70)}
+.notice-close .glyph{width:14px;height:14px}
+.notice-close:hover:not(:disabled){color:var(--ink);background:var(--hover)}
+.notice-stack{display:grid;gap:8px;margin:0 0 24px}.notice-stack .notice{margin:0}
+.scan-status{font-size:12px;color:var(--ink-70)}
+@media(max-width:650px){.notice{grid-template-columns:18px minmax(0,1fr) auto}.notice-actions{grid-column:2/-1;justify-content:flex-start}}
