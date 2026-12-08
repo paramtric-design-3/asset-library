@@ -6,7 +6,7 @@ import {catalogueTitle} from './assets';
 import {libraryLabel,type FileKind} from './sourceFolders';
 import {matches,type FileItem} from './useLibraryIndex';
 import {TextureImage} from './Textures';
-import {EpubReader} from './EpubReader';
+import {FileViewer,fileTypeLabel} from './FileViewer';
 import {useLibraryView,viewClass} from './libraryView';
 import {fileText,fileThumbnail,pdfThumbnail} from './pdfThumbnail';
 
@@ -18,12 +18,11 @@ const images=new Set(['jpg','jpeg','png','webp','gif','bmp','svg']);
 export const fileSize=(bytes:number)=>bytes<1048576?Math.max(1,Math.round(bytes/1024))+' KB':(bytes/1048576).toFixed(1)+' MB';
 
 /** One file row with actions; shared by the Templates and Resources pages and the search. */
-export function FileRow({item,onError,onRead}:{item:FileItem;onError:(message:string)=>void;onRead?:(item:FileItem)=>void}) {
- const reads=!!onRead&&item.extension.toLowerCase()==='epub';
+export function FileRow({item,onError,onView}:{item:FileItem;onError:(message:string)=>void;onView?:(item:FileItem)=>void}) {
  const run=(command:string)=>invoke(command,{folder:item.root,relative:item.relative}).catch(error=>onError(String(error)));
  return <li className="file-row">
   <span className="file-type">{item.extension||'—'}</span>
-  <button type="button" className="file-name" title={(reads?'Lezen: ':'Openen: ')+item.relative} onClick={()=>reads?onRead!(item):void run('open_file')}><strong>{catalogueTitle(item.name)}</strong>{item.folder&&<small>{item.folder}</small>}</button>
+  <button type="button" className="file-name" title={(onView?'Bekijken: ':'Openen: ')+item.relative} onClick={()=>onView?onView(item):void run('open_file')}><strong>{catalogueTitle(item.name)}</strong>{item.folder&&<small>{item.folder}</small>}</button>
   <span className="file-size">{fileSize(item.bytes)}</span>
   <button type="button" className="file-reveal" onClick={()=>void run('reveal_file')}>Toon in map</button>
  </li>;
@@ -50,12 +49,13 @@ function FilePreview({item}:{item:FileItem}) {
  return <div className={'file-preview'+(url?' file-preview-page':'')+(url&&extension==='dwg'?' file-preview-drawing':'')+(!done&&!url?' is-loading':'')} aria-busy={!done||undefined} ref={box}>{url?<img src={url} alt="" loading="lazy" onError={()=>setUrl('')}/>:<span>{extension||'—'}</span>}</div>;
 }
 
-/** One file as a gallery tile: the image itself for pictures, otherwise a tile with the file type. Opens the file. */
-export function FileTile({item,onError,onRead}:{item:FileItem;onError:(message:string)=>void;onRead?:(item:FileItem)=>void}) {
- const extension=item.extension.toLowerCase(),reads=!!onRead&&extension==='epub';
- return <button type="button" className="object file-tile" title={(reads?'Lezen: ':'Openen: ')+item.relative} onClick={()=>reads?onRead!(item):void invoke('open_file',{folder:item.root,relative:item.relative}).catch(error=>onError(String(error)))}>
+/** One file as a gallery tile: the image itself for pictures, otherwise a preview, with the file type beside the size.
+ * Opens the viewer when the page has one, otherwise the file in its own program. */
+export function FileTile({item,onError,onView}:{item:FileItem;onError:(message:string)=>void;onView?:(item:FileItem)=>void}) {
+ const extension=item.extension.toLowerCase();
+ return <button type="button" className="object file-tile" title={(onView?'Bekijken: ':'Openen: ')+item.relative} onClick={()=>onView?onView(item):void invoke('open_file',{folder:item.root,relative:item.relative}).catch(error=>onError(String(error)))}>
   {images.has(extension)?<TextureImage folder={item.root} item={{name:item.name,relative:item.relative,category:'',bytes:item.bytes,folder:item.root}}/>:<FilePreview item={item}/>}
-  <span className="label"><strong>{catalogueTitle(item.name)}</strong><small>{[item.folder,fileSize(item.bytes)].filter(Boolean).join(' · ')}</small></span>
+  <span className="label"><strong>{catalogueTitle(item.name)}</strong><small>{item.folder&&item.folder+' · '}<span className="file-kind">{fileTypeLabel(item)}</span> · {fileSize(item.bytes)}</small></span>
  </button>;
 }
 
@@ -68,9 +68,13 @@ function groups(items:FileItem[],top:(item:FileItem)=>string) {
 
 export function Files({library,rows,status,onRefresh,hasFolders,onLink,desktop,query,clearQuery}:{library:FileKind;rows:FileItem[];status:string;onRefresh:()=>void;hasFolders:boolean;onLink:()=>void;desktop:boolean;query:string;clearQuery:()=>void}) {
  const label=libraryLabel(library),[folder,setFolder]=useState(''),[type,setType]=useState(''),[filtersOpen,setFiltersOpen]=useState(false),[note,setNote]=useState('');
- const layout=useLibraryView(),[reading,setReading]=useState<FileItem|null>(null);
+ const layout=useLibraryView(),[viewing,setViewing]=useState<number|null>(null);
  const top=(item:FileItem)=>item.folder.split(/[\\/]/)[0]||'';
  const filtered=rows.filter(item=>(!folder||top(item)===folder)&&(!type||item.extension===type)&&matches(query,item.relative));
+ // The viewer steps through the files in the order the page shows them, over every group.
+ const ordered=groups(filtered,top).flatMap(([,items])=>items);
+ // Bronnen opens files in the viewer; Templates opens them in their own program, to fill them in.
+ const view=library==='resources'?(item:FileItem)=>setViewing(ordered.indexOf(item)):undefined;
  const {limit,marker,hasMore}=useCatalogueBatch(filtered.length,JSON.stringify([library,rows.length,query,folder,type]));
  return <main className="file-library">
   <LibraryToolbar title={label} count={filtered.length} library={library} onRefresh={desktop?()=>{setNote('');onRefresh()}:undefined} refreshDisabled={!hasFolders||status.startsWith('Scannen')} filters={[query&&{label:'“'+query+'”',clear:clearQuery},folder&&{label:folder,clear:()=>setFolder('')},type&&{label:type,clear:()=>setType('')}].filter((f):f is {label:string;clear:()=>void}=>!!f)} onAdd={desktop?onLink:undefined} addLabel="Map koppelen" filtersOpen={filtersOpen} onFilters={()=>{if(!filtersOpen)window.scrollTo({top:0});setFiltersOpen(!filtersOpen)}}/>
@@ -84,12 +88,12 @@ export function Files({library,rows,status,onRefresh,hasFolders,onLink,desktop,q
    <p role="status" style={{whiteSpace:'pre-wrap'}}>{note||status}</p>
    {groups(filtered.slice(0,limit),top).map(([name,items])=><section key={name} className="file-group" aria-label={name}>
     <h2 className="file-group-title">{name}</h2>
-    {layout.layout==='list'?<ul className="file-list">{items.map(item=><FileRow key={item.root+'/'+item.relative} item={item} onError={setNote} onRead={setReading}/>)}</ul>:
-     <div className={'catalogue-grid texture-grid file-grid'+viewClass(layout)}>{items.map(item=><FileTile key={item.root+'/'+item.relative} item={item} onError={setNote} onRead={setReading}/>)}</div>}
+    {layout.layout==='list'?<ul className="file-list">{items.map(item=><FileRow key={item.root+'/'+item.relative} item={item} onError={setNote} onView={view}/>)}</ul>:
+     <div className={'catalogue-grid texture-grid file-grid'+viewClass(layout)}>{items.map(item=><FileTile key={item.root+'/'+item.relative} item={item} onError={setNote} onView={view}/>)}</div>}
    </section>)}
    {!status&&hasFolders&&!filtered.length&&<p>Geen resultaten.</p>}
    {hasMore&&<div className="catalogue-marker" ref={marker} aria-hidden="true"/>}
-   {reading&&<EpubReader key={reading.root+'/'+reading.relative} folder={reading.root} relative={reading.relative} name={catalogueTitle(reading.name)} onClose={()=>setReading(null)}/>}
+   {viewing!==null&&viewing>=0&&<FileViewer items={ordered} index={Math.min(viewing,ordered.length-1)} onIndex={setViewing} onClose={()=>setViewing(null)} onError={setNote}/>}
   </>}
  </main>;
 }

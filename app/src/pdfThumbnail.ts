@@ -96,3 +96,9 @@ export function fileText(folder:string,relative:string) {
  if(!found){found=slot(()=>invoke<string>('file_text',{folder,relative}));textCache.set(key,found)}
  return found;
 }
+
+/** A whole PDF for the file viewer. The caller destroys it when the viewer moves on. */
+export async function openPdf(folder:string,relative:string) {
+ const bytes=await invoke<ArrayBuffer>('read_document',{folder,relative});
+ return pdfjs.getDocument({data:new Uint8Array(bytes)}).promise;
+}
