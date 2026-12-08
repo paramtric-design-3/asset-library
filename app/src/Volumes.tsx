@@ -1,4 +1,5 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
+import {errorLine} from './errorText';
 import {invoke} from '@tauri-apps/api/core';
 import {pathKey} from './sourceFolders';
 
@@ -55,13 +56,13 @@ export function Volumes({folders,destination,onChooseDestination,onUnpacked}:{fo
  },[active,readStatus,onUnpacked]);
 
  async function queue(sources:string[]) {
-  for(const source of sources)await invoke('queue_volume',{source,destination}).catch(error=>setJobs(current=>({...current,errors:{...current.errors,[source]:String(error)}})));
+  for(const source of sources)await invoke('queue_volume',{source,destination}).catch(error=>setJobs(current=>({...current,errors:{...current.errors,[source]:errorLine(error)}})));
   setJobs(await invoke<Jobs>('volume_jobs'));
  }
  async function stop(source:string) {await invoke('stop_volume',{source});setJobs(await invoke<Jobs>('volume_jobs'))}
  async function inspect(source:string) {
   setContents(current=>({...current,[source]:'Inhoud lezen…'}));
-  const result=await invoke<Inspection>('inspect_volume',{source}).catch(error=>String(error));
+  const result=await invoke<Inspection>('inspect_volume',{source}).catch(error=>errorLine(error));
   setContents(current=>({...current,[source]:result}));
  }
 

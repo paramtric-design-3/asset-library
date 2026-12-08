@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
+import {errorLine} from './errorText';
 import {invoke} from '@tauri-apps/api/core';
 import {open} from '@tauri-apps/plugin-dialog';
 import {Glyph} from './Glyph';
@@ -111,7 +112,7 @@ export function Sources({onTidied,desktop,library,librarySubfolders,libraryKind,
  function subfolderRows(folder:SourceFolder) {
   const listing=listings[pathKey(folder.path)];
   if(!listing)return <li className="source-subfolder-note"><small>Submappen lezen…</small></li>;
-  if('error' in listing)return <li className="source-subfolder-note"><small>Submappen konden niet worden gelezen: {listing.error}</small></li>;
+  if('error' in listing)return <li className="source-subfolder-note"><small>{errorLine(listing.error,'Submappen konden niet worden gelezen.')}</small></li>;
   const assigned=folder.subfolders||{};
   const present=new Set(listing.names.map(name=>name.toLowerCase()));
   const gone=Object.keys(assigned).filter(name=>!present.has(name.toLowerCase()));

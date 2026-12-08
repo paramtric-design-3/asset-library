@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
+import {errorLine} from './errorText';
 import {invoke} from '@tauri-apps/api/core';
 
 type Contents={title:string;chapters:{title:string;html:string}[]};
@@ -18,7 +19,7 @@ export function EpubBook({folder,relative}:{folder:string;relative:string}) {
  useEffect(()=>{frame.current?.contentWindow?.scrollTo(0,0)},[index]);
  const chapter=book?.chapters[index];
  const go=(next:number)=>{if(book&&next>=0&&next<book.chapters.length)setIndex(next)};
- if(error)return <p className="viewer-message">Dit boek kan niet worden geopend. {error}</p>;
+ if(error)return <p className="viewer-message">{errorLine(error,'Dit boek kan niet worden geopend.')}</p>;
  if(!book||!chapter)return <p className="viewer-message">Boek laden…</p>;
  return <div className="epub-book">
   <iframe ref={frame} className="epub-page" title={chapter.title} sandbox="" srcDoc={`<!doctype html><html><head><meta charset="utf-8"><style>${pageStyle}</style></head><body>${chapter.html}</body></html>`}/>
