@@ -20,9 +20,18 @@ const outlines={
  alert:["0 0 24 24","M12.5 3.5a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12.5 8v5.5M12.5 16.5v.5"],
  info:["0 0 24 24","M12.5 3.5a9 9 0 1 0 0 18a9 9 0 1 0 0-18zM12.5 11.5v5.5M12.5 8v.5"],
  library:["0 0 24 24","M4.5 4.5h6v6h-6zM13.5 4.5h6v6h-6zM4.5 13.5h6v6h-6zM13.5 13.5h6v6h-6z"],
+ // Placeholder logos for tools, by category and otherwise by file type.
+ sun:["0 0 24 24","M12.5 8.5a4 4 0 1 0 0 8a4 4 0 1 0 0-8zM12.5 2.5v2.5M12.5 20v2.5M2.5 12.5H5M20 12.5h2.5M5.4 5.4l1.8 1.8M17.8 17.8l1.8 1.8M5.4 19.6l1.8-1.8M17.8 7.2l1.8-1.8"],
+ layers:["0 0 24 24","M3.5 8.5l9-4 9 4-9 4zM3.5 12.5l9 4 9-4M3.5 16.5l9 4 9-4"],
+ buildings:["0 0 24 24","M2.5 20.5h20M4.5 20.5v-8h6v8M10.5 20.5v-15h9v15M13.5 8.5h3M13.5 11.5h3M13.5 14.5h3M7.5 15.5v.5"],
+ eye:["0 0 24 24","M2.5 12.5c2.5-4 5.8-6 10-6s7.5 2 10 6c-2.5 4-5.8 6-10 6s-7.5-2-10-6zM12.5 9.5a3 3 0 1 0 0 6a3 3 0 1 0 0-6z"],
+ script:["0 0 24 24","M5.5 2.5h9l4 4v15h-13zM14.5 2.5v4h4M10.5 11.5l-2.5 2.5 2.5 2.5M14.5 11.5l2.5 2.5-2.5 2.5"],
+ nodes:["0 0 24 24","M3.5 5.5h6v5h-6zM15.5 14.5h6v5h-6zM9.5 8h3v9h3"],
 } as const;
 
-export function Glyph({kind}:{kind:keyof typeof outlines}) {
+export type GlyphKind=keyof typeof outlines;
+
+export function Glyph({kind}:{kind:GlyphKind}) {
  const [viewBox,d]=outlines[kind];
  return <svg className="glyph glyph-outline" aria-hidden="true" viewBox={viewBox}>
   <path vectorEffect="non-scaling-stroke" d={d}/>
