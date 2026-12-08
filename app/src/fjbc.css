@@ -84,7 +84,7 @@ footer{max-width:none;margin:0 var(--edge);padding:20px 0}
 @media(min-width:1900px){.app-shell .catalogue-grid{grid-template-columns:repeat(6,minmax(0,1fr))}}
 
 /* Settings: quiet rows with a label and a value, divided by hairlines. */
-.settings-list{display:block;max-width:720px;border-top:var(--rule-fine)}
+.settings-list{display:block;max-width:720px}
 .settings-row{display:grid;grid-template-columns:180px minmax(0,1fr);gap:20px;align-items:baseline;padding:14px 0;border-bottom:var(--rule-fine)}
 .settings-label{color:var(--ink-70)}
 .settings-value{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 20px}
