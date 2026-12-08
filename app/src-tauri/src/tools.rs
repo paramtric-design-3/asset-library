@@ -332,6 +332,35 @@ pub async fn save_drawing(target: String, contents: String) -> Result<(), String
     }).await.map_err(|e| e.to_string())?
 }
 
+/// Saves a binary file made by a built-in tool (Bestanden omzetten, FJBC-sjabloon). The bytes come as the raw
+/// request body; the header x-target holds the full path (URI-encoded). With x-unique "1" an existing file is not
+/// overwritten: " (2)", " (3)" … is added to the name. Returns the path that was written.
+#[tauri::command]
+pub async fn save_file(request: tauri::ipc::Request<'_>) -> Result<String, String> {
+    let tauri::ipc::InvokeBody::Raw(bytes) = request.body() else { return Err("Geen bestand ontvangen".into()) };
+    let header = |name: &str| request.headers().get(name).and_then(|v| v.to_str().ok()).map(|v| url::form_urlencoded::parse(format!("v={v}").as_bytes()).next().map(|(_, v)| v.into_owned()).unwrap_or_default());
+    let target = PathBuf::from(header("x-target").ok_or("Geen doel opgegeven")?);
+    let unique = header("x-unique").as_deref() == Some("1");
+    let bytes = bytes.clone();
+    tauri::async_runtime::spawn_blocking(move || write_binary(target, &bytes, unique)).await.map_err(|e| e.to_string())?
+}
+
+fn write_binary(target: PathBuf, bytes: &[u8], unique: bool) -> Result<String, String> {
+    if !target.is_absolute() { return Err("Kies een volledige doelmap".into()) }
+    if !matches!(extension(&target).as_str(), "png" | "jpg" | "jpeg" | "tif" | "tiff" | "pdf" | "3dm") { return Err("Dit bestandstype kan niet worden opgeslagen".into()) }
+    if bytes.len() > 500 * 1024 * 1024 { return Err("Het bestand is te groot om op te slaan".into()) }
+    let mut path = target.clone();
+    if unique {
+        let stem = target.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
+        let ext = extension(&target);
+        let mut n = 2;
+        while path.exists() { path = target.with_file_name(format!("{stem} ({n}).{ext}")); n += 1; }
+    }
+    if let Some(parent) = path.parent() { if !parent.is_dir() { return Err("De doelmap bestaat niet".into()) } }
+    fs::write(&path, bytes).map_err(|e| e.to_string())?;
+    Ok(path.to_string_lossy().into_owned())
+}
+
 /// Hosts the built-in tools may ask for data: OpenStreetMap (Overpass), PDOK (addresses) and the
 /// Basisregistratie Ondergrond. The request runs here and not in the web view, so the services need no CORS.
 const WEB_HOSTS: [&str; 4] = ["overpass-api.de", "overpass.kumi.systems", "api.pdok.nl", "publiek.broservices.nl"];
@@ -378,4 +407,15 @@ mod web_tests {
     }
     #[test]
     fn client_builds() { super::web_client().unwrap(); }
+    #[test]
+    fn writes_binary_without_overwriting() {
+        let dir = std::env::temp_dir().join(format!("save-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir); std::fs::create_dir_all(&dir).unwrap();
+        let a = super::write_binary(dir.join("blad.png"), b"1", true).unwrap();
+        let b = super::write_binary(dir.join("blad.png"), b"2", true).unwrap();
+        assert!(a.ends_with("blad.png") && b.ends_with("blad (2).png"));
+        assert!(super::write_binary(dir.join("x.exe"), b"1", true).is_err());
+        assert!(super::write_binary("rel.png".into(), b"1", true).is_err());
+        std::fs::remove_dir_all(&dir).unwrap();
+    }
 }
