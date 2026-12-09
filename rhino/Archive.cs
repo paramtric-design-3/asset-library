@@ -20,9 +20,14 @@ public class AssetLibraryPlugin:PlugIn {
  // Loaded with Rhino, so tools started from the desktop app are picked up without running a command first.
  public override PlugInLoadTime LoadTime=>PlugInLoadTime.AtStartup;
  /// <summary>Never fails: without the tool queue the commands still work, so a problem is only reported on the command line.</summary>
+ /// <summary>Kept alive for as long as the plug-in is loaded; Rhino only holds a weak reference.</summary>
+ AssetDropTarget? dropTarget;
  protected override LoadReturnCode OnLoad(ref string errorMessage){
   try{ToolQueue.Start();}
   catch(Exception e){try{RhinoApp.WriteLine("Asset Library: tools kunnen niet worden ontvangen. "+e.Message);}catch{}}
+  // Objects dragged from the app onto a view are placed as a block at the cursor.
+  try{dropTarget=new AssetDropTarget();}
+  catch(Exception e){try{RhinoApp.WriteLine("Asset Library: slepen vanuit de app werkt niet. "+e.Message);}catch{}}
   return LoadReturnCode.Success;
  }
  protected override void OnShutdown(){try{ToolQueue.Stop();}catch{}base.OnShutdown();}
