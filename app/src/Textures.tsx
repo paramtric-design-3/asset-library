@@ -9,6 +9,7 @@ import {matches,type ImageItem} from './useLibraryIndex';
 import {LibraryToolbar} from './LibraryToolbar';
 import {useCatalogueBatch} from './useCatalogueBatch';
 import {catalogueTitle} from './assets';
+import {dragFile} from './dragOut';
 import {libraryLabel,pathKey,type ImageKind} from './sourceFolders';
 type Texture=ImageItem;
 /** A texture picture. Tiles load a small Windows thumbnail once they scroll into view; the detail view loads the whole file.
@@ -79,7 +80,7 @@ export function Textures({library,rows:allRows,removed,onRemove,status:scanStatu
    <select aria-label="Categorie" value={category} onChange={e=>setCategory(e.target.value)}><option value="">Alle categorieën</option>{[...new Set(rows.map(r=>r.category))].sort().map(c=><option key={c}>{c}</option>)}</select>
    <button onClick={()=>{setCategory("");clearQuery()}}>Filters wissen</button>
   </div></aside></div>
-  {problems}{status&&<p role="status" className="scan-status">{status}</p>}<section className={"catalogue-grid texture-grid"+viewClass(layout)} aria-label={label}>{filtered.slice(0,limit).map(item=><button className="object" key={pathKey(item.folder+"/"+item.relative)} onClick={()=>{setSelected(item);setTile(false)}}><TextureImage folder={item.folder} item={item}/><span className="label"><strong>{catalogueTitle(item.name)}</strong><small>{item.category}</small></span></button>)}</section>{!status&&hasFolders&&filtered.length===0&&<p>Geen resultaten. Probeer een andere zoekterm of wis de filters.</p>}{hasMore&&<div className="catalogue-marker" ref={marker} aria-hidden="true"/>}<dialog className="object-sheet texture-sheet" ref={details} onClose={()=>{setSelected(null);setSize('')}} aria-labelledby="texture-title">
+  {problems}{status&&<p role="status" className="scan-status">{status}</p>}<section className={"catalogue-grid texture-grid"+viewClass(layout)} aria-label={label}>{filtered.slice(0,limit).map(item=><button className="object" key={pathKey(item.folder+"/"+item.relative)} draggable onDragStart={e=>dragFile(e,item.folder,item.relative,catalogueTitle(item.name))} onClick={()=>{setSelected(item);setTile(false)}}><TextureImage folder={item.folder} item={item}/><span className="label"><strong>{catalogueTitle(item.name)}</strong><small>{item.category}</small></span></button>)}</section>{!status&&hasFolders&&filtered.length===0&&<p>Geen resultaten. Probeer een andere zoekterm of wis de filters.</p>}{hasMore&&<div className="catalogue-marker" ref={marker} aria-hidden="true"/>}<dialog className="object-sheet texture-sheet" ref={details} onClose={()=>{setSelected(null);setSize('')}} aria-labelledby="texture-title">
  <div className="sheet-top"><span>Asset Library</span><button className="icon-action sheet-close" title="Sluiten" aria-label="Details sluiten" onClick={()=>details.current?.close()}><Glyph kind="close"/></button></div>
  {selected&&<>
   <div className="sheet-title"><div className="sheet-reference">{label}</div><h2 id="texture-title">{catalogueTitle(selected.name)}</h2></div>

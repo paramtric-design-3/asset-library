@@ -7,6 +7,7 @@ import {catalogueTitle} from './assets';
 import {libraryLabel,type FileKind} from './sourceFolders';
 import {matches,type FileItem} from './useLibraryIndex';
 import {TextureImage} from './Textures';
+import {dragFile} from './dragOut';
 import {FileViewer,fileTypeLabel} from './FileViewer';
 import {useLibraryView,viewClass} from './libraryView';
 import {fileText,fileThumbnail,isDrawing,pdfThumbnail} from './pdfThumbnail';
@@ -57,7 +58,7 @@ function FilePreview({item}:{item:FileItem}) {
  * Opens the viewer when the page has one, otherwise the file in its own program. */
 export function FileTile({item,onError,onView}:{item:FileItem;onError:(message:string)=>void;onView?:(item:FileItem)=>void}) {
  const extension=item.extension.toLowerCase();
- return <button type="button" className="object file-tile" title={(onView?'Bekijken: ':'Openen: ')+item.relative} onClick={()=>onView?onView(item):void invoke('open_file',{folder:item.root,relative:item.relative}).catch(error=>onError(String(error)))}>
+ return <button type="button" className="object file-tile" draggable onDragStart={e=>dragFile(e,item.root,item.relative,catalogueTitle(item.name))} title={(onView?'Bekijken: ':'Openen: ')+item.relative} onClick={()=>onView?onView(item):void invoke('open_file',{folder:item.root,relative:item.relative}).catch(error=>onError(String(error)))}>
   {images.has(extension)?<TextureImage folder={item.root} item={{name:item.name,relative:item.relative,category:'',bytes:item.bytes,folder:item.root}}/>:<FilePreview item={item}/>}
   <span className="label"><strong>{catalogueTitle(item.name)}</strong><small>{item.folder&&item.folder+' · '}<span className="file-kind">{fileTypeLabel(item)}</span> · {fileSize(item.bytes)}</small></span>
  </button>;

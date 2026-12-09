@@ -178,7 +178,7 @@ fn base64_decode(text: &str) -> Option<Vec<u8>> {
     Some(out)
 }
 
-fn local_data() -> Result<PathBuf, String> {
+pub(crate) fn local_data() -> Result<PathBuf, String> {
     std::env::var_os("LOCALAPPDATA").map(PathBuf::from).or_else(|| std::env::var_os("HOME").map(PathBuf::from)).ok_or_else(|| "Geen gebruikersmap gevonden".into())
 }
 
