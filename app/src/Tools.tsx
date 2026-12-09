@@ -26,7 +26,7 @@ const builtinTools:BuiltinTool[]=[
  {id:'omzetten',name:'Bestanden omzetten',short:'PDF, SVG en beeld naar PNG, JPEG, TIFF of PDF.',category:'Weergave',logo:'convert',description:'Zet PDF, SVG en afbeeldingen om naar PNG, JPEG, TIFF en PDF op een gekozen resolutie, één bestand of een hele reeks tegelijk.'},
 ];
 
-/** A built-in tool as a tall, narrow card: icon, numbered name and a short line at the bottom. Opens its own workspace. */
+/** A built-in tool as a square card: icon, numbered name and a short line at the bottom. Opens its own workspace. */
 function BuiltinTile({tool,index,onOpen}:{tool:BuiltinTool;index:number;onOpen:()=>void}) {
  return <li><button type="button" className="toolkit-card" title={tool.description} onClick={onOpen}>
   <Glyph kind={tool.logo}/>
@@ -137,7 +137,7 @@ export function Tools({rows,status,problems,onRefresh,hasFolders,onLink,desktop,
  return <main className="file-library tool-library">
   <LibraryToolbar title="Tools" count={filtered.length+builtins.length} library="tools" onRefresh={desktop?()=>{setNote('');onRefresh()}:undefined} refreshDisabled={!hasFolders||status.startsWith('Scannen')} filters={[query&&{label:'“'+query+'”',clear:clearQuery},category&&{label:category,clear:()=>setCategory('')},type&&{label:type,clear:()=>setType('')}].filter((f):f is {label:string;clear:()=>void}=>!!f)} onAdd={desktop?onLink:undefined} addLabel="Map koppelen" filtersOpen={filtersOpen} onFilters={()=>{if(!filtersOpen)window.scrollTo({top:0});setFiltersOpen(!filtersOpen)}}/>
   {!desktop?<>
-   {builtins.length>0&&<ol className="toolkit-row">{builtinTiles}</ol>}
+   {builtins.length>0&&<section className="toolkit-group" aria-labelledby="toolkit-app"><h2 id="toolkit-app">In de app</h2><ol className="toolkit-row">{builtinTiles}</ol></section>}
   </>:<>
    <div hidden={!filtersOpen}><aside className="sidebar"><div className="library-tools">
     <select aria-label="Categorie" value={category} onChange={e=>setCategory(e.target.value)}><option value="">Alle categorieën</option>{[...new Set([...rows.map(group),...builtinTools.map(tool=>tool.category)])].sort().map(name=><option key={name}>{name}</option>)}</select>
@@ -145,7 +145,8 @@ export function Tools({rows,status,problems,onRefresh,hasFolders,onLink,desktop,
     <button onClick={()=>{setCategory('');setType('');clearQuery()}}>Filters wissen</button>
    </div></aside></div>
    {problems}{(note||status)&&<p role="status" className="scan-status">{note||status}</p>}
-   {(builtins.length>0||items.length>0)&&<ol className="toolkit-row">{builtinTiles}{items.map((item,i)=><LinkedTile key={item.root+'/'+item.relative} item={item} index={builtins.length+i+1} onOpen={setOpen}/>)}</ol>}
+   {builtins.length>0&&<section className="toolkit-group" aria-labelledby="toolkit-app"><h2 id="toolkit-app">In de app</h2><ol className="toolkit-row">{builtinTiles}</ol></section>}
+   {items.length>0&&<section className="toolkit-group" aria-labelledby="toolkit-scripts"><h2 id="toolkit-scripts">Rhino- en Grasshopper-scripts</h2><ol className="toolkit-row">{items.map((item,i)=><LinkedTile key={item.root+'/'+item.relative} item={item} index={i+1} onOpen={setOpen}/>)}</ol></section>}
    {!status&&hasFolders&&!filtered.length&&!builtins.length&&<p>Geen resultaten.</p>}
    {hasMore&&<div className="catalogue-marker" ref={marker} aria-hidden="true"/>}
    {open&&<ToolSheet key={open.root+'/'+open.relative} item={open} onClose={()=>setOpen(null)}/>}
