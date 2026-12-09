@@ -137,3 +137,21 @@ export async function chooseOutputFolder():Promise<((name:string,bytes:Uint8Arra
  const sep=folder.includes('\\')?'\\':'/';
  return (name,bytes)=>writeBinary(folder.replace(/[\\/]+$/,'')+sep+name,bytes,true);
 }
+
+/** Saves a JPEG with its world file (.jgw, same name) next to it, so AutoCAD, Rhino plug-ins and GIS place the
+ * image at the right coordinates. Returns false when the person cancelled. */
+export async function saveImageWithWorld(name:string,bytes:Uint8Array,world:string):Promise<boolean> {
+ const worldName=name.replace(/\.jpe?g$/i,'')+'.jgw';
+ if(!isTauri()){
+  download(name,bytes);
+  const url=URL.createObjectURL(new Blob([world],{type:'text/plain'}));
+  const link=document.createElement('a');link.href=url;link.download=worldName;link.click();
+  window.setTimeout(()=>URL.revokeObjectURL(url),1000);
+  return true;
+ }
+ const target=await save({defaultPath:name,filters:[{name:'JPEG',extensions:['jpg']}]});
+ if(!target)return false;
+ const written=await writeBinary(target,bytes,false);
+ await invoke('save_drawing',{target:written.replace(/\.jpe?g$/i,'')+'.jgw',contents:world});
+ return true;
+}

@@ -114,7 +114,7 @@ fn main() {
             files::reveal_file,
             files::read_document,
             files::file_thumbnail,files::file_text,files::epub_book,
-            tools::scan_tools,tools::tool_thumbnail,tools::run_tool,tools::save_drawing,tools::save_file,tools::web_request,
+            tools::scan_tools,tools::tool_thumbnail,tools::run_tool,tools::save_drawing,tools::save_file,tools::web_request,tools::web_bytes,
             unpack::find_volumes,
             unpack::volume_status,
             unpack::volume_jobs,

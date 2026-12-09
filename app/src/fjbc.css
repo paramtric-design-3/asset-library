@@ -643,3 +643,4 @@ dialog.texture-sheet .texture-maps button[aria-pressed=true]{color:var(--ink);te
 .file-preview-cad .glyph{width:44px;height:44px;color:var(--ink-70)}
 .view-list .file-preview-cad .glyph{width:24px;height:24px}
 .view-list .file-preview-cad{gap:2px}
+.geo-legend-item{display:inline-flex;align-items:center;gap:4px;margin-right:6px}

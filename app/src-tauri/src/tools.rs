@@ -326,7 +326,7 @@ pub async fn save_drawing(target: String, contents: String) -> Result<(), String
     tauri::async_runtime::spawn_blocking(move || {
         let target = PathBuf::from(target);
         if !target.is_absolute() { return Err("Kies een volledige doelmap".into()) }
-        if !matches!(extension(&target).as_str(), "svg" | "dxf" | "obj" | "csv") { return Err("Alleen SVG, DXF, OBJ en CSV kunnen worden opgeslagen".into()) }
+        if !matches!(extension(&target).as_str(), "svg" | "dxf" | "obj" | "csv" | "jgw") { return Err("Alleen SVG, DXF, OBJ, CSV en JGW kunnen worden opgeslagen".into()) }
         if contents.len() > 200 * 1024 * 1024 { return Err("De tekening is te groot om op te slaan".into()) }
         std::fs::write(&target, contents).map_err(|e| e.to_string())
     }).await.map_err(|e| e.to_string())?
@@ -361,9 +361,9 @@ fn write_binary(target: PathBuf, bytes: &[u8], unique: bool) -> Result<String, S
     Ok(path.to_string_lossy().into_owned())
 }
 
-/// Hosts the built-in tools may ask for data: OpenStreetMap (Overpass), PDOK (addresses) and the
-/// Basisregistratie Ondergrond. The request runs here and not in the web view, so the services need no CORS.
-const WEB_HOSTS: [&str; 4] = ["overpass-api.de", "overpass.kumi.systems", "api.pdok.nl", "publiek.broservices.nl"];
+/// Hosts the built-in tools may ask for data: OpenStreetMap (Overpass), PDOK (addresses, BAG, Kadaster), the 3D BAG and the
+/// Basisregistratie Ondergrond, and PDOK luchtfoto (service.pdok.nl). The request runs here and not in the web view, so the services need no CORS.
+const WEB_HOSTS: [&str; 6] = ["overpass-api.de", "overpass.kumi.systems", "api.pdok.nl", "publiek.broservices.nl", "api.3dbag.nl", "service.pdok.nl"];
 
 fn web_client() -> Result<reqwest::Client, String> {
     // reqwest comes without a crypto provider (as in the updater); ring is installed once.
@@ -374,13 +374,33 @@ fn web_client() -> Result<reqwest::Client, String> {
         .build().map_err(|e| e.to_string())
 }
 
-/// GET, or POST when a body is given, to one of WEB_HOSTS. Returns the answer as text, at most 50 MB.
-#[tauri::command]
-pub async fn web_request(url: String, body: Option<String>, content_type: Option<String>, accept: Option<String>) -> Result<String, String> {
-    let parsed = url::Url::parse(&url).map_err(|_| "Ongeldig webadres".to_string())?;
+fn allowed_url(url: &str) -> Result<url::Url, String> {
+    let parsed = url::Url::parse(url).map_err(|_| "Ongeldig webadres".to_string())?;
     if parsed.scheme() != "https" || !parsed.host_str().is_some_and(|h| WEB_HOSTS.contains(&h)) {
         return Err("Deze dienst is niet toegestaan".into());
     }
+    Ok(parsed)
+}
+
+/// GET to one of WEB_HOSTS for an image (the PDOK luchtfoto). Returns the raw bytes, at most 50 MB.
+#[tauri::command]
+pub async fn web_bytes(url: String) -> Result<tauri::ipc::Response, String> {
+    let parsed = allowed_url(&url)?;
+    let response = web_client()?.get(parsed).send().await.map_err(|e| if e.is_timeout() { "De dienst antwoordt niet binnen twee minuten".to_string() } else { format!("Geen verbinding met de dienst: {e}") })?;
+    let status = response.status();
+    let kind = response.headers().get("content-type").and_then(|v| v.to_str().ok()).unwrap_or("").to_string();
+    let bytes = response.bytes().await.map_err(|e| e.to_string())?;
+    if bytes.len() > 50 * 1024 * 1024 { return Err("Het antwoord van de dienst is te groot".into()) }
+    if !status.is_success() || !kind.starts_with("image/") {
+        return Err(format!("De dienst gaf geen afbeelding (code {}): {}", status.as_u16(), String::from_utf8_lossy(&bytes).chars().take(300).collect::<String>()));
+    }
+    Ok(tauri::ipc::Response::new(bytes.to_vec()))
+}
+
+/// GET, or POST when a body is given, to one of WEB_HOSTS. Returns the answer as text, at most 50 MB.
+#[tauri::command]
+pub async fn web_request(url: String, body: Option<String>, content_type: Option<String>, accept: Option<String>) -> Result<String, String> {
+    let parsed = allowed_url(&url)?;
     let client = web_client()?;
     let mut request = match body {
         Some(body) => client.post(parsed).body(body),

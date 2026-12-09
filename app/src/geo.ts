@@ -61,9 +61,14 @@ export type Frame='lokaal'|'rd';
 export function frameOffset(center:Place,frame:Frame):Point {return frame==='rd'?toRD(center.lat,center.lon):[0,0]}
 
 /** OpenStreetMap: buildings with a height, roads and water around a point. */
-export type Building={id:number;points:Point[];height:number;heightSource:'tag'|'lagen'|'standaard';name:string};
+export type Building={id:number|string;points:Point[];height:number;heightSource:'tag'|'lagen'|'standaard'|'3dbag';name:string;year?:number;use?:string};
 export type Road={id:number;points:Point[];kind:string;name:string};
-export type Surroundings={buildings:Building[];roads:Road[];water:Point[][]};
+/** A cadastral parcel (Kadaster): outline, label such as "Amsterdam M 1234" and size in m². */
+export type Parcel={id:string;points:Point[];label:string;area:number};
+/** A BGT surface: a polygon with holes (first ring outer) and its kind. */
+export type SurfaceKind='rijbaan'|'fietspad'|'voetpad'|'parkeren'|'spoor'|'wegdeel'|'berm'|'groen'|'onverhard'|'water';
+export type Surface={kind:SurfaceKind;rings:Point[][];functie:string};
+export type Surroundings={buildings:Building[];roads:Road[];water:Point[][];green:Point[][];trees:Point[];parcels?:Parcel[];surfaces?:Surface[];buildingSource?:'osm'|'bag'};
 
 export const STOREY=3,DEFAULT_HEIGHT=9;
 const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];
@@ -85,16 +90,16 @@ export function signedArea(points:Point[]) {
 }
 
 /** A closed ring without the repeated last point, anticlockwise. */
-function ring(points:Point[]):Point[] {
+export function ring(points:Point[]):Point[] {
  const open=points.length>1&&points[0][0]===points[points.length-1][0]&&points[0][1]===points[points.length-1][1]?points.slice(0,-1):points;
  return signedArea(open)<0?open.slice().reverse():open;
 }
 
-type OsmElement={type:string;id:number;tags?:Record<string,string>;geometry?:{lat:number;lon:number}[];members?:{type:string;role:string;geometry?:{lat:number;lon:number}[]}[]};
+type OsmElement={type:string;id:number;lat?:number;lon?:number;tags?:Record<string,string>;geometry?:{lat:number;lon:number}[];members?:{type:string;role:string;geometry?:{lat:number;lon:number}[]}[]};
 
 export async function fetchSurroundings(center:Place,radius:number):Promise<Surroundings> {
  const r=Math.round(radius),at=`(around:${r},${center.lat},${center.lon})`;
- const query=`[out:json][timeout:90];(way["building"]${at};relation["building"]["type"="multipolygon"]${at};way["highway"]${at};way["natural"="water"]${at};way["waterway"="riverbank"]${at};);out geom;`;
+ const query=`[out:json][timeout:90];(way["building"]${at};relation["building"]["type"="multipolygon"]${at};way["highway"]${at};way["natural"="water"]${at};way["waterway"="riverbank"]${at};node["natural"="tree"]${at};way["leisure"~"^(park|garden)$"]${at};way["landuse"~"^(grass|forest|meadow|village_green|recreation_ground)$"]${at};way["natural"="wood"]${at};);out geom;`;
  let text='',lastError:unknown=null;
  for(const url of OVERPASS){
   try{text=await webRequest(url,{body:'data='+encodeURIComponent(query),contentType:'application/x-www-form-urlencoded',accept:'application/json'});break}
@@ -104,7 +109,7 @@ export async function fetchSurroundings(center:Place,radius:number):Promise<Surr
  const data:{elements?:OsmElement[]}=JSON.parse(text);
  const project=localProjection(center);
  const toPoints=(geometry:{lat:number;lon:number}[])=>geometry.map(node=>project(node.lat,node.lon));
- const result:Surroundings={buildings:[],roads:[],water:[]};
+ const result:Surroundings={buildings:[],roads:[],water:[],green:[],trees:[],buildingSource:'osm'};
  for(const element of data.elements||[]){
   const tags=element.tags||{};
   if(tags.building){
@@ -117,8 +122,11 @@ export async function fetchSurroundings(center:Place,radius:number):Promise<Surr
    }
   }else if(tags.highway&&element.geometry&&element.geometry.length>1){
    result.roads.push({id:element.id,points:toPoints(element.geometry),kind:tags.highway,name:tags.name||''});
+  }else if(element.type==='node'){
+   if(tags.natural==='tree'&&element.lat!==undefined&&element.lon!==undefined)result.trees.push(project(element.lat,element.lon));
   }else if(element.geometry&&element.geometry.length>3){
-   result.water.push(ring(toPoints(element.geometry)));
+   const isWater=tags.natural==='water'||tags.waterway==='riverbank';
+   (isWater?result.water:result.green).push(ring(toPoints(element.geometry)));
   }
  }
  return result;
