@@ -16,6 +16,13 @@ jobs:
         with:
           dotnet-version: '8.0.x'
       - run: dotnet build rhino/AssetLibrary.csproj -c Release
+      - name: Check Rhino plugin id
+        shell: pwsh
+        # Rhino needs the plug-in id as an assembly Guid attribute; without it loading fails with a null reference.
+        run: |
+          $rhp = @(Get-ChildItem rhino/bin/Release -Recurse -Filter AssetLibrary.rhp -File)[0].FullName
+          $guid = [Reflection.Assembly]::LoadFile($rhp).GetCustomAttributes([Runtime.InteropServices.GuidAttribute], $false)
+          if ($guid.Count -ne 1 -or $guid[0].Value -ne 'A2D8C0E4-0E8A-4E63-9B29-4FBC3F2B51C1') { throw 'AssetLibrary.rhp has no plug-in id (assembly Guid).' }
       - uses: actions/upload-artifact@v4
         with:
           name: Asset-Library-Rhino
