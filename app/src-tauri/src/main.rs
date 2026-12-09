@@ -13,6 +13,7 @@ mod volumes;
 mod unpack;
 mod transfer;
 mod walk;
+mod drag_out;
 #[cfg(windows)]
 mod tray;
 #[tauri::command]
@@ -112,6 +113,7 @@ fn main() {
             files::scan_files,
             files::open_file,
             files::reveal_file,
+            drag_out::drag_file,
             files::read_document,
             files::file_thumbnail,files::file_text,files::epub_book,
             tools::scan_tools,tools::tool_thumbnail,tools::run_tool,tools::save_drawing,tools::save_file,tools::web_request,tools::web_bytes,
