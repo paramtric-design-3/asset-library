@@ -361,9 +361,9 @@ fn write_binary(target: PathBuf, bytes: &[u8], unique: bool) -> Result<String, S
     Ok(path.to_string_lossy().into_owned())
 }
 
-/// Hosts the built-in tools may ask for data: OpenStreetMap (Overpass), PDOK (addresses) and the
+/// Hosts the built-in tools may ask for data: OpenStreetMap (Overpass), PDOK (addresses, BAG, Kadaster), the 3D BAG and the
 /// Basisregistratie Ondergrond. The request runs here and not in the web view, so the services need no CORS.
-const WEB_HOSTS: [&str; 4] = ["overpass-api.de", "overpass.kumi.systems", "api.pdok.nl", "publiek.broservices.nl"];
+const WEB_HOSTS: [&str; 5] = ["overpass-api.de", "overpass.kumi.systems", "api.pdok.nl", "publiek.broservices.nl", "api.3dbag.nl"];
 
 fn web_client() -> Result<reqwest::Client, String> {
     // reqwest comes without a crypto provider (as in the updater); ring is installed once.
