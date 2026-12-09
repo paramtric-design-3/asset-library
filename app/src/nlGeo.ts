@@ -1,4 +1,4 @@
-import {DEFAULT_HEIGHT,localProjection,ring,signedArea,toRD,webRequest,type Building,type Parcel,type Place,type Point} from './geo';
+import {DEFAULT_HEIGHT,localProjection,ring,signedArea,toRD,webRequest,type Building,type Parcel,type Place,type Point,type Surface,type SurfaceKind} from './geo';
 
 /** Dutch open data around a place: buildings from the BAG (Kadaster, via PDOK) with heights from the 3D BAG
  * (TU Delft, CC BY 4.0), and cadastral parcels from the Kadastrale kaart (Kadaster, via PDOK). */
@@ -129,13 +129,88 @@ export const USE_CLASSES:{label:string;key:string;fill:string}[]=[
 ];
 export const UNKNOWN_FILL='#ececec';
 
+/** The use class of a building, or undefined when the BAG gives no use. */
+export function useClassOf(b:Building) {
+ const uses=(b.use||'').split(',').map(u=>u.trim()).filter(Boolean);
+ if(!uses.length)return undefined;
+ if(uses.length>1)return USE_CLASSES.find(c=>c.key==='gemengd');
+ return USE_CLASSES.find(c=>c.key.split('|').includes(uses[0]))??USE_CLASSES.find(c=>c.key.startsWith('industriefunctie'));
+}
+
 export function buildingFill(b:Building,by:ColourBy):string|undefined {
  if(by==='bouwjaar')return b.year?YEAR_CLASSES.find(c=>b.year!<=c.max)!.fill:UNKNOWN_FILL;
- if(by==='functie'){
-  const uses=(b.use||'').split(',').map(u=>u.trim()).filter(Boolean);
-  if(!uses.length)return UNKNOWN_FILL;
-  if(uses.length>1)return USE_CLASSES.find(c=>c.key==='gemengd')!.fill;
-  return USE_CLASSES.find(c=>c.key.split('|').includes(uses[0]))?.fill??UNKNOWN_FILL;
- }
+ if(by==='functie')return useClassOf(b)?.fill??UNKNOWN_FILL;
  return undefined;
+}
+
+/** BGT surfaces (Basisregistratie Grootschalige Topografie, via PDOK, CC0): roads, pavements, verges,
+ * green, unpaved ground and water as polygons with their holes. Only objects that are still valid. */
+export const SURFACE_STYLE:Record<SurfaceKind,{label:string;fill:string;aci:number}>={
+ rijbaan:{label:'Rijbaan',fill:'#d9d9d9',aci:8},
+ fietspad:{label:'Fietspad',fill:'#e3cfc8',aci:14},
+ voetpad:{label:'Voetpad',fill:'#ebebeb',aci:254},
+ parkeren:{label:'Parkeren',fill:'#e0e0e0',aci:252},
+ spoor:{label:'Spoor',fill:'#cfcfcf',aci:250},
+ wegdeel:{label:'Overig wegdeel',fill:'#e6e6e6',aci:253},
+ berm:{label:'Berm',fill:'#e3ead9',aci:82},
+ groen:{label:'Groen',fill:'#dde6d3',aci:3},
+ onverhard:{label:'Onverhard',fill:'#efe9dc',aci:42},
+ water:{label:'Water',fill:'#c9d8e2',aci:5},
+};
+const BGT='https://api.pdok.nl/kadaster/bgt/ogc/v1/collections/';
+
+function roadKind(functie:string):SurfaceKind {
+ const f=functie.toLowerCase();
+ if(f.startsWith('rijbaan')||f==='ov-baan'||f==='busbaan'||f==='baan voor vliegverkeer')return 'rijbaan';
+ if(f.includes('fietspad'))return 'fietspad';
+ if(f.includes('voetpad')||f==='voetgangersgebied'||f==='woonerf'||f==='ruiterpad')return 'voetpad';
+ if(f.includes('parkeer'))return 'parkeren';
+ if(f==='spoorbaan')return 'spoor';
+ return 'wegdeel';
+}
+
+export async function fetchBgtSurfaces(center:Place,radius:number):Promise<Surface[]> {
+ const project=localProjection(center),bbox=boxDegrees(center,radius);
+ const collections:[string,(functie:string)=>SurfaceKind][]=[
+  ['wegdeel',roadKind],['ondersteunendwegdeel',()=>'berm'],['begroeidterreindeel',()=>'groen'],['onbegroeidterreindeel',()=>'onverhard'],['waterdeel',()=>'water'],
+ ];
+ const pages=await Promise.all(collections.map(([name])=>allFeatures(`${BGT}${name}/items?f=json&limit=1000&bbox=${bbox}`,10)));
+ const out:Surface[]=[];
+ pages.forEach((features,i)=>{
+  const kindOf=collections[i][1];
+  for(const feature of features){
+   const p=feature.properties||{};
+   if(p.eind_registratie)continue;
+   const functie=String(p.functie||p.fysiek_voorkomen||p.type||'');
+   const polygons=feature.geometry?.type==='Polygon'?[feature.geometry.coordinates as number[][][]]:feature.geometry?.type==='MultiPolygon'?feature.geometry.coordinates as number[][][][]:[];
+   for(const polygon of polygons){
+    const rings=polygon.map(r=>r.map(([lon,lat])=>project(lat,lon))).filter(r=>r.length>=4).map(r=>r.slice(0,-1));
+    if(rings.length&&rings[0].length>=3)out.push({kind:kindOf(functie),rings,functie});
+   }
+  }
+ });
+ return out;
+}
+
+/** The PDOK aerial photo (Beeldmateriaal Nederland, CC BY 4.0) of the square around a place, north up, in
+ * Rijksdriehoek. Pixel size 8 cm where the image stays under 2500 pixels, coarser for a larger radius.
+ * Returns the JPEG and the world file (.jgw) that places it in RD or in the local frame. */
+export async function fetchAerial(center:Place,radius:number,offset:Point):Promise<{jpeg:Uint8Array;world:string;pixel:number;size:number}> {
+ const [x,y]=toRD(center.lat,center.lon);
+ const size=Math.min(2500,Math.max(256,Math.ceil(2*radius/0.08))),pixel=2*radius/size;
+ const layer=pixel<0.2?'Actueel_orthoHR':'Actueel_ortho25';
+ const url=`https://service.pdok.nl/hwh/luchtfotorgb/wms/v1_0?service=WMS&version=1.3.0&request=GetMap&layers=${layer}&styles=&crs=EPSG:28992&bbox=${[x-radius,y-radius,x+radius,y+radius].map(v=>v.toFixed(2)).join(',')}&width=${size}&height=${size}&format=image/jpeg`;
+ const jpeg=await webBytes(url);
+ // World file: pixel size x, rotation, rotation, -pixel size y, centre of the upper left pixel.
+ const ox=offset[0]-radius+pixel/2,oy=offset[1]+radius-pixel/2;
+ const world=[pixel,0,0,-pixel,ox,oy].map(v=>v.toFixed(6)).join('\r\n')+'\r\n';
+ return {jpeg,world,pixel,size};
+}
+
+async function webBytes(url:string):Promise<Uint8Array> {
+ const {isTauri,invoke}=await import('@tauri-apps/api/core');
+ if(isTauri())return new Uint8Array(await invoke<ArrayBuffer>('web_bytes',{url}));
+ const response=await fetch(url);
+ if(!response.ok||!(response.headers.get('content-type')||'').startsWith('image/'))throw new Error('De dienst gaf geen afbeelding (code '+response.status+').');
+ return new Uint8Array(await response.arrayBuffer());
 }

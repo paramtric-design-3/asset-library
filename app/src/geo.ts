@@ -65,7 +65,10 @@ export type Building={id:number|string;points:Point[];height:number;heightSource
 export type Road={id:number;points:Point[];kind:string;name:string};
 /** A cadastral parcel (Kadaster): outline, label such as "Amsterdam M 1234" and size in m². */
 export type Parcel={id:string;points:Point[];label:string;area:number};
-export type Surroundings={buildings:Building[];roads:Road[];water:Point[][];green:Point[][];trees:Point[];parcels?:Parcel[];buildingSource?:'osm'|'bag'};
+/** A BGT surface: a polygon with holes (first ring outer) and its kind. */
+export type SurfaceKind='rijbaan'|'fietspad'|'voetpad'|'parkeren'|'spoor'|'wegdeel'|'berm'|'groen'|'onverhard'|'water';
+export type Surface={kind:SurfaceKind;rings:Point[][];functie:string};
+export type Surroundings={buildings:Building[];roads:Road[];water:Point[][];green:Point[][];trees:Point[];parcels?:Parcel[];surfaces?:Surface[];buildingSource?:'osm'|'bag'};
 
 export const STOREY=3,DEFAULT_HEIGHT=9;
 const OVERPASS=['https://overpass-api.de/api/interpreter','https://overpass.kumi.systems/api/interpreter'];

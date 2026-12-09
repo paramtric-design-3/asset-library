@@ -1,5 +1,6 @@
 import {useState,type ReactNode} from 'react';
 import {Glyph} from './Glyph';
+import {SURFACE_STYLE} from './nlGeo';
 import {parseCoordinates,searchPlaces,roadWidth,type Building,type Place,type Point,type Surroundings,type Frame} from './geo';
 import {errorLine} from './errorText';
 
@@ -99,9 +100,10 @@ export function PlanView({radius,surroundings,children,label,buildingFill='var(-
  return <svg className="geo-plan" viewBox={`${-r} ${-r} ${2*r} ${2*r}`} role="img" aria-label={label}>
   <rect x={-r} y={-r} width={2*r} height={2*r} fill="var(--white)"/>
   {surroundings&&<>
+   {surroundings.surfaces&&<g stroke="#bdbdbd" strokeWidth={radius/1500} fillRule="evenodd">{surroundings.surfaces.map((s,i)=><path key={i} fill={SURFACE_STYLE[s.kind].fill} d={s.rings.map(r=>planPath(r,true)).join('')}><title>{s.functie}</title></path>)}</g>}
    <g fill="#dde6d3" stroke="none">{(surroundings.green||[]).map((g,i)=><path key={i} d={planPath(g,true)}/>)}</g>
    <g fill="#c9d8e2" stroke="none">{surroundings.water.map((w,i)=><path key={i} d={planPath(w,true)}/>)}</g>
-   <g fill="none" stroke="#e4e4e4" strokeLinecap="round" strokeLinejoin="round">{surroundings.roads.map(road=><path key={road.id} d={planPath(road.points,false)} strokeWidth={roadWidth(road.kind)}/>)}</g>
+   <g fill="none" stroke="#e4e4e4" strokeLinecap="round" strokeLinejoin="round">{surroundings.roads.map(road=><path key={road.id} d={planPath(road.points,false)} strokeWidth={surroundings.surfaces?.length?radius/800:roadWidth(road.kind)} stroke={surroundings.surfaces?.length?'#b0b0b0':undefined}/>)}</g>
    <g fill={buildingFill} stroke="var(--ink-70)" strokeWidth={radius/600} strokeLinejoin="round">{surroundings.buildings.map((b,i)=><path key={b.id+'-'+i} d={planPath(b.points,true)} fill={fillOf?.(b)}><title>{buildingTitle(b)}</title></path>)}</g>
    <g fill="#8fa77e" stroke="none">{(surroundings.trees||[]).map((t,i)=><circle key={i} cx={t[0]} cy={-t[1]} r={Math.max(1.5,radius/120)}/>)}</g>
    {surroundings.parcels&&<g fill="none" stroke="#6f6f6f" strokeWidth={radius/900} strokeDasharray={`${radius/150} ${radius/250}`}>{surroundings.parcels.map((p,i)=><path key={p.id+'-'+i} d={planPath(p.points,true)}><title>{p.label+(p.area?' · '+p.area.toLocaleString('nl-NL')+' m²':'')}</title></path>)}</g>}
