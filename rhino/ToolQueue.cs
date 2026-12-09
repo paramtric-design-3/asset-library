@@ -40,7 +40,8 @@ internal static class ToolQueue {
 
  static void OnFirstIdle(object? sender,EventArgs e){
   RhinoApp.Idle-=OnFirstIdle;
-  foreach(var request in Directory.EnumerateFiles(Folder,"*.request").OrderBy(p=>p))Handle(request);
+  try{foreach(var request in Directory.EnumerateFiles(Folder,"*.request").OrderBy(p=>p).ToList())Handle(request);}
+  catch(Exception ex){RhinoApp.WriteLine("Asset Library: wachtende tools niet gelezen. "+ex.Message);}
  }
 
  static void Schedule(string request)=>RhinoApp.InvokeOnUiThread(new Action(()=>Handle(request)));

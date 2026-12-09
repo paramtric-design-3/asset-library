@@ -11,13 +11,21 @@ using Rhino.Geometry;
 using Rhino.DocObjects;
 using Rhino.PlugIns;
 using System.Runtime.InteropServices;
+// Rhino reads the plug-in id from the assembly's Guid attribute, not from the class. Without it the
+// plug-in has no id and Rhino fails with a null reference while loading it. Same id as the class.
+[assembly: Guid("A2D8C0E4-0E8A-4E63-9B29-4FBC3F2B51C1")]
 namespace AssetLibraryRhino;
 [Guid("A2D8C0E4-0E8A-4E63-9B29-4FBC3F2B51C1")]
 public class AssetLibraryPlugin:PlugIn {
  // Loaded with Rhino, so tools started from the desktop app are picked up without running a command first.
  public override PlugInLoadTime LoadTime=>PlugInLoadTime.AtStartup;
- protected override LoadReturnCode OnLoad(ref string errorMessage){ToolQueue.Start();return LoadReturnCode.Success;}
- protected override void OnShutdown(){ToolQueue.Stop();base.OnShutdown();}
+ /// <summary>Never fails: without the tool queue the commands still work, so a problem is only reported on the command line.</summary>
+ protected override LoadReturnCode OnLoad(ref string errorMessage){
+  try{ToolQueue.Start();}
+  catch(Exception e){try{RhinoApp.WriteLine("Asset Library: tools kunnen niet worden ontvangen. "+e.Message);}catch{}}
+  return LoadReturnCode.Success;
+ }
+ protected override void OnShutdown(){try{ToolQueue.Stop();}catch{}base.OnShutdown();}
 }
 internal static class Library {
  static string LocalData => System.Environment.GetFolderPath(System.Environment.SpecialFolder.LocalApplicationData);
