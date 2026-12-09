@@ -19,14 +19,14 @@ import {TemplateTool} from './TemplateTool';
 type BuiltinTool={id:'foto-naar-lijnen'|'omgeving'|'bodemonderzoek'|'schaduwstudie'|'fjbc-sjabloon'|'omzetten';name:string;category:string;description:string;short:string;logo:GlyphKind};
 const builtinTools:BuiltinTool[]=[
  {id:'foto-naar-lijnen',name:'Foto naar lijnen',short:'Foto naar lijntekening, als SVG of DXF.',category:'Tekenen',logo:'trace',description:'Zet een foto om in een lijntekening, met de omtrek van het onderwerp als gesloten vorm. Opslaan als SVG of DXF.'},
- {id:'omgeving',name:'Omgeving importeren',short:'Gebouwen, wegen en water uit OpenStreetMap.',category:'Omgeving',logo:'buildings',description:'Haalt gebouwen, wegen en water rond een adres op uit OpenStreetMap. Opslaan als plattegrond (DXF, SVG) of als 3D-volumes (DXF, OBJ).'},
+ {id:'omgeving',name:'Omgeving importeren',short:'Gebouwen, percelen, wegen, water en groen rond een adres.',category:'Omgeving',logo:'buildings',description:'Haalt BAG-panden met hoogtes uit de 3D BAG, kadastrale percelen en wegen, water, groen en bomen uit OpenStreetMap op rond een adres. Gebouwen te kleuren naar bouwjaar of functie. Opslaan als plattegrond (DXF, SVG) of als 3D-volumes (DXF, OBJ).'},
  {id:'bodemonderzoek',name:'Bodemonderzoek',short:'Sonderingen en boringen uit de BRO.',category:'Bodem',logo:'layers',description:'Zoekt sonderingen en geotechnische boringen rond een adres in de Basisregistratie Ondergrond, met conusweerstand en grondlagen. Opslaan als DXF, SVG of CSV.'},
  {id:'schaduwstudie',name:'Schaduwstudie',short:'Zonnestand en schaduw per datum en tijd.',category:'Analyse',logo:'sun',description:'Zonnestand en schaduw van de omliggende gebouwen en een eigen volume, per datum en tijd. Opslaan als DXF met een laag per tijdstap.'},
  {id:'fjbc-sjabloon',name:'FJBC-sjabloon',short:'Rhino-sjabloon met de FJBC-lagen.',category:'Weergave',logo:'sheet',description:'Maakt een Rhino-bestand (.3dm) met de FJBC-lagen, kleuren, printdiktes (0,30 / 0,13 / 0,09 mm), lijntypen en maatstijl, te gebruiken als sjabloon.'},
  {id:'omzetten',name:'Bestanden omzetten',short:'PDF, SVG en beeld naar PNG, JPEG, TIFF of PDF.',category:'Weergave',logo:'convert',description:'Zet PDF, SVG en afbeeldingen om naar PNG, JPEG, TIFF en PDF op een gekozen resolutie, één bestand of een hele reeks tegelijk.'},
 ];
 
-/** A built-in tool as a tall, narrow card: icon, numbered name and a short line at the bottom. Opens its own workspace. */
+/** A built-in tool as a square card: icon, numbered name and a short line at the bottom. Opens its own workspace. */
 function BuiltinTile({tool,index,onOpen}:{tool:BuiltinTool;index:number;onOpen:()=>void}) {
  return <li><button type="button" className="toolkit-card" title={tool.description} onClick={onOpen}>
   <Glyph kind={tool.logo}/>
@@ -137,7 +137,7 @@ export function Tools({rows,status,problems,onRefresh,hasFolders,onLink,desktop,
  return <main className="file-library tool-library">
   <LibraryToolbar title="Tools" count={filtered.length+builtins.length} library="tools" onRefresh={desktop?()=>{setNote('');onRefresh()}:undefined} refreshDisabled={!hasFolders||status.startsWith('Scannen')} filters={[query&&{label:'“'+query+'”',clear:clearQuery},category&&{label:category,clear:()=>setCategory('')},type&&{label:type,clear:()=>setType('')}].filter((f):f is {label:string;clear:()=>void}=>!!f)} onAdd={desktop?onLink:undefined} addLabel="Map koppelen" filtersOpen={filtersOpen} onFilters={()=>{if(!filtersOpen)window.scrollTo({top:0});setFiltersOpen(!filtersOpen)}}/>
   {!desktop?<>
-   {builtins.length>0&&<ol className="toolkit-row">{builtinTiles}</ol>}
+   {builtins.length>0&&<section className="toolkit-group" aria-labelledby="toolkit-app"><h2 id="toolkit-app">In de app</h2><ol className="toolkit-row">{builtinTiles}</ol></section>}
   </>:<>
    <div hidden={!filtersOpen}><aside className="sidebar"><div className="library-tools">
     <select aria-label="Categorie" value={category} onChange={e=>setCategory(e.target.value)}><option value="">Alle categorieën</option>{[...new Set([...rows.map(group),...builtinTools.map(tool=>tool.category)])].sort().map(name=><option key={name}>{name}</option>)}</select>
@@ -145,7 +145,8 @@ export function Tools({rows,status,problems,onRefresh,hasFolders,onLink,desktop,
     <button onClick={()=>{setCategory('');setType('');clearQuery()}}>Filters wissen</button>
    </div></aside></div>
    {problems}{(note||status)&&<p role="status" className="scan-status">{note||status}</p>}
-   {(builtins.length>0||items.length>0)&&<ol className="toolkit-row">{builtinTiles}{items.map((item,i)=><LinkedTile key={item.root+'/'+item.relative} item={item} index={builtins.length+i+1} onOpen={setOpen}/>)}</ol>}
+   {builtins.length>0&&<section className="toolkit-group" aria-labelledby="toolkit-app"><h2 id="toolkit-app">In de app</h2><ol className="toolkit-row">{builtinTiles}</ol></section>}
+   {items.length>0&&<section className="toolkit-group" aria-labelledby="toolkit-scripts"><h2 id="toolkit-scripts">Rhino- en Grasshopper-scripts</h2><ol className="toolkit-row">{items.map((item,i)=><LinkedTile key={item.root+'/'+item.relative} item={item} index={i+1} onOpen={setOpen}/>)}</ol></section>}
    {!status&&hasFolders&&!filtered.length&&!builtins.length&&<p>Geen resultaten.</p>}
    {hasMore&&<div className="catalogue-marker" ref={marker} aria-hidden="true"/>}
    {open&&<ToolSheet key={open.root+'/'+open.relative} item={open} onClose={()=>setOpen(null)}/>}

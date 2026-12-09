@@ -1,6 +1,5 @@
 import {useState} from 'react';
-import type {RhinoModule} from 'rhino3dm';
-import wasmUrl from 'rhino3dm/rhino3dm.wasm?url';
+import {rhino} from './rhinoModule';
 import {Actions,CheckSpec,Hint,Spec,Specs,ToolPage,SaveMenu} from './GeoTool';
 import {saveBinary} from './cadExport';
 import {errorLine} from './errorText';
@@ -25,13 +24,6 @@ const LAYERS:LayerSpec[]=[
 type Unit='mm'|'cm'|'m';
 const unitNames:Record<Unit,string>={mm:'Millimeters',cm:'Centimeters',m:'Meters'};
 const perMm:Record<Unit,number>={mm:1,cm:0.1,m:0.001};
-
-let module:Promise<RhinoModule>|null=null;
-/** rhino3dm (OpenNURBS in WebAssembly, MIT licence) is loaded the first time it is needed. */
-function rhino() {
- module??=import('rhino3dm/rhino3dm.module.js').then(m=>(m.default as (o:object)=>Promise<RhinoModule>)({locateFile:()=>wasmUrl}));
- return module;
-}
 
 /** The FJBC template as a Rhino file: layers under FJBC with colour, print colour, print width and linetype,
  * the dimension style FJBC and the model unit. Rhino 7 and 8 open it, and use it as a template. */

@@ -1,6 +1,7 @@
 import {useState,type ReactNode} from 'react';
 import {Glyph} from './Glyph';
-import {parseCoordinates,searchPlaces,roadWidth,type Place,type Point,type Surroundings,type Frame} from './geo';
+import {SURFACE_STYLE} from './nlGeo';
+import {parseCoordinates,searchPlaces,roadWidth,type Building,type Place,type Point,type Surroundings,type Frame} from './geo';
 import {errorLine} from './errorText';
 
 /** The workspace of a built-in tool, laid out like the detail window of an object: a top line with Tools and
@@ -94,14 +95,18 @@ export const planPath=(points:Point[],closed:boolean)=>points.map((p,i)=>(i?'L':
 
 /** Top view around the centre: water, roads, buildings, the search circle, a scale bar and north.
  * Children are drawn in the same metre coordinates (y already flipped by planPath). */
-export function PlanView({radius,surroundings,children,label,buildingFill='var(--ink-15)'}:{radius:number;surroundings:Surroundings|null;children?:ReactNode;label:string;buildingFill?:string}) {
+export function PlanView({radius,surroundings,children,label,buildingFill='var(--ink-15)',fillOf}:{radius:number;surroundings:Surroundings|null;children?:ReactNode;label:string;buildingFill?:string;fillOf?:(b:Building)=>string|undefined}) {
  const r=radius*1.08,bar=niceBar(radius/2.5);
  return <svg className="geo-plan" viewBox={`${-r} ${-r} ${2*r} ${2*r}`} role="img" aria-label={label}>
   <rect x={-r} y={-r} width={2*r} height={2*r} fill="var(--white)"/>
   {surroundings&&<>
+   {surroundings.surfaces&&<g stroke="#bdbdbd" strokeWidth={radius/1500} fillRule="evenodd">{surroundings.surfaces.map((s,i)=><path key={i} fill={SURFACE_STYLE[s.kind].fill} d={s.rings.map(r=>planPath(r,true)).join('')}><title>{s.functie}</title></path>)}</g>}
+   <g fill="#dde6d3" stroke="none">{(surroundings.green||[]).map((g,i)=><path key={i} d={planPath(g,true)}/>)}</g>
    <g fill="#c9d8e2" stroke="none">{surroundings.water.map((w,i)=><path key={i} d={planPath(w,true)}/>)}</g>
-   <g fill="none" stroke="#e4e4e4" strokeLinecap="round" strokeLinejoin="round">{surroundings.roads.map(road=><path key={road.id} d={planPath(road.points,false)} strokeWidth={roadWidth(road.kind)}/>)}</g>
-   <g fill={buildingFill} stroke="var(--ink-70)" strokeWidth={radius/600} strokeLinejoin="round">{surroundings.buildings.map((b,i)=><path key={b.id+'-'+i} d={planPath(b.points,true)}><title>{(b.name?b.name+' · ':'')+b.height.toLocaleString('nl-NL',{maximumFractionDigits:1})+' m'+(b.heightSource==='standaard'?' (aangenomen)':b.heightSource==='lagen'?' (uit bouwlagen)':'')}</title></path>)}</g>
+   <g fill="none" stroke="#e4e4e4" strokeLinecap="round" strokeLinejoin="round">{surroundings.roads.map(road=><path key={road.id} d={planPath(road.points,false)} strokeWidth={surroundings.surfaces?.length?radius/800:roadWidth(road.kind)} stroke={surroundings.surfaces?.length?'#b0b0b0':undefined}/>)}</g>
+   <g fill={buildingFill} stroke="var(--ink-70)" strokeWidth={radius/600} strokeLinejoin="round">{surroundings.buildings.map((b,i)=><path key={b.id+'-'+i} d={planPath(b.points,true)} fill={fillOf?.(b)}><title>{buildingTitle(b)}</title></path>)}</g>
+   <g fill="#8fa77e" stroke="none">{(surroundings.trees||[]).map((t,i)=><circle key={i} cx={t[0]} cy={-t[1]} r={Math.max(1.5,radius/120)}/>)}</g>
+   {surroundings.parcels&&<g fill="none" stroke="#6f6f6f" strokeWidth={radius/900} strokeDasharray={`${radius/150} ${radius/250}`}>{surroundings.parcels.map((p,i)=><path key={p.id+'-'+i} d={planPath(p.points,true)}><title>{p.label+(p.area?' · '+p.area.toLocaleString('nl-NL')+' m²':'')}</title></path>)}</g>}
   </>}
   <circle r={radius} fill="none" stroke="var(--ink-70)" strokeWidth={radius/500} strokeDasharray={`${radius/40} ${radius/60}`}/>
   {children}
@@ -113,6 +118,12 @@ export function PlanView({radius,surroundings,children,label,buildingFill='var(-
    <text x={r-radius*0.08} y={-r+radius*0.21} textAnchor="middle">N</text>
   </g>
  </svg>;
+}
+
+/** Hover text of a building in the plan: name, height and where it comes from, building year and use. */
+function buildingTitle(b:Building) {
+ const source={tag:'',lagen:' (uit bouwlagen)',standaard:' (aangenomen)','3dbag':' (3D BAG)'}[b.heightSource];
+ return [b.name,b.height.toLocaleString('nl-NL',{maximumFractionDigits:1})+' m'+source,b.year?'bouwjaar '+b.year:'',b.use||''].filter(Boolean).join(' · ');
 }
 
 function niceBar(target:number){const p=10**Math.floor(Math.log10(target)),f=target/p;return (f>=5?5:f>=2?2:1)*p}

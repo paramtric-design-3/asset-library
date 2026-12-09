@@ -7,6 +7,7 @@ import {LibraryToolbar} from './LibraryToolbar';
 import {useCatalogueBatch} from './useCatalogueBatch';
 import {folderName,fixedLibraryFolders,standardSubfolders,libraryLabel,productKinds,joinPath,librarySource,missingFolders,pathKey,pickerStart,scanFolders,scanObjectFolders,sourcePaths,type SourceKind} from './sourceFolders';
 import {Textures} from './Textures';
+import {dragFile} from './dragOut';
 import {Files} from './Files';
 import {Tools} from './Tools';
 import {Search} from './Search';
@@ -211,7 +212,7 @@ const objectFilters=[
  format&&{label:format,clear:()=>setFormat('')},
  series&&{label:series,clear:()=>setSeries('')},
 ].filter((filter):filter is {label:string;clear:()=>void}=>!!filter);
-const objectCard=(a:Asset)=><button key={a.id} className="object" onClick={()=>setSelected(a)}><Preview asset={a}/><span className="label"><strong>{catalogueTitle(a.name)}</strong>{cardCategory(a)&&<small>{cardCategory(a)}</small>}</span></button>;
+const objectCard=(a:Asset)=><button key={a.id} className="object" onClick={()=>setSelected(a)} draggable={!!a.localFolder&&!!(a.rhino||a.obj)} onDragStart={e=>dragFile(e,a.localFolder,a.rhino||a.obj,catalogueTitle(a.name))}><Preview asset={a}/><span className="label"><strong>{catalogueTitle(a.name)}</strong>{cardCategory(a)&&<small>{cardCategory(a)}</small>}</span></button>;
 return <><header className="app-header"><button className="brand-icon" title="Asset Library" aria-label="Asset Library start" onClick={()=>setMode("browse")}><img src={logo} alt=""/></button><div className="header-controls"><details className="settings-menu"><summary title="Menu" aria-label="Menu"><Glyph kind="menu"/></summary><div className="settings-dropdown">
  {/* On a narrow window the side navigation moves into this menu. */}
  <div className="menu-libraries" role="group" aria-label="Bibliotheken"><span className="menu-heading">Objecten</span>{([...productKinds,'templates','resources','tools'] as SourceKind[]).map(kind=><button key={kind} className={productKinds.includes(kind)?'menu-child':undefined} aria-current={mode===kind||(kind==='objects'&&mode==='browse')?'page':undefined} onClick={e=>{openLibrary(kind);e.currentTarget.closest("details")?.removeAttribute("open")}}>{libraryLabel(kind)}</button>)}</div>
