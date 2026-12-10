@@ -1,22 +1,25 @@
 /* Asset Library design system: tokens.
-   Source: My Canvas (Friso, 2026-12-09): the app sketch on grey, product sheets (Volumen, rond, Lampert),
+   Source: My Canvas (Friso, 2026-12-09): product sheets (Volumen, rond, Lampert),
    the invoice and the "Heb je een project in gedachten?" card. See DESIGN.md in the repo root.
    Every colour, size, radius and line in the app comes from here. Older names (--bg, --ink-70, --hatch …)
-   point at these tokens so existing rules follow. */
+   point at these tokens so existing rules follow.
+   2026-12-10: the grey werkvlak is gone. The app is white, tiles and cards are light grey (Friso, as in the Claude app). */
 :root{
- /* Colour: two surfaces and one ink. No accent colour in the interface. */
- --color-canvas:#d4d4d4;       /* werkvlak: app background, as in the app sketch */
- --color-canvas-deep:#c9c9c9;  /* pressed or selected area on the werkvlak */
- --color-paper:#fcfcfa;        /* blad: detail sheet, menus, panels, tool cards (product sheets) */
- --color-page:#ffffff;        /* a document page: PDF and text previews */
- --color-well:#f1f0ec;         /* beeldvlak on paper: preview area in a sheet (rond product sheet) */
+ /* Colour: a white surface, light grey tiles and one ink. No accent colour in the interface. */
+ --color-canvas:#ffffff;       /* werkvlak: app background, header, menu and pages */
+ --color-tile:#f3f3f1;         /* tegel: gallery tiles, tool cards, the beeldvlak behind pictures */
+ --color-tile-hover:#ebebe8;   /* tile under the pointer, or a chosen row */
+ --color-canvas-deep:var(--color-tile-hover); /* pressed or selected area */
+ --color-paper:#ffffff;        /* blad: detail sheet, menus, dialogs, notices */
+ --color-page:#ffffff;         /* a document page: PDF and text previews */
+ --color-well:var(--color-tile); /* beeldvlak on paper: preview area in a sheet */
  --color-ink:#212121;          /* text, primary buttons, main lines */
  --color-ink-70:rgba(33,33,33,.7);
  --color-ink-50:rgba(33,33,33,.5);
  --color-ink-15:rgba(33,33,33,.15);
  --color-ink-08:rgba(33,33,33,.08);
  --color-on-ink:#fcfcfa;
- --color-rule:rgba(33,33,33,.22); /* hairline on canvas and paper */
+ --color-rule:rgba(33,33,33,.22); /* hairline on white and on tiles: #cbcbcb on white */
  /* Status, only for short status words and the error notice. */
  --color-danger:#a8352d;--color-danger-soft:#f6e9e7;
  --color-ok:#2f6e44;
@@ -58,7 +61,7 @@
  /* Older names used throughout style.css and fjbc.css. */
  --bg:var(--color-canvas);--paper:var(--color-canvas);--ink:var(--color-ink);
  --ink-70:var(--color-ink-70);--ink-50:var(--color-ink-50);--ink-15:var(--color-ink-15);
- --white:var(--color-paper);--media-empty:var(--color-canvas-deep);--hover:var(--color-ink-08);
+ --white:var(--color-paper);--media-empty:var(--color-tile);--hover:var(--color-ink-08);
  --hatch:var(--color-rule);--line:var(--color-ink-15);--muted:var(--color-ink-70);
  --accent:var(--color-marker);
  --rule-main:var(--line-main);--rule-other:var(--line-other);--rule-other-width:.5px;--rule-fine:var(--line-fine);

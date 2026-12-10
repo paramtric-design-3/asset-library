@@ -1,10 +1,12 @@
 # Design system Asset Library
 
-Basis is My Canvas (december 2026): de schets van de app op grijs, de productbladen van Volumen, rond by prado en Richard Lampert, de factuur en de kaart "Heb je een project in gedachten?". De tokens staan in `app/src/design/tokens.css`, de gedeelde onderdelen in `app/src/design/system.css`. Die twee bestanden laden als laatste, dus ze winnen van `style.css` en `fjbc.css`.
+Basis is My Canvas (december 2026): de productbladen van Volumen, rond by prado en Richard Lampert, de factuur en de kaart "Heb je een project in gedachten?". De tokens staan in `app/src/design/tokens.css`, de gedeelde onderdelen in `app/src/design/system.css`. Die twee bestanden laden als laatste, dus ze winnen van `style.css` en `fjbc.css`.
 
 ## Uitgangspunt
 
-De app heeft twee vlakken. Het werkvlak is grijs (#d4d4d4) en is de plek waar je bladert: navigatie, galerij, Tools-overzicht. Het blad is gebroken wit (#fcfcfa) en is alles wat je opent of kiest: detailvenster, bestandsviewer, tool-werkvlak, menu's, kaarten en meldingen. Op een blad staat een beeld op een beeldvlak (#f1f0ec), zoals de productfoto op het blad van rond. Een documentpagina (PDF, tekst) is zuiver wit (#ffffff), zodat pagina en tegel één vlak zijn.
+De app is wit (#ffffff): kop, menu, pagina's, detailvenster, menu's en meldingen. Tegels en kaarten zijn lichtgrijs (#f3f3f1): galerijtegels, toolkaarten en het beeldvlak achter een afbeelding in een blad. Onder de aanwijzer wordt een tegel iets donkerder (#ebebe8). Een documentpagina (PDF, tekst) blijft wit met een fijne rand. Sinds 10 december 2026 vervangt dit het grijze werkvlak (#d4d4d4), naar het voorbeeld van de Claude-app.
+
+Contrast op wit en op de tegel: inkt 16,1 en 14,5 tegen 1, tekst in 70 % inkt 6,0 en 5,7 tegen 1. Beide halen WCAG AA voor kleine tekst (4,5 tegen 1). Plaatshoudertekst in 50 % inkt haalt 3,2 tegen 1.
 
 Er is één inkt (#212121) voor tekst, lijnen en de primaire knop. De interface heeft geen accentkleur. Oranje (#d5593e) is alleen een markering in tekeningen en kaarten: eigen gebouw, zon, gekozen boring.
 
@@ -24,17 +26,17 @@ Lijnen volgen de drie diktes van de FJBC-tekenstandaard. Hoofdlijn 1 px inkt: on
 
 **Navigatie.** Hoofdgroepen in inkt, onderdelen in 70 % inkt aan een fijne hulplijn. Het gekozen item is medium en krijgt een korte inktlijn van 2 px op de hulplijn. Geen gekleurd blok.
 
-**Galerijtegel.** Beeld zonder kader direct op het werkvlak, daaronder de naam (13, medium) en de categorie (13, 70 %). Bestanden zonder beeld krijgen een iets donkerder grijs vlak.
+**Galerijtegel.** Beeld op een lichtgrijze tegel met 8 px hoek, zonder lijn. Daaronder de naam (13, medium) en de categorie (13, 70 %). Bij aanwijzen wordt de tegel iets donkerder.
 
 **Blad.** Opbouw zoals een productblad: bovenregel met bron of terugknop links en sluiten rechts, fijne lijn, kleine referentie (11), titel (30), hoofdlijn, dan beeld links en specificaties rechts. Specificaties zijn regels met een label (70 %) en een waarde (inkt), gescheiden door fijne lijnen. Maatvoering onder het beeld in Geist Mono 11. Dit geldt voor het detailvenster, de bestandsviewer en elk tool-werkvlak.
 
-**Toolkaart.** Wit blad met 8 px hoek op het werkvlak: icoon, genummerde naam, korte omschrijving onderaan.
+**Toolkaart.** Lichtgrijze tegel met 8 px hoek op de witte pagina: icoon, genummerde naam, korte omschrijving onderaan. Bij aanwijzen iets donkerder, zonder lijn of schaduw.
 
 **Menu.** Wit blad, 8 px hoek, fijne rand en een zachte schaduw, regels van 13 px met 6 px hoek.
 
 **Velden.** Transparant met fijne lijn, bij focus een inktlijn. Vinkjes en schuiven in inkt.
 
-**Melding.** Wit blad met korte Nederlandse zin, knoppen volgens de knopregels, technische tekst ingeklapt.
+**Melding.** Wit blad met een fijne rand en een korte Nederlandse zin, knoppen volgens de knopregels, technische tekst ingeklapt.
 
 ## Regels voor nieuw werk
 
