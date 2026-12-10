@@ -135,6 +135,3 @@ dialog .btn-secondary,dialog .btn-secondary:hover:not(:disabled),dialog.texture-
 dialog .btn-secondary:hover:not(:disabled),dialog.texture-sheet .texture-sheet-actions button.btn-secondary:hover:not(:disabled){background:var(--color-ink-08)}
 dialog .text-action,dialog .text-action:hover:not(:disabled),dialog.texture-sheet .texture-sheet-actions button.text-action,dialog.texture-sheet .texture-sheet-actions button.text-action:hover:not(:disabled){min-height:0;padding:0;border:0;background:none;font-size:var(--fs-sm);text-decoration:underline;text-underline-offset:3px}
 .catalogue-filters .text-action,.library-options .text-action{justify-self:start;width:auto;padding:var(--space-2) 0;border:0}
-
-/* ---------- Navigation: Tools stands apart, above a line ---------- */
-.nav-divider{border:0;border-top:var(--line-fine);margin:var(--space-2) 0;width:100%}
