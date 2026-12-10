@@ -197,6 +197,14 @@ dialog.object-sheet::backdrop{background:transparent;backdrop-filter:none}
 .sheet-bottom{display:none}
 .tool-page-caption{font:var(--text-caption);color:var(--ink-muted)}
 
+/* Friso (2026-12-10): no in-between headings with a rule above them in sheets, tool panels, settings and the recycle bin.
+   The section keeps its aria-label; the first row gets a hairline on top and groups are kept apart by space. */
+.sheet-specs h3,.tool-specs>h3,.settings-main>h2,.removed-objects .section-label{display:none}
+.technical-data,.tool-spec-rows,.updates-panel,.removed-objects ul{border-top:1px solid var(--line)}
+.tool-specs{margin:0}
+.tool-specs~.tool-specs,.sheet-specs .sheet-axis{margin-top:var(--space-8)}
+.sheet-specs .sheet-axis{border-top:1px solid var(--line)}
+
 /* ---------- Tool cards and tool pages ---------- */
 .toolkit-card,.toolkit-card:hover:not(:disabled){border:0;border-radius:var(--radius-md);background:var(--surface-100);color:var(--ink);transform:none;box-shadow:none;transition:box-shadow var(--duration)}
 .toolkit-card:hover:not(:disabled){box-shadow:inset 0 0 0 1px var(--line-strong)}
