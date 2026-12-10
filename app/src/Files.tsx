@@ -71,8 +71,9 @@ function groups(items:FileItem[],top:(item:FileItem)=>string) {
  return [...byFolder].sort(([a],[b])=>a==='Overig'?1:b==='Overig'?-1:a.localeCompare(b,'nl',{numeric:true}));
 }
 
-export function Files({library,group='',rows,status,problems,onRefresh,hasFolders,onLink,desktop,query,clearQuery}:{library:FileKind;group?:string;rows:FileItem[];status:string;problems?:ReactNode;onRefresh:()=>void;hasFolders:boolean;onLink:()=>void;desktop:boolean;query:string;clearQuery:()=>void}) {
- const label=group||libraryLabel(library),[folder,setFolder]=useState(''),[type,setType]=useState(''),[filtersOpen,setFiltersOpen]=useState(false),[note,setNote]=useState('');
+/** `title` names the page after a folder of the library; `embedded` shows the files as one part of a folder page, without a toolbar of its own. */
+export function Files({library,title,embedded,group='',rows,status,problems,onRefresh,hasFolders,desktop,query,clearQuery}:{library:FileKind;title?:string;embedded?:boolean;group?:string;rows:FileItem[];status:string;problems?:ReactNode;onRefresh:()=>void;hasFolders:boolean;desktop:boolean;query:string;clearQuery:()=>void}) {
+ const label=title||group||libraryLabel(library),[folder,setFolder]=useState(''),[type,setType]=useState(''),[filtersOpen,setFiltersOpen]=useState(false),[note,setNote]=useState('');
  const layout=useLibraryView(),[viewing,setViewing]=useState<number|null>(null);
  const top=(item:FileItem)=>item.folder.split(/[\\/]/)[0]||'';
  // A part of Bronnen from the menu shows only the files in its folder.
@@ -83,10 +84,11 @@ export function Files({library,group='',rows,status,problems,onRefresh,hasFolder
  // Bronnen opens files in the viewer; Templates opens them in their own program, to fill them in.
  const view=library==='resources'?(item:FileItem)=>setViewing(ordered.indexOf(item)):undefined;
  const {limit,marker,hasMore}=useCatalogueBatch(filtered.length,JSON.stringify([library,group,rows.length,query,folder,type]));
- return <main className="file-library">
-  <LibraryToolbar title={label} count={filtered.length} library={library} onRefresh={desktop?()=>{setNote('');onRefresh()}:undefined} refreshDisabled={!hasFolders||status.startsWith('Scannen')} filters={[query&&{label:'“'+query+'”',clear:clearQuery},folder&&{label:folder,clear:()=>setFolder('')},type&&{label:type,clear:()=>setType('')}].filter((f):f is {label:string;clear:()=>void}=>!!f)} onAdd={desktop?onLink:undefined} addLabel="Map koppelen" filtersOpen={filtersOpen} onFilters={()=>{if(!filtersOpen)window.scrollTo({top:0});setFiltersOpen(!filtersOpen)}}/>
+ const Wrapper=embedded?'section':'main';
+ return <Wrapper className={embedded?'folder-section file-library':'file-library'} aria-label={embedded?label:undefined}>
+  {embedded?<h2 className="folder-section-title">{label}</h2>:<LibraryToolbar title={label} count={filtered.length} library={library} onRefresh={desktop?()=>{setNote('');onRefresh()}:undefined} refreshDisabled={!hasFolders||status.startsWith('Scannen')} filters={[query&&{label:'“'+query+'”',clear:clearQuery},folder&&{label:folder,clear:()=>setFolder('')},type&&{label:type,clear:()=>setType('')}].filter((f):f is {label:string;clear:()=>void}=>!!f)} addLabel="" filtersOpen={filtersOpen} onFilters={()=>{if(!filtersOpen)window.scrollTo({top:0});setFiltersOpen(!filtersOpen)}}/>}
   {!desktop?<p>Lokaal bladeren werkt alleen in Asset Library Desktop.</p>:<>
-   {!hasFolders&&<p>Er is nog geen map gekoppeld aan {libraryLabel(library)}. Koppel een map of submap op de pagina Mappen.</p>}
+   {!hasFolders&&<p>Er is nog geen bibliotheekmap gekozen. Kies de map op de pagina Mappen.</p>}
    <div hidden={!filtersOpen}><aside className="sidebar"><div className="library-tools">
     <select aria-label="Map" value={folder} onChange={e=>setFolder(e.target.value)}><option value="">Alle mappen</option>{[...new Set(inGroup.map(top).filter(Boolean))].sort().map(name=><option key={name}>{name}</option>)}</select>
     <select aria-label="Bestandstype" value={type} onChange={e=>setType(e.target.value)}><option value="">Alle bestandstypen</option>{[...new Set(inGroup.map(item=>item.extension).filter(Boolean))].sort().map(ext=><option key={ext}>{ext}</option>)}</select>
@@ -98,9 +100,9 @@ export function Files({library,group='',rows,status,problems,onRefresh,hasFolder
     {layout.layout==='list'?<ul className="file-list">{items.map(item=><FileRow key={item.root+'/'+item.relative} item={item} onError={setNote} onView={view}/>)}</ul>:
      <div className={'catalogue-grid texture-grid file-grid'+viewClass(layout)}>{items.map(item=><FileTile key={item.root+'/'+item.relative} item={item} onError={setNote} onView={view}/>)}</div>}
    </section>)}
-   {!status&&hasFolders&&!filtered.length&&<p>{group&&!inGroup.length?'Er staan nog geen bestanden in een map '+group+' onder Bronnen.':'Geen resultaten.'}</p>}
+   {!status&&hasFolders&&!filtered.length&&<p>Geen resultaten.</p>}
    {hasMore&&<div className="catalogue-marker" ref={marker} aria-hidden="true"/>}
    {viewing!==null&&viewing>=0&&<FileViewer items={ordered} index={Math.min(viewing,ordered.length-1)} onIndex={setViewing} onClose={()=>setViewing(null)} onError={setNote}/>}
   </>}
- </main>;
+ </Wrapper>;
 }

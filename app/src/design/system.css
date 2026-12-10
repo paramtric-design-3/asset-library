@@ -136,3 +136,19 @@ dialog .text-action,dialog .text-action:hover:not(:disabled),dialog.texture-shee
 
 /* ---------- Navigation: Tools stands apart, above a line ---------- */
 .nav-divider{border:0;border-top:var(--line-fine);margin:var(--space-2) 0;width:100%}
+
+/* ---------- Navigation: the folders of the library folder as a tree ---------- */
+.app-nav .nav-group .nav-group{margin:0}
+.nav-item .nav-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav-item .nav-count{margin-left:var(--space-2)}
+.nav-item .library-chevron{margin-left:var(--space-2);flex:none}
+
+/* ---------- Folder page: a folder with more than one type of file shows each type in turn ---------- */
+.folder-page>.folder-section{margin-top:var(--space-6)}
+.folder-page>.folder-section:first-of-type{margin-top:var(--space-4)}
+.folder-section-title{margin:0 0 var(--space-3);padding-bottom:var(--space-2);border-bottom:var(--line-main);font-size:var(--fs-sm);font-weight:var(--weight-medium);color:var(--color-ink)}
+
+/* ---------- Mappen: one library folder, earlier folders below ---------- */
+.source-intro{max-width:60ch;margin:0 0 var(--space-4);font-size:var(--fs-sm);color:var(--color-ink-70)}
+.source-previous{margin-top:var(--space-6)}
+.source-previous h2{margin:0 0 var(--space-2);font-size:var(--fs-sm);font-weight:var(--weight-medium)}

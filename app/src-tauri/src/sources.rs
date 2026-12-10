@@ -18,6 +18,21 @@ pub fn list_subfolders(folder:String)->Result<Vec<String>,String>{
  for item in fs::read_dir(&root).map_err(|e|e.to_string())?{let item=item.map_err(|e|e.to_string())?;if item.file_type().map_err(|e|e.to_string())?.is_dir(){names.push(item.file_name().to_string_lossy().into_owned())}}
  names.sort_by_key(|n|n.to_lowercase());Ok(names)
 }
+/// A folder in the tree of the library folder, for the menu: its name and its subfolders.
+#[derive(Serialize)]
+pub struct TreeFolder{name:String,children:Vec<TreeFolder>}
+fn tree(dir:&Path,depth:usize)->Vec<TreeFolder>{
+ let Ok(items)=fs::read_dir(dir) else {return vec![]};
+ let mut out:Vec<TreeFolder>=items.flatten().filter(|item|item.file_type().is_ok_and(|t|t.is_dir()&&!t.is_symlink()))
+  .map(|item|item.file_name().to_string_lossy().into_owned()).filter(|name|!crate::files::hidden(name))
+  .map(|name|{let children=if depth>1{tree(&dir.join(&name),depth-1)}else{vec![]};TreeFolder{name,children}}).collect();
+ out.sort_by_key(|f|f.name.to_lowercase());out
+}
+/// The subfolders of the library folder, up to eight levels deep, skipping hidden folders such as .asset-library.
+#[tauri::command]
+pub async fn folder_tree(folder:String)->Result<Vec<TreeFolder>,String>{
+ tauri::async_runtime::spawn_blocking(move||{let root=PathBuf::from(&folder);if !root.is_absolute()||!root.is_dir(){return Err("Library folder is unavailable".to_string())}Ok(tree(&root,8))}).await.map_err(|e|e.to_string())?
+}
 fn extension(p:&Path)->Option<String>{p.extension().and_then(|e|e.to_str()).map(str::to_ascii_lowercase)}
 fn is_model(p:&Path)->bool{matches!(extension(p).as_deref(),Some("obj"|"3dm"))}
 fn is_preview(p:&Path,stems:&std::collections::HashSet<String>)->bool{matches!(extension(p).as_deref(),Some("jpg"|"jpeg"|"png"|"webp"))&&p.file_stem().map(|s|s.to_string_lossy().to_lowercase()).is_some_and(|s|s=="preview"||stems.contains(&s))}
