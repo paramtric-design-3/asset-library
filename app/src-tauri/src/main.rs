@@ -22,6 +22,8 @@ fn library_path(app: tauri::AppHandle) -> Result<String,String> {
  std::fs::create_dir_all(&p).map_err(|e|e.to_string())?;
  // The fixed layout of the standard library: one folder per library, linked by name.
  for folder in transfer::FIXED_FOLDERS{std::fs::create_dir_all(p.join(folder)).map_err(|e|e.to_string())?;}
+ // Bronnen is split in the menu into Regelgeving, Vuistregels and Details, each a folder of that name.
+ for folder in ["Regelgeving","Vuistregels","Details"]{std::fs::create_dir_all(p.join("Bronnen").join(folder)).map_err(|e|e.to_string())?;}
  if let Ok(resources)=app.path().resource_dir(){seed_collections(&resources.join("startcollecties"),&p)}
  Ok(p.to_string_lossy().into_owned())
 }
