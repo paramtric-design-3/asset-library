@@ -1,7 +1,7 @@
 import logo from './brand.png';
 import {Glyph} from './Glyph';
 import {Sources} from './Sources';
-import {sortContent,folderCounts,relativeTo,assetPath,imagePath,filePath} from './folderContent';
+import {sortContent,otherModelTypes,folderCounts,relativeTo,assetPath,imagePath,filePath} from './folderContent';
 import {textureSets,type FileItem,type ImageItem,type ToolItem} from './useLibraryIndex';
 import {Notice,AppNotice,ScanProblems} from './Notice';
 import {errorLine} from './errorText';
@@ -236,7 +236,8 @@ function folderPage(){
  const onRemove=(id:string,name:string)=>setPrefs(p=>({...p,removedObjects:{...p.removedObjects,[id]:name}}));
  const key=pathKey(folderRoot);
  const part=(kind:SourceKind,embedded:boolean)=>{
-  const title=embedded?typeLabels[kind]:folderTitle;
+  // Files in a 3D folder are other 3D formats (FBX, SKP, …), not documents.
+  const title=!embedded?folderTitle:kind==='resources'&&fc.resources.every(item=>otherModelTypes.has(item.extension.toLowerCase()))?'Overige 3D-formaten':typeLabels[kind];
   if(kind==='objects2d'||kind==='materials')return <Textures key={key+kind} library={kind} title={title} embedded={embedded} rows={fc[kind]} removed={removed} onRemove={onRemove} status={embedded?'':contentStatus(kind)} onRefresh={()=>void refreshAll()} hasFolders={!!prefs.library} desktop={desktop} query={embedded?'':textureQuery} clearQuery={()=>setTextureQuery('')}/>;
   if(kind==='templates'||kind==='resources')return <Files key={key+kind} library={kind} title={title} embedded={embedded} rows={fc[kind]} status={embedded?'':contentStatus(kind)} onRefresh={()=>void refreshAll()} hasFolders={!!prefs.library} desktop={desktop} query={embedded?'':textureQuery} clearQuery={()=>setTextureQuery('')}/>;
   if(kind==='tools')return <Tools key={key+kind} title={title} embedded={embedded} rows={fc.tools} status={embedded?'':index.status.tools} onRefresh={()=>void refreshAll()} hasFolders={!!prefs.library} desktop={desktop} query={embedded?'':textureQuery} clearQuery={()=>setTextureQuery('')}/>;
