@@ -49,6 +49,30 @@ export function normalizeSources(sources:SourceFolder[]):SourceFolder[] {
  });
 }
 
+/** A folder of the library folder, as the menu shows it. */
+export type TreeFolder={name:string;children:TreeFolder[]};
+/** The library folder the app used to make in its own data folder (AppData\Local\com.parametricdesign.objectarchive\library). It is no longer used by itself; its files stay where they are. */
+export function isStandardLibrary(path:string){return /[\\/]com\.parametricdesign\.objectarchive[\\/]library[\\/]?$/i.test(path)}
+/** Path of `path` below `folder`, with forward slashes, or null when it is not inside it. */
+export function below(folder:string,path:string){const root=pathKey(folder),key=pathKey(path);return key===root?'':key.startsWith(root+'/')?key.slice(root.length+1):null}
+/**
+ * The menu now follows the library folder itself, without links. Earlier versions had a standard library in the app's data folder
+ * with folders linked to it; the folder that held the person's own files becomes the library folder. Nothing on disk changes:
+ * the earlier folders stay listed on Mappen and can be chosen again.
+ */
+export function treeLibrary(library:string,sources:SourceFolder[]):{library:string;previous:string[]} {
+ const linked=sources.map(source=>source.path).filter(path=>path&&!isStandardLibrary(path)&&folderName(path).toLowerCase()!=='te sorteren');
+ const previous=[...new Set([library,...linked].filter(Boolean))];
+ if(library&&!isStandardLibrary(library))return {library,previous:previous.filter(path=>pathKey(path)!==pathKey(library))};
+ if(!linked.length)return {library,previous:[]};
+ // A folder that was split per subfolder is the folder with the whole layout (Bronnen, Objecten, Templates, …).
+ const split=sources.find(source=>linked.includes(source.path)&&(source.kind==='unassigned'||Object.keys(source.subfolders||{}).length));
+ const parent=(path:string)=>path.replace(/[\\/]+$/,'').replace(/[\\/][^\\/]+$/,'');
+ const sameParent=linked.length>1&&linked.every(path=>pathKey(parent(path))===pathKey(parent(linked[0])))&&parent(linked[0]).split(/[\\/]/).filter(Boolean).length>2;
+ const chosen=split?.path||(sameParent?parent(linked[0]):linked[0]);
+ return {library:chosen,previous:previous.filter(path=>pathKey(path)!==pathKey(chosen))};
+}
+
 export function joinPath(folder:string,name:string) {
  const separator=folder.includes('\\')||!folder.includes('/')?'\\':'/';
  return folder.replace(/[\\/]+$/,'')+separator+name;

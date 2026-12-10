@@ -116,13 +116,14 @@ export function ToolTile({item,onOpen}:{item:ToolItem;onOpen:(item:ToolItem)=>vo
  </button>;
 }
 
-export function Tools({rows,status,problems,onRefresh,hasFolders,onLink,desktop,query,clearQuery}:{rows:ToolItem[];status:string;problems?:ReactNode;onRefresh:()=>void;hasFolders:boolean;onLink:()=>void;desktop:boolean;query:string;clearQuery:()=>void}) {
+/** On Tools itself the tools in the app come first; a folder page (`title`) shows only the tools in that folder, `embedded` as one part of the page. */
+export function Tools({title,embedded,rows,status,problems,onRefresh,hasFolders,desktop,query,clearQuery}:{title?:string;embedded?:boolean;rows:ToolItem[];status:string;problems?:ReactNode;onRefresh:()=>void;hasFolders:boolean;desktop:boolean;query:string;clearQuery:()=>void}) {
  const [category,setCategory]=useState(''),[type,setType]=useState(''),[filtersOpen,setFiltersOpen]=useState(false),[note,setNote]=useState('');
  const [open,setOpen]=useState<ToolItem|null>(null),[builtin,setBuiltin]=useState<BuiltinTool['id']|null>(null);
  const group=(item:ToolItem)=>item.category||'Overig';
  const filtered=rows.filter(item=>(!category||group(item)===category)&&(!type||item.extension===type)&&matches(query,item.name,item.relative,item.description,item.category,...item.plugins));
  const {limit,marker,hasMore}=useCatalogueBatch(filtered.length,JSON.stringify(['tools',rows.length,query,category,type]));
- const builtins=builtinTools.filter(tool=>!type&&(!category||tool.category===category)&&matches(query,tool.name,tool.description,tool.category));
+ const builtins=title?[]:builtinTools.filter(tool=>!type&&(!category||tool.category===category)&&matches(query,tool.name,tool.description,tool.category));
  const items=filtered.slice().sort((a,b)=>catalogueTitle(a.name).localeCompare(catalogueTitle(b.name),'nl',{numeric:true})).slice(0,limit);
 
  const close=()=>setBuiltin(null);
@@ -134,8 +135,9 @@ export function Tools({rows,status,problems,onRefresh,hasFolders,onLink,desktop,
  if(builtin==='omzetten')return <ConvertTool onClose={close}/>;
  const openBuiltin=(tool:BuiltinTool)=>()=>{setBuiltin(tool.id);window.scrollTo({top:0})};
  const builtinTiles=builtins.map((tool,i)=><BuiltinTile key={tool.id} tool={tool} index={i+1} onOpen={openBuiltin(tool)}/>);
- return <main className="file-library tool-library">
-  <LibraryToolbar title="Tools" count={filtered.length+builtins.length} library="tools" onRefresh={desktop?()=>{setNote('');onRefresh()}:undefined} refreshDisabled={!hasFolders||status.startsWith('Scannen')} filters={[query&&{label:'“'+query+'”',clear:clearQuery},category&&{label:category,clear:()=>setCategory('')},type&&{label:type,clear:()=>setType('')}].filter((f):f is {label:string;clear:()=>void}=>!!f)} onAdd={desktop?onLink:undefined} addLabel="Map koppelen" filtersOpen={filtersOpen} onFilters={()=>{if(!filtersOpen)window.scrollTo({top:0});setFiltersOpen(!filtersOpen)}}/>
+ const Wrapper=embedded?'section':'main';
+ return <Wrapper className={embedded?'folder-section file-library tool-library':'file-library tool-library'} aria-label={embedded?title:undefined}>
+  {embedded?<h2 className="folder-section-title">{title}</h2>:<LibraryToolbar title={title||'Tools'} count={filtered.length+builtins.length} library="tools" onRefresh={desktop?()=>{setNote('');onRefresh()}:undefined} refreshDisabled={!hasFolders||status.startsWith('Scannen')} filters={[query&&{label:'“'+query+'”',clear:clearQuery},category&&{label:category,clear:()=>setCategory('')},type&&{label:type,clear:()=>setType('')}].filter((f):f is {label:string;clear:()=>void}=>!!f)} addLabel="" filtersOpen={filtersOpen} onFilters={()=>{if(!filtersOpen)window.scrollTo({top:0});setFiltersOpen(!filtersOpen)}}/>}
   {!desktop?<>
    {builtins.length>0&&<section className="toolkit-group" aria-labelledby="toolkit-app"><h2 id="toolkit-app">In de app</h2><ol className="toolkit-row">{builtinTiles}</ol></section>}
   </>:<>
@@ -146,10 +148,10 @@ export function Tools({rows,status,problems,onRefresh,hasFolders,onLink,desktop,
    </div></aside></div>
    {problems}{(note||status)&&<p role="status" className="scan-status">{note||status}</p>}
    {builtins.length>0&&<section className="toolkit-group" aria-labelledby="toolkit-app"><h2 id="toolkit-app">In de app</h2><ol className="toolkit-row">{builtinTiles}</ol></section>}
-   {items.length>0&&<section className="toolkit-group" aria-labelledby="toolkit-scripts"><h2 id="toolkit-scripts">Rhino- en Grasshopper-scripts</h2><ol className="toolkit-row">{items.map((item,i)=><LinkedTile key={item.root+'/'+item.relative} item={item} index={i+1} onOpen={setOpen}/>)}</ol></section>}
+   {items.length>0&&<section className="toolkit-group" aria-labelledby={title?undefined:"toolkit-scripts"} aria-label={title?"Rhino- en Grasshopper-scripts":undefined}>{!title&&<h2 id="toolkit-scripts">Rhino- en Grasshopper-scripts</h2>}<ol className="toolkit-row">{items.map((item,i)=><LinkedTile key={item.root+'/'+item.relative} item={item} index={i+1} onOpen={setOpen}/>)}</ol></section>}
    {!status&&hasFolders&&!filtered.length&&!builtins.length&&<p>Geen resultaten.</p>}
    {hasMore&&<div className="catalogue-marker" ref={marker} aria-hidden="true"/>}
    {open&&<ToolSheet key={open.root+'/'+open.relative} item={open} onClose={()=>setOpen(null)}/>}
   </>}
- </main>;
+ </Wrapper>;
 }
