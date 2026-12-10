@@ -1,43 +1,43 @@
-# Design system Asset Library
+# Design system Asset Library (V2, Atelier)
 
-Basis is My Canvas (december 2026): de productbladen van Volumen, rond by prado en Richard Lampert, de factuur en de kaart "Heb je een project in gedachten?". De tokens staan in `app/src/design/tokens.css`, de gedeelde onderdelen in `app/src/design/system.css`. Die twee bestanden laden als laatste, dus ze winnen van `style.css` en `fjbc.css`.
+Sinds 10 december 2026 volgt de app het Atelier-ontwerp uit "Asset manager UI" en de bijbehorende app-template. Atelier is opgebouwd uit productbladen (Volumen, rond by prado), een Bauhaus-affiche, een factuur en een objectbibliotheek. De tokens staan in `app/src/design/tokens.css`, de Atelier-onderdelen in `app/src/design/atelier.css` en de toepassing op de app in `app/src/design/app.css`. `app/src/design/index.css` laadt ze in die volgorde.
 
-## Uitgangspunt
+## Opbouw van de stylesheets
 
-De app is wit (#ffffff): kop, menu, pagina's, detailvenster, menu's en meldingen. Tegels en kaarten zijn lichtgrijs (#f3f3f1): galerijtegels, toolkaarten en het beeldvlak achter een afbeelding in een blad. Onder de aanwijzer wordt een tegel iets donkerder (#ebebe8). Een documentpagina (PDF, tekst) blijft wit met een fijne rand. Sinds 10 december 2026 vervangt dit het grijze werkvlak (#d4d4d4), naar het voorbeeld van de Claude-app.
+De V1-regels (`style.css`, `fjbc.css` en de oude `design/system.css`) staan in de cascade-laag `legacy`. Regels buiten een laag winnen altijd van een laag, ongeacht hun specificiteit. Daardoor bepalen `atelier.css` en `app.css` het beeld, en vullen de V1-regels alleen aan wat Atelier nog niet beschrijft. Nieuw werk komt in `app.css` en gebruikt alleen Atelier-tokens. Een V1-regel die niet meer nodig is, mag weg zodra het scherm in `app.css` staat.
 
-Contrast op wit en op de tegel: inkt 16,1 en 14,5 tegen 1, tekst in 70 % inkt 6,0 en 5,7 tegen 1. Beide halen WCAG AA voor kleine tekst (4,5 tegen 1). Plaatshoudertekst in 50 % inkt haalt 3,2 tegen 1.
+## Kleur
 
-Er is één inkt (#212121) voor tekst, lijnen en de primaire knop. De interface heeft geen accentkleur. Oranje (#d5593e) is alleen een markering in tekeningen en kaarten: eigen gebouw, zon, gekozen boring.
+Eén zwart en twee witten. Inkt is #161615 voor tekst, iconen, de primaire knop en gekozen items. Wit 1 (#ffffff) is de pagina, het zijmenu, velden, menu's en dialogen. Wit 2 (#f3f2ee) is het beeldvlak van een kaart, een paneel, een secundaire knop en de hover van een menu-item. De rest is inkt op lagere sterkte: 68 % voor waarden en onderschriften, 55 % voor sectielijnen en randen van vinkjes, 12 % voor haarlijnen, 40 % voor de achtergrond achter een dialoog. Er zijn geen statuskleuren: een toestand staat in woorden. Oranje (#d5593e) blijft alleen een markering in tekeningen en kaarten.
+
+Contrast: inkt op beide witten 16 tegen 1, inkt 68 % 6,0 tegen 1 op wit en 5,6 tegen 1 op wit 2. Beide halen WCAG AA voor kleine tekst.
 
 ## Typografie
 
-BDO Grotesk voor tekst, Geist Mono voor getallen die meten of tellen (maten, aantallen, schaal). Zes maten: 11 (meta, voetnoot), 13 (labels, specificaties, knoppen, menu's, onderschriften), 15 (lopende tekst, navigatie), 20 (sectie), 30 (paginatitel en titel van een blad), 56 (alleen voor een lege startpagina). Titels zijn regular met -1,5 % letterafstand. Medium alleen voor namen en kopjes van specificaties. Geen hoofdletters als stijl.
+BDO Grotesk (300 tot 700) voor alles wat gelezen wordt, Geist Mono voor data: maten, aantallen, codes, archiefnummers en de kleine bovenregel (eyebrow). De stijlen zijn display 44, title 28 (paginatitel), heading 20, body 15, body-sm 13, label 13 medium, caption 12, numeric 13 mono en micro 11 mono in hoofdletters. Een scherm gebruikt in het hoofdvlak hoogstens drie maten.
 
-## Ruimte, vorm en lijnen
+## Ruimte en vorm
 
-Ruimte volgt een raster van 4 px: 4, 8, 12, 16, 24, 32, 48, 64. Hoeken: 3 px voor knoppen en velden, 6 px voor icoonknoppen en menuregels, 8 px voor bladen, kaarten en menu's.
+Ruimte volgt een raster van 4 px: 4, 8, 12, 16, 24, 32, 48, 64, 96. Pagina-marge 48 px, kolomafstand 24 px, kaartpadding 16 px. Knoppen en velden zijn 36 px hoog. Hoeken: 3 px voor knoppen, velden en tags, 8 px voor kaarten en menu's, 12 px voor dialogen. Alleen menu's en dialogen hebben een schaduw.
 
-Lijnen volgen de drie diktes van de FJBC-tekenstandaard. Hoofdlijn 1 px inkt: onder de kop van de app en onder de titel van een blad. Overige lijn 0,5 px inkt: actieve markering en de secundaire knop. Fijne lijn 0,5 px grijs: specificatieregels, lijstregels, velden, menu's. Lijnen vervangen kaders; schaduw alleen onder een zwevend menu.
+## Schil
+
+Links staat het zijmenu van 240 px op wit: het beeldmerk (28 px hoog) met de naam Asset Library, het zoekveld (Ctrl K), Objecten met het aantal en de drie bibliotheken, dan Templates, Bronnen en Tools. Onderaan staan Mappen, Prullenbak en Instellingen. Een gekozen item krijgt een inktlijn van 1 px links en inkt als tekstkleur; de andere onderdelen staan in 68 % inkt. Rechts staat de pagina met een paginakop: eyebrow (micro), titel (28) en hoogstens vier icoonknoppen rechts. Onder de kop staan tekst-tabs per categorie of map, met het aantal rechts.
 
 ## Onderdelen
 
-**Knoppen.** De primaire knop is zwart met witte tekst, 32 px hoog, 13 px tekst, zoals "Neem contact op" op het canvas. Per scherm is er één: de stap die het werk begint (Foto kiezen, Ophalen, Bestanden kiezen, Kopiëren, Openen in programma). Opslaan als, Omzetten en Toon in map zijn secundair. De secundaire knop heeft dezelfde maat met een dunne inktlijn. Een tekstactie is een onderstreept woord, bijvoorbeeld Filters wissen en Naadloos herhalen testen. Een icoonknop is 36 x 36 zonder lijn, met een lichte vlak bij aanwijzen. Verwijderen is inkt en wordt pas rood bij aanwijzen. Klassen: `.btn-primary`, `.btn-secondary`, `.text-action`, `.icon-action`; de oudere klassen `.sheet-primary`, `.tool-primary` en `.transfer-run` krijgen dezelfde opmaak.
+**Kaart.** Een beeldvlak van 4:3 op wit 2 met een hoek van 8 px, daaronder de naam (label) en de categorie (caption). Bij aanwijzen komt een ring van 1 px in 55 % inkt binnen het beeldvlak.
 
-**Navigatie.** Hoofdgroepen in inkt, onderdelen in 70 % inkt aan een fijne hulplijn. Het gekozen item is medium en krijgt een korte inktlijn van 2 px op de hulplijn. Geen gekleurd blok.
+**Productblad.** Het detail van een object, bestand, materiaal of tool vult de pagina naast het zijmenu. Bovenaan een terugkoppeling ("← 3D objecten"), dan de titel met de acties rechts. Links het beeld, rechts de secties. Elke sectie opent met een sectielabel: een lijn in 55 % inkt, het label links en een notitie rechts. Daaronder een specificatietabel: label in inkt (medium), waarde in 68 % inkt, een haarlijn onder elke regel. Maten en nummers in Geist Mono.
 
-**Galerijtegel.** Beeld op een lichtgrijze tegel met 8 px hoek, zonder lijn. Daaronder de naam (13, medium) en de categorie (13, 70 %). Bij aanwijzen wordt de tegel iets donkerder.
+**Knoppen.** De primaire knop is inkt met witte tekst en, als hij verder leidt, een pijl rechts. Eén per scherm. De secundaire knop is wit 2 zonder rand, met een ring bij aanwijzen. Een icoonknop is 36 x 36 zonder rand; ingedrukt is hij inkt. Een tekstactie is een onderstreept woord.
 
-**Blad.** Opbouw zoals een productblad: bovenregel met bron of terugknop links en sluiten rechts, fijne lijn, kleine referentie (11), titel (30), hoofdlijn, dan beeld links en specificaties rechts. Specificaties zijn regels met een label (70 %) en een waarde (inkt), gescheiden door fijne lijnen. Maatvoering onder het beeld in Geist Mono 11. Dit geldt voor het detailvenster, de bestandsviewer en elk tool-werkvlak.
+**Velden.** Wit 2 zonder rand, 36 px hoog, focus als inktlijn van 2 px op 2 px afstand. Vinkjes 16 px met een inktvulling.
 
-**Toolkaart.** Lichtgrijze tegel met 8 px hoek op de witte pagina: icoon, genummerde naam, korte omschrijving onderaan. Bij aanwijzen iets donkerder, zonder lijn of schaduw.
+**Menu en dialoog.** Wit, 8 px (menu) of 12 px (dialoog) hoek, de overlay-schaduw. Een dialoog staat op een achtergrond van 40 % inkt.
 
-**Menu.** Wit blad, 8 px hoek, fijne rand en een zachte schaduw, regels van 13 px met 6 px hoek.
-
-**Velden.** Transparant met fijne lijn, bij focus een inktlijn. Vinkjes en schuiven in inkt.
-
-**Melding.** Wit blad met een fijne rand en een korte Nederlandse zin, knoppen volgens de knopregels, technische tekst ingeklapt.
+**Iconen.** Lijniconen op een raster van 20, lijndikte 1,5 px, ronde uiteinden, in de tekstkleur (`Glyph.tsx`).
 
 ## Regels voor nieuw werk
 
-Gebruik alleen tokens uit `tokens.css`, geen losse kleuren of pixelmaten. Gebruik de bestaande klassen voor knoppen, bladen en specificaties. Alle tekst in de interface is Nederlands en de app heet overal Asset Library.
+Gebruik alleen tokens uit `tokens.css`, geen losse kleuren of pixelmaten voor tekst. Gebruik de bestaande klassen voor paginakop (`PageHeader`), tabs (`at-tabs`), kaarten (`.object`), productblad (`sheet-*`, `technical-data`) en knoppen. Alle tekst in de interface is Nederlands en de app heet overal Asset Library.

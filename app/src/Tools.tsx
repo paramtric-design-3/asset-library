@@ -135,12 +135,12 @@ export function Tools({rows,status,problems,onRefresh,hasFolders,onLink,desktop,
  const openBuiltin=(tool:BuiltinTool)=>()=>{setBuiltin(tool.id);window.scrollTo({top:0})};
  const builtinTiles=builtins.map((tool,i)=><BuiltinTile key={tool.id} tool={tool} index={i+1} onOpen={openBuiltin(tool)}/>);
  return <main className="file-library tool-library">
-  <LibraryToolbar title="Tools" count={filtered.length+builtins.length} library="tools" onRefresh={desktop?()=>{setNote('');onRefresh()}:undefined} refreshDisabled={!hasFolders||status.startsWith('Scannen')} filters={[query&&{label:'“'+query+'”',clear:clearQuery},category&&{label:category,clear:()=>setCategory('')},type&&{label:type,clear:()=>setType('')}].filter((f):f is {label:string;clear:()=>void}=>!!f)} onAdd={desktop?onLink:undefined} addLabel="Map koppelen" filtersOpen={filtersOpen} onFilters={()=>{if(!filtersOpen)window.scrollTo({top:0});setFiltersOpen(!filtersOpen)}}/>
+  <LibraryToolbar title="Tools" count={filtered.length+builtins.length} tabs={{label:'Categorie',options:[...new Set([...rows.map(group),...builtinTools.map(tool=>tool.category)])].sort(),value:category,onChange:setCategory}} library="tools" onRefresh={desktop?()=>{setNote('');onRefresh()}:undefined} refreshDisabled={!hasFolders||status.startsWith('Scannen')} filters={[query&&{label:'“'+query+'”',clear:clearQuery},type&&{label:type,clear:()=>setType('')}].filter((f):f is {label:string;clear:()=>void}=>!!f)} onAdd={desktop?onLink:undefined} addLabel="Map koppelen" filtersOpen={filtersOpen} onFilters={()=>{if(!filtersOpen)window.scrollTo({top:0});setFiltersOpen(!filtersOpen)}}/>
   {!desktop?<>
    {builtins.length>0&&<section className="toolkit-group" aria-labelledby="toolkit-app"><h2 id="toolkit-app">In de app</h2><ol className="toolkit-row">{builtinTiles}</ol></section>}
   </>:<>
    <div hidden={!filtersOpen}><aside className="sidebar"><div className="library-tools">
-    <select aria-label="Categorie" value={category} onChange={e=>setCategory(e.target.value)}><option value="">Alle categorieën</option>{[...new Set([...rows.map(group),...builtinTools.map(tool=>tool.category)])].sort().map(name=><option key={name}>{name}</option>)}</select>
+    
     <select aria-label="Bestandstype" value={type} onChange={e=>setType(e.target.value)}><option value="">Alle bestandstypen</option>{[...new Set(rows.map(item=>item.extension))].sort().map(ext=><option key={ext}>{ext}</option>)}</select>
     <button className="text-action" onClick={()=>{setCategory('');setType('');clearQuery()}}>Filters wissen</button>
    </div></aside></div>

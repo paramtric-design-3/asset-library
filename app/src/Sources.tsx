@@ -1,4 +1,5 @@
 import {useEffect,useRef,useState} from 'react';
+import {PageHeader} from './PageHeader';
 import {errorLine} from './errorText';
 import {invoke} from '@tauri-apps/api/core';
 import {open} from '@tauri-apps/plugin-dialog';
@@ -137,9 +138,7 @@ export function Sources({onTidied,desktop,library,librarySubfolders,libraryKind,
  }
 
  return <main className="source-library">
-  <div className="catalogue-toolbar">
-   <div className="catalogue-heading"><h1>Mappen</h1></div>
-  </div>
+  <PageHeader eyebrow="Beheer" title="Mappen"/>
   {!desktop?<p>Lokale mappen werken alleen in Asset Library Desktop.</p>:<>
    <ul className="source-folders" aria-label="Bibliotheekmappen">
     {(()=>{const standard=isStandardLibrary(library),shown=!!main&&!standard&&expanded.has(pathKey(library))&&!libraryMissing;return <li className={'source-row'+(libraryMissing?' missing':'')+(standard?' source-standard':'')}>

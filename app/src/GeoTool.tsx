@@ -4,14 +4,13 @@ import {SURFACE_STYLE} from './nlGeo';
 import {parseCoordinates,searchPlaces,roadWidth,type Building,type Place,type Point,type Surroundings,type Frame} from './geo';
 import {errorLine} from './errorText';
 
-/** The workspace of a built-in tool, laid out like the detail window of an object: a top line with Tools and
- * a close cross, a small label above a large title, the preview on the left with a caption under a fine line,
+/** The workspace of a built-in tool, laid out like the detail page of an object: a back link to Tools,
+ * the title with the tool's category on the right, the preview on the left with a caption under a fine line,
  * and on the right the settings as rows of a Specificaties table with black buttons below. */
 export function ToolPage({reference,title,onClose,preview,caption,children}:{reference:string;title:string;onClose:()=>void;preview:ReactNode;caption?:ReactNode;children:ReactNode}) {
  return <main className="tool-page">
-  <div className="sheet-top"><button type="button" className="tool-page-back" onClick={onClose}>Tools</button>
-   <button type="button" className="icon-action sheet-close" aria-label="Sluiten" title="Terug naar Tools" onClick={onClose}><Glyph kind="close"/></button></div>
-  <div className="sheet-title"><div className="sheet-reference">{reference}</div><h1>{title}</h1></div>
+  <div className="sheet-top"><button type="button" className="sheet-back" title="Terug naar Tools" onClick={onClose}><Glyph kind="arrow-left"/>Tools</button></div>
+  <div className="sheet-title"><h1>{title}</h1><span className="sheet-reference">{reference}</span></div>
   <div className="tool-page-grid">
    <div className="tool-page-preview">{preview}{caption&&<p className="tool-page-caption">{caption}</p>}</div>
    <div className="tool-page-side">{children}</div>

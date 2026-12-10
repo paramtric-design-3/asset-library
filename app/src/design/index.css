@@ -1,0 +1,10 @@
+/* Asset Library V2 stylesheet entry.
+   The V1 rules (style.css, fjbc.css, the first system.css) sit in the "legacy" cascade layer.
+   Everything outside a layer wins from a layer, whatever its specificity, so the Atelier rules below
+   always decide how the app looks, and V1 rules only fill in what Atelier does not cover yet. */
+@import '../style.css' layer(legacy);
+@import '../fjbc.css' layer(legacy);
+@import './system.css' layer(legacy);
+@import './tokens.css';
+@import './atelier.css';
+@import './app.css';
