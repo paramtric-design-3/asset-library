@@ -40,7 +40,7 @@ export function Actions({children}:{children:ReactNode}) {return <div className=
 export function SaveMenu({items,disabled}:{items:{label:string;onClick:()=>void}[];disabled?:boolean}) {
  const [open,setOpen]=useState(false);
  return <div className="tool-save" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setOpen(false)}} onKeyDown={e=>{if(e.key==='Escape')setOpen(false)}}>
-  <button type="button" className="tool-primary" disabled={disabled} aria-expanded={open} onClick={()=>setOpen(!open)}>Opslaan als</button>
+  <button type="button" className="btn-secondary" disabled={disabled} aria-expanded={open} onClick={()=>setOpen(!open)}>Opslaan als</button>
   {open&&!disabled&&<div className="tool-save-menu" role="menu">{items.map(item=><button key={item.label} type="button" role="menuitem" onClick={()=>{setOpen(false);item.onClick()}}>{item.label}</button>)}</div>}
  </div>;
 }

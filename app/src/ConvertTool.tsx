@@ -165,7 +165,7 @@ export function ConvertTool({onClose}:{onClose:()=>void}) {
   </Specs>
   <Actions>
    <button type="button" className="tool-primary" onClick={()=>input.current?.click()}>Bestanden kiezen</button>
-   <button type="button" className="tool-primary" disabled={busy||!sources.length||!chosen.length} onClick={()=>void run()}>Omzetten naar map…</button>
+   <button type="button" className="btn-secondary" disabled={busy||!sources.length||!chosen.length} onClick={()=>void run()}>Omzetten naar map…</button>
    {sources.length>0&&<button type="button" disabled={busy} onClick={()=>{setSources([]);setStatus('')}}>Lijst leegmaken</button>}
   </Actions>
   <Hint>PDF en SVG worden op de gekozen resolutie getekend, een foto of scan houdt zijn eigen pixels en krijgt de resolutie als gegeven mee. Maximale breedte 0 betekent geen grens. Een pagina wordt nooit groter dan {MAX_SIDE.toLocaleString('nl-NL')} pixels. Bestaande bestanden in de map worden niet overschreven.</Hint>

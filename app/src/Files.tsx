@@ -88,7 +88,7 @@ export function Files({library,rows,status,problems,onRefresh,hasFolders,onLink,
    <div hidden={!filtersOpen}><aside className="sidebar"><div className="library-tools">
     <select aria-label="Map" value={folder} onChange={e=>setFolder(e.target.value)}><option value="">Alle mappen</option>{[...new Set(rows.map(top).filter(Boolean))].sort().map(name=><option key={name}>{name}</option>)}</select>
     <select aria-label="Bestandstype" value={type} onChange={e=>setType(e.target.value)}><option value="">Alle bestandstypen</option>{[...new Set(rows.map(item=>item.extension).filter(Boolean))].sort().map(ext=><option key={ext}>{ext}</option>)}</select>
-    <button onClick={()=>{setFolder('');setType('');clearQuery()}}>Filters wissen</button>
+    <button className="text-action" onClick={()=>{setFolder('');setType('');clearQuery()}}>Filters wissen</button>
    </div></aside></div>
    {problems}{note&&<ErrorNotice error={note} onClose={()=>setNote('')}/>}{status&&<p role="status" className="scan-status">{status}</p>}
    {groups(filtered.slice(0,limit),top).map(([name,items])=><section key={name} className="file-group" aria-label={name}>

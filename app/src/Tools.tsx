@@ -142,7 +142,7 @@ export function Tools({rows,status,problems,onRefresh,hasFolders,onLink,desktop,
    <div hidden={!filtersOpen}><aside className="sidebar"><div className="library-tools">
     <select aria-label="Categorie" value={category} onChange={e=>setCategory(e.target.value)}><option value="">Alle categorieën</option>{[...new Set([...rows.map(group),...builtinTools.map(tool=>tool.category)])].sort().map(name=><option key={name}>{name}</option>)}</select>
     <select aria-label="Bestandstype" value={type} onChange={e=>setType(e.target.value)}><option value="">Alle bestandstypen</option>{[...new Set(rows.map(item=>item.extension))].sort().map(ext=><option key={ext}>{ext}</option>)}</select>
-    <button onClick={()=>{setCategory('');setType('');clearQuery()}}>Filters wissen</button>
+    <button className="text-action" onClick={()=>{setCategory('');setType('');clearQuery()}}>Filters wissen</button>
    </div></aside></div>
    {problems}{(note||status)&&<p role="status" className="scan-status">{note||status}</p>}
    {builtins.length>0&&<section className="toolkit-group" aria-labelledby="toolkit-app"><h2 id="toolkit-app">In de app</h2><ol className="toolkit-row">{builtinTiles}</ol></section>}
