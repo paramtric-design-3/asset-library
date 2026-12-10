@@ -31,9 +31,8 @@ export function TextureImage({folder,item,tile=false,full=false,onSize}:{folder:
  const loading=!url&&!error;
  return <div ref={box} className={'texture-image'+(tile?' tiled':'')+(loading?' is-loading':'')} aria-busy={loading||undefined} style={tile&&url?{backgroundImage:'url('+url+')'}:undefined}>{error?'Geen voorbeeld':loading?<span className="visually-hidden">Laden…</span>:!tile?<img src={url} alt={item.name} data-type={mimeOf(item.relative)} onLoad={e=>onSize?.(e.currentTarget.naturalWidth+' × '+e.currentTarget.naturalHeight+' px')} onError={()=>setError(true)}/>:null}</div>
 }
-/** `title` names the page after a folder of the library; `embedded` shows the pictures as one part of a folder page, without a toolbar of its own. */
-export function Textures({library,title,embedded,rows:allRows,removed,onRemove,status:scanStatus,problems,onRefresh,hasFolders,desktop,query,clearQuery}:{library:ImageKind;title?:string;embedded?:boolean;rows:Texture[];removed:(id:string)=>boolean;onRemove:(id:string,name:string)=>void;status:string;problems?:ReactNode;onRefresh:()=>void;hasFolders:boolean;desktop:boolean;query:string;clearQuery:()=>void}){
- const label=title||libraryLabel(library),scanning='Scannen van '+libraryLabel(library).toLowerCase()+'…';
+export function Textures({library,rows:allRows,removed,onRemove,status:scanStatus,problems,onRefresh,hasFolders,onLink,desktop,query,clearQuery}:{library:ImageKind;rows:Texture[];removed:(id:string)=>boolean;onRemove:(id:string,name:string)=>void;status:string;problems?:ReactNode;onRefresh:()=>void;hasFolders:boolean;onLink:()=>void;desktop:boolean;query:string;clearQuery:()=>void}){
+ const label=libraryLabel(library),scanning='Scannen van '+label.toLowerCase()+'…';
  const [filtersOpen,setFiltersOpen]=useState(false),[category,setCategory]=useState(''),[note,setNote]=useState(''),[chosen,setSelected]=useState<Texture|null>(null),[mapView,setMapView]=useState(''),[tile,setTile]=useState(false),[size,setSize]=useState('');
  // A texture set shows one map at a time; the buttons under the picture switch between them.
  useEffect(()=>setMapView(''),[chosen]);
@@ -73,11 +72,10 @@ export function Textures({library,title,embedded,rows:allRows,removed,onRemove,s
   if(selected&&!details.current?.open)details.current?.showModal();
   else if(!selected&&details.current?.open)details.current.close();
  },[selected]);
- const Wrapper=embedded?'section':'main';
- return <Wrapper className={embedded?'folder-section texture-library':'texture-library'} aria-label={embedded?label:undefined}>
-  {embedded?<h2 className="folder-section-title">{label}</h2>:<LibraryToolbar title={label} count={filtered.length} library={library} onRefresh={desktop?()=>{setNote('');onRefresh()}:undefined} refreshDisabled={!hasFolders||status===scanning} filters={[query&&{label:'“'+query+'”',clear:clearQuery},category&&{label:category,clear:()=>setCategory('')}].filter((f):f is {label:string;clear:()=>void}=>!!f)} addLabel="" filtersOpen={filtersOpen} onFilters={()=>{if(!filtersOpen)window.scrollTo({top:0});setFiltersOpen(!filtersOpen)}}/>}
+ return <main className="texture-library">
+  <LibraryToolbar title={label} count={filtered.length} library={library} onRefresh={desktop?()=>{setNote('');onRefresh()}:undefined} refreshDisabled={!hasFolders||status===scanning} filters={[query&&{label:'“'+query+'”',clear:clearQuery},category&&{label:category,clear:()=>setCategory('')}].filter((f):f is {label:string;clear:()=>void}=>!!f)} onAdd={desktop?onLink:undefined} addLabel="Map koppelen" filtersOpen={filtersOpen} onFilters={()=>{if(!filtersOpen)window.scrollTo({top:0});setFiltersOpen(!filtersOpen)}}/>
   {!desktop?<p>Lokaal bladeren werkt alleen in Asset Library Desktop.</p>:<>
-  {!hasFolders&&<p>Er is nog geen bibliotheekmap gekozen. Kies de map op de pagina Mappen.</p>}
+  {!hasFolders&&<p>Er is nog geen map gekoppeld aan {label}. Koppel een map of submap op de pagina Mappen.</p>}
   <div hidden={!filtersOpen}><aside className="sidebar"><div className="library-tools">
    <select aria-label="Categorie" value={category} onChange={e=>setCategory(e.target.value)}><option value="">Alle categorieën</option>{[...new Set(rows.map(r=>r.category))].sort().map(c=><option key={c}>{c}</option>)}</select>
    <button className="text-action" onClick={()=>{setCategory("");clearQuery()}}>Filters wissen</button>
@@ -98,7 +96,7 @@ export function Textures({library,title,embedded,rows:allRows,removed,onRemove,s
   </div>
   <div className="sheet-bottom"><button className="icon-action sheet-bin" title="Naar prullenbak" aria-label="Naar prullenbak" onClick={()=>{onRemove(itemId(chosen!),catalogueTitle(selected.name));details.current?.close()}}><Glyph kind="remove"/></button></div>
  </>}
-</dialog></>}</Wrapper>
+</dialog></>}</main>
 }
 
 /** Draws any picture (jpg, webp, bmp, svg, png) onto a canvas and returns it as PNG, the format the clipboard accepts. */
