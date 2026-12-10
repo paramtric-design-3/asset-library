@@ -13,7 +13,7 @@ import {dragFile} from './dragOut';
 import {Files} from './Files';
 import {Tools} from './Tools';
 import {Search} from './Search';
-import {Nav,orderedFolders} from './Nav';
+import {Nav,orderedFolders,hiddenFolders} from './Nav';
 import {showToast} from './toast';
 import {useLibraryIndex} from './useLibraryIndex';
 import {Updates} from './Updates';
@@ -255,7 +255,7 @@ function folderPage(){
 }
 return <><header className="app-header"><button className="brand-icon" title="Asset Library" aria-label="Asset Library start" onClick={()=>openFolder("")}><img src={logo} alt=""/></button><div className="header-controls"><details className="settings-menu"><summary title="Menu" aria-label="Menu"><Glyph kind="menu"/></summary><div className="settings-dropdown">
  {/* On a narrow window the side navigation moves into this menu. */}
- <div className="menu-libraries" role="group" aria-label="Bibliotheek"><button aria-current={mode==='tools'?'page':undefined} onClick={e=>{openLibrary('tools');e.currentTarget.closest("details")?.removeAttribute("open")}}>Tools</button>{prefs.library&&orderedFolders(tree.filter(folder=>folder.name.toLowerCase()!=='tools'),prefs.library).map(folder=>{const path=joinPath(prefs.library,folder.name);return <button key={folder.name} aria-current={mode==='folder'&&pathKey(folderRoot)===pathKey(path)?'page':undefined} onClick={e=>{openFolder(path);e.currentTarget.closest("details")?.removeAttribute("open")}}>{folder.name}</button>})}</div>
+ <div className="menu-libraries" role="group" aria-label="Bibliotheek"><button aria-current={mode==='tools'?'page':undefined} onClick={e=>{openLibrary('tools');e.currentTarget.closest("details")?.removeAttribute("open")}}>Tools</button>{prefs.library&&orderedFolders(tree.filter(folder=>folder.name.toLowerCase()!=='tools'&&!hiddenFolders().has(pathKey(joinPath(prefs.library,folder.name)))),prefs.library).map(folder=>{const path=joinPath(prefs.library,folder.name);return <button key={folder.name} aria-current={mode==='folder'&&pathKey(folderRoot)===pathKey(path)?'page':undefined} onClick={e=>{openFolder(path);e.currentTarget.closest("details")?.removeAttribute("open")}}>{folder.name}</button>})}</div>
  <button onClick={e=>{openFolder("");e.currentTarget.closest("details")?.removeAttribute("open")}}><Glyph kind="library"/>Bibliotheek</button>
  <button onClick={e=>{setMode("sources");e.currentTarget.closest("details")?.removeAttribute("open")}}><Glyph kind="folder"/>Mappen</button>
  <button onClick={e=>{setMode("removed");e.currentTarget.closest("details")?.removeAttribute("open")}}><Glyph kind="remove"/>Prullenbak</button>
