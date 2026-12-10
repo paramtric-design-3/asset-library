@@ -130,7 +130,7 @@ export function FileViewer({items,index,label='Bronnen',onIndex,onClose,onError}
     <section className="sheet-specs" aria-label="Specificaties"><h3>Specificaties</h3><dl className="technical-data">
      {specs.map(([k,v])=><div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}
     </dl></section>
-    <div className="sheet-save"><button type="button" className="sheet-primary" onClick={()=>void run('open_file')}>Openen in programma</button><button type="button" className="btn-secondary" onClick={()=>void run('reveal_file')}>Toon in map</button></div>
+    <div className="sheet-save"><button type="button" className="sheet-primary" onClick={()=>void run('open_file')}>Openen</button><button type="button" className="btn-secondary" onClick={()=>void run('reveal_file')}>Toon in map</button></div>
    </div>
   </div>
   <div className="viewer-bottom">
