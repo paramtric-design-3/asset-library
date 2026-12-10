@@ -14,12 +14,12 @@ export type SourceFolder = {path:string;kind:SourceKind | 'unassigned';subfolder
 export type ScanFolder = {path:string;exclude:string[]};
 
 export const libraries:{kind:SourceKind;label:string;noun:string}[]=[
- {kind:'tools',label:'Tools',noun:'tools'},
  {kind:'objects',label:'3D objecten',noun:'3D objecten'},
  {kind:'objects2d',label:'2D objecten',noun:'2D objecten'},
  {kind:'materials',label:'Materialen',noun:'materialen'},
- {kind:'resources',label:'Bronnen',noun:'bronnen'},
  {kind:'templates',label:'Templates',noun:'templates'},
+ {kind:'resources',label:'Bronnen',noun:'bronnen'},
+ {kind:'tools',label:'Tools',noun:'tools'},
 ];
 /** The fixed folders of the standard library: each links to its library by name, so the link needs no setting. 3D objecten follows the library itself. */
 export const fixedLibraryFolders:Record<string,SourceKind>={'2D objecten':'objects2d',Materialen:'materials',Templates:'templates',Bronnen:'resources',Tools:'tools'};
@@ -28,10 +28,6 @@ export function standardSubfolders(saved:Record<string,SourceKind>|undefined):Re
  const fixed=new Set(Object.keys(fixedLibraryFolders).map(name=>name.toLowerCase()));
  return {...Object.fromEntries(Object.entries(saved||{}).filter(([name])=>!fixed.has(name.toLowerCase()))),...fixedLibraryFolders};
 }
-/** The parts of Bronnen in the menu: each is a folder of that name directly under a Bronnen folder. */
-export const resourceGroups=['Regelgeving','Vuistregels','Details'] as const;
-/** The part of Bronnen a file belongs to: the first folder under its Bronnen folder, matched without regard to case. */
-export const resourceGroup=(folder:string)=>{const top=folder.split(/[\\/]/)[0]?.toLowerCase()||'';return resourceGroups.find(name=>name.toLowerCase()===top)||''};
 export const libraryLabel=(kind:SourceKind)=>libraries.find(library=>library.kind===kind)?.label||kind;
 
 /** Earlier versions had an Objects and a Textures library; Textures is now Materialen. */
