@@ -152,3 +152,9 @@ dialog .text-action,dialog .text-action:hover:not(:disabled),dialog.texture-shee
 .source-intro{max-width:60ch;margin:0 0 var(--space-4);font-size:var(--fs-sm);color:var(--color-ink-70)}
 .source-previous{margin-top:var(--space-6)}
 .source-previous h2{margin:0 0 var(--space-2);font-size:var(--fs-sm);font-weight:var(--weight-medium)}
+
+/* Folders in the menu can be dragged to another place among their siblings; a line shows where the folder lands. */
+.app-nav [data-nav-parent]{touch-action:none;user-select:none}
+.nav-item.nav-dragging{opacity:.4}
+.nav-item.nav-drop-before{box-shadow:inset 0 2px 0 var(--color-ink);border-radius:0}
+.nav-item.nav-drop-after{box-shadow:inset 0 -2px 0 var(--color-ink);border-radius:0}
