@@ -88,20 +88,22 @@ dialog::backdrop{background:rgba(33,33,33,.32)}
 .sheet-reference,.eyebrow{font-size:var(--fs-xs);letter-spacing:0;text-transform:none;color:var(--color-ink-70)}
 .object-sheet .sheet-title h2,.tool-page .sheet-title h1,dialog .sheet-title h2{font-size:var(--fs-xl);line-height:var(--lh-tight);letter-spacing:var(--tracking-title);font-weight:var(--weight-regular)}
 .sheet-title{border-bottom:var(--line-main)}
-.sheet-preview{background:var(--color-well);border-radius:var(--radius-control)}
-.sheet-preview .preview,.sheet-preview .model-viewer{background:transparent}
+.sheet-preview .preview,.sheet-preview .model-viewer,.sheet-preview .viewer-body{background:var(--color-well);border-radius:var(--radius-control)}
+.sheet-preview .texture-sheet-actions,.sheet-preview .sheet-save{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);margin-top:var(--space-3)}
 .sheet-specs h3,.tool-specs h3,.settings-page h2,.updates-panel h2{font-size:var(--fs-sm);font-weight:var(--weight-medium);letter-spacing:0;margin:0 0 var(--space-2)}
 .technical-data div,.tool-spec{border-top:var(--line-fine)}
 .technical-data dt,.tool-spec-label,.settings-label{color:var(--color-ink-70);font-size:var(--fs-sm)}
 .technical-data dd,.tool-spec-value{color:var(--color-ink);font-size:var(--fs-sm)}
-.tool-page-caption,.sheet-axis,.volume-size{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--color-ink-70)}
+.sheet-axis,.volume-size{font-family:var(--font-mono);font-size:var(--fs-xs);color:var(--color-ink-70)}
+.tool-page-caption{font-family:var(--font-sans);font-size:var(--fs-xs);color:var(--color-ink-70)}
 
 /* ---------- Tiles in the gallery: picture, then name and category ---------- */
 .object .label strong,.file-name{font-size:var(--fs-sm);font-weight:var(--weight-medium);letter-spacing:0}
 .object .label small,.file-kind{font-size:var(--fs-sm);color:var(--color-ink-70);text-transform:none;letter-spacing:0}
 .preview,.object .preview,.model-viewer{background:transparent}
 .file-preview,.texture-image{background:var(--color-canvas-deep);border-radius:var(--radius-control)}
-.file-preview-page,.file-text-page,.viewer-pdf-page,.viewer-text{background:var(--color-paper)}
+/* A document page is pure white, so a rendered PDF page and its tile are one surface. */
+.file-preview-page,.file-text-page,.viewer-pdf-page,.viewer-text,.file-preview-page img,.viewer-drawing img,.file-preview-drawing img{background:var(--color-page)}
 .catalogue-grid.view-list .object,.file-row{border-bottom:var(--line-fine)}
 
 /* ---------- Lists and rows ---------- */
@@ -113,8 +115,8 @@ dialog::backdrop{background:rgba(33,33,33,.32)}
 .settings-list .update-status--error{color:var(--color-danger)}
 .settings-list .update-current{color:var(--color-ok)}
 
-/* ---------- Footer and meta: small, sentence case ---------- */
-footer{font-size:var(--fs-xs);letter-spacing:0;text-transform:none;color:var(--color-ink-70);border-top:var(--line-fine)}
+/* ---------- Meta: small, sentence case ---------- */
+
 .library-path{font-family:var(--font-mono);font-size:var(--fs-xs)}
 
 /* ---------- Notices ---------- */
@@ -123,6 +125,11 @@ footer{font-size:var(--fs-xs);letter-spacing:0;text-transform:none;color:var(--c
 .notice-detail{font-size:var(--fs-sm);color:var(--color-ink-70)}
 
 /* On paper, the older "--bg" means paper too, so every rule inside a sheet or menu follows. */
-dialog,.object-sheet,.tool-page,.settings-dropdown,.library-options,.link-options,.view-options,.tool-save-menu,.source-type-dialog,.toolkit-card,.notice-stack>*{--bg:var(--color-paper);--paper:var(--color-paper)}
+dialog,.object-sheet,.tool-page,.settings-dropdown,.library-options,.link-options,.view-options,.tool-save-menu,.source-type-dialog,.toolkit-card,.notice-stack>*{--bg:var(--color-paper);--paper:var(--color-paper);--media-empty:var(--color-well)}
 dialog.object-sheet,dialog.object-sheet.file-viewer{background:var(--color-paper)}
 dialog.tool-sheet .tool-sheet-actions .tool-run,dialog.tool-sheet .tool-sheet-actions .tool-run:hover:not(:disabled){min-height:var(--control-height);padding:0 var(--space-3);border:0;border-radius:var(--radius-control);background:var(--color-ink);color:var(--color-on-ink);font-size:var(--fs-sm)}
+/* Inside a sheet the component classes win over older dialog rules. */
+dialog .btn-secondary,dialog .btn-secondary:hover:not(:disabled),dialog.texture-sheet .texture-sheet-actions button.btn-secondary,dialog.texture-sheet .texture-sheet-actions button.btn-secondary:hover:not(:disabled){min-height:var(--control-height);padding:0 var(--space-3);border:var(--line-other);border-radius:var(--radius-control);background:transparent;color:var(--color-ink);font-size:var(--fs-sm);text-decoration:none}
+dialog .btn-secondary:hover:not(:disabled),dialog.texture-sheet .texture-sheet-actions button.btn-secondary:hover:not(:disabled){background:var(--color-ink-08)}
+dialog .text-action,dialog .text-action:hover:not(:disabled),dialog.texture-sheet .texture-sheet-actions button.text-action,dialog.texture-sheet .texture-sheet-actions button.text-action:hover:not(:disabled){min-height:0;padding:0;border:0;background:none;font-size:var(--fs-sm);text-decoration:underline;text-underline-offset:3px}
+.catalogue-filters .text-action,.library-options .text-action{justify-self:start;width:auto;padding:var(--space-2) 0;border:0}

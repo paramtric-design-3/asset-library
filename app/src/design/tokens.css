@@ -8,6 +8,7 @@
  --color-canvas:#d4d4d4;       /* werkvlak: app background, as in the app sketch */
  --color-canvas-deep:#c9c9c9;  /* pressed or selected area on the werkvlak */
  --color-paper:#fcfcfa;        /* blad: detail sheet, menus, panels, tool cards (product sheets) */
+ --color-page:#ffffff;        /* a document page: PDF and text previews */
  --color-well:#f1f0ec;         /* beeldvlak on paper: preview area in a sheet (rond product sheet) */
  --color-ink:#212121;          /* text, primary buttons, main lines */
  --color-ink-70:rgba(33,33,33,.7);

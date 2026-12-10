@@ -4,7 +4,7 @@ Basis is My Canvas (december 2026): de schets van de app op grijs, de productbla
 
 ## Uitgangspunt
 
-De app heeft twee vlakken. Het werkvlak is grijs (#d4d4d4) en is de plek waar je bladert: navigatie, galerij, Tools-overzicht. Het blad is gebroken wit (#fcfcfa) en is alles wat je opent of kiest: detailvenster, bestandsviewer, tool-werkvlak, menu's, kaarten en meldingen. Op een blad staat een beeld op een beeldvlak (#f1f0ec), zoals de productfoto op het blad van rond.
+De app heeft twee vlakken. Het werkvlak is grijs (#d4d4d4) en is de plek waar je bladert: navigatie, galerij, Tools-overzicht. Het blad is gebroken wit (#fcfcfa) en is alles wat je opent of kiest: detailvenster, bestandsviewer, tool-werkvlak, menu's, kaarten en meldingen. Op een blad staat een beeld op een beeldvlak (#f1f0ec), zoals de productfoto op het blad van rond. Een documentpagina (PDF, tekst) is zuiver wit (#ffffff), zodat pagina en tegel één vlak zijn.
 
 Er is één inkt (#212121) voor tekst, lijnen en de primaire knop. De interface heeft geen accentkleur. Oranje (#d5593e) is alleen een markering in tekeningen en kaarten: eigen gebouw, zon, gekozen boring.
 
@@ -20,7 +20,7 @@ Lijnen volgen de drie diktes van de FJBC-tekenstandaard. Hoofdlijn 1 px inkt: on
 
 ## Onderdelen
 
-**Knoppen.** De primaire knop is zwart met witte tekst, 32 px hoog, 13 px tekst, zoals "Neem contact op" op het canvas. Per scherm is er één. De secundaire knop heeft dezelfde maat met een dunne inktlijn. Een tekstactie is een onderstreept woord. Een icoonknop is 36 x 36 zonder lijn, met een lichte vlak bij aanwijzen. Verwijderen is inkt en wordt pas rood bij aanwijzen. Klassen: `.btn-primary`, `.btn-secondary`, `.text-action`, `.icon-action`; de oudere klassen `.sheet-primary`, `.tool-primary` en `.transfer-run` krijgen dezelfde opmaak.
+**Knoppen.** De primaire knop is zwart met witte tekst, 32 px hoog, 13 px tekst, zoals "Neem contact op" op het canvas. Per scherm is er één: de stap die het werk begint (Foto kiezen, Ophalen, Bestanden kiezen, Kopiëren, Openen in programma). Opslaan als, Omzetten en Toon in map zijn secundair. De secundaire knop heeft dezelfde maat met een dunne inktlijn. Een tekstactie is een onderstreept woord, bijvoorbeeld Filters wissen en Naadloos herhalen testen. Een icoonknop is 36 x 36 zonder lijn, met een lichte vlak bij aanwijzen. Verwijderen is inkt en wordt pas rood bij aanwijzen. Klassen: `.btn-primary`, `.btn-secondary`, `.text-action`, `.icon-action`; de oudere klassen `.sheet-primary`, `.tool-primary` en `.transfer-run` krijgen dezelfde opmaak.
 
 **Navigatie.** Hoofdgroepen in inkt, onderdelen in 70 % inkt aan een fijne hulplijn. Het gekozen item is medium en krijgt een korte inktlijn van 2 px op de hulplijn. Geen gekleurd blok.
 
