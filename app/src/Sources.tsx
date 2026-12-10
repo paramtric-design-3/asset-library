@@ -21,6 +21,7 @@ export function isStandardLibrary(path:string){return /[\\/]com\.parametricdesig
 export function Sources({onTidied,desktop,library,librarySubfolders,libraryKind,onLibraryKind,onLibrarySubfolders,folders,missing,onChange,onLink,onChooseLibrary,onUnlinkLibrary,linkPath,unpackFolder,onChooseUnpackFolder,onUnpacked}:{onTidied:(plan:TidyPlan)=>void;unpackFolder:string;onChooseUnpackFolder:()=>void;onUnpacked:()=>void;desktop:boolean;library:string;librarySubfolders?:Record<string,SourceKind>;libraryKind?:SourceKind|'unassigned';onLibraryKind:(kind:SourceKind|'unassigned')=>void;onLibrarySubfolders:(subfolders:Record<string,SourceKind>)=>void;folders:SourceFolder[];missing:Set<string>;onChange:(folders:SourceFolder[])=>void;onLink:()=>void;onChooseLibrary:()=>void;onUnlinkLibrary:()=>void;linkPath:string}) {
  const [pending,setPending]=useState('');
  const main=library?librarySource(library,librarySubfolders,libraryKind):null;
+ // Every linked folder has a chevron for its subfolders, so a subfolder can always be linked on its own, also when the folder itself is linked.
  // The main library and folders split per subfolder start expanded, so their subfolders are visible.
  const [expanded,setExpanded]=useState(()=>new Set([...(main?[main]:[]),...folders].filter(folder=>folder===main||folder.kind==='unassigned'||Object.keys(folder.subfolders||{}).length).map(folder=>pathKey(folder.path))));
  const [listings,setListings]=useState<Record<string,Listing>>({});
@@ -150,16 +151,14 @@ export function Sources({onTidied,desktop,library,librarySubfolders,libraryKind,
     </li>})()}
     {folders.map(folder=>{
      const key=pathKey(folder.path),lost=missing.has(key),shown=expanded.has(key)&&!lost;
-     // Templates, Resources and Tools are not split per subfolder, so their rows only need the link icon.
-     const fileLibrary=folder.kind==='templates'||folder.kind==='resources'||folder.kind==='tools';
      const unlink=()=>onChange(folders.filter(row=>row!==folder));
      return <li key={key} className={'source-row'+(lost?' missing':'')}>
       <span className="source-main">
-       <span><strong>{!fileLibrary&&!lost?<button type="button" className="source-expand" aria-expanded={shown} title={shown?'Submappen verbergen':'Submappen tonen'} aria-label={(shown?'Submappen verbergen van ':'Submappen tonen van ')+folderName(folder.path)} onClick={()=>toggle(folder)}><span className="library-chevron" aria-hidden="true"/></button>:<span className="tree-space" aria-hidden="true"/>}<Glyph kind="folder"/>{folderName(folder.path)}</strong><small>{folder.path}</small>{lost&&<small className="source-missing-note">{missingNote}</small>}</span>
+       <span><strong>{!lost?<button type="button" className="source-expand" aria-expanded={shown} title={shown?'Submappen verbergen':'Submappen tonen'} aria-label={(shown?'Submappen verbergen van ':'Submappen tonen van ')+folderName(folder.path)} onClick={()=>toggle(folder)}><span className="library-chevron" aria-hidden="true"/></button>:<span className="tree-space" aria-hidden="true"/>}<Glyph kind="folder"/>{folderName(folder.path)}</strong><small>{folder.path}</small>{lost&&<small className="source-missing-note">{missingNote}</small>}</span>
       </span>
       {lost?<span className="source-status"><span className="source-missing-label">Niet gevonden</span><button className="source-locate" onClick={()=>void locate(folder)}>Zoeken…</button><button className="icon-action source-unlink" title="Map ontkoppelen" aria-label={'Ontkoppel '+folder.path} onClick={unlink}><Glyph kind="unlink"/></button></span>:
        <LinkMenu label={'Bibliotheek voor '+folderName(folder.path)} value={folder.kind==='unassigned'?'':folder.kind} linked={folder.kind!=='unassigned'} quiet={folder.kind==='unassigned'&&!!Object.keys(folder.subfolders||{}).length} options={libraryOptions} onChange={value=>setKind(folder,(value||'unassigned') as SourceKind|'unassigned')} onRelocate={()=>void locate(folder)} onUnlink={unlink} onTransfer={canTransfer?()=>setTransfer(folder):undefined} dots hideLink={!!Object.keys(folder.subfolders||{}).length}/>}
-      {shown&&!fileLibrary&&<ul className="source-subfolders" aria-label={'Submappen van '+folderName(folder.path)}>{subfolderRows(folder)}</ul>}
+      {shown&&<ul className="source-subfolders" aria-label={'Submappen van '+folderName(folder.path)}>{subfolderRows(folder)}</ul>}
      </li>;
     })}
    </ul>
