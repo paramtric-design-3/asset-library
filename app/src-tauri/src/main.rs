@@ -112,7 +112,6 @@ fn main() {
             sources::missing_folders,
             sources::create_folder,
             sources::list_subfolders,
-            sources::folder_tree,
             files::scan_files,
             files::open_file,
             files::reveal_file,
