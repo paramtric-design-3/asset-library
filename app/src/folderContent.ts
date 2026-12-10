@@ -9,10 +9,6 @@ import {below,pathKey} from './sourceFolders';
 const modelTypes=new Set(['obj','3dm','mtl']);
 const imageTypes=new Set(['jpg','jpeg','png','webp','bmp','svg']);
 const toolTypes=new Set(['gh','ghx','py','rvb']);
-/** 3D formats the app cannot show itself: they show as files and open in their own program. */
-export const otherModelTypes=new Set(['fbx','skp','max','3ds','blend','c4d','dae','stl','ply','gltf','glb','ifc','usd','usdz','lwo','ma','mb']);
-/** A folder whose name starts with 3D (3D objecten, 3D modellen) holds only 3D models: pictures, PDFs and other files there are hidden (Friso). */
-const modelFolder=/^3d(\b|[ _-])/i;
 const extensionOf=(path:string)=>path.split('.').pop()?.toLowerCase()||'';
 const stemKey=(path:string)=>pathKey(path).replace(/\.[^./]+$/,'');
 const dirKey=(path:string)=>pathKey(path).replace(/\/[^/]*$/,'');
@@ -37,8 +33,8 @@ export function sortContent({assets,images,files,tools}:{assets:Asset[];images:I
  const toolStems=new Set(tools.map(item=>stemKey(filePath(item))));
  const previews=new Set(tools.flatMap(item=>item.preview?[pathKey(item.root+'/'+item.preview)]:[]));
  const isPreview=(path:string)=>{const stem=stemKey(path);return modelStems.has(stem)||toolStems.has(stem)||previews.has(pathKey(path))||(/\/preview$/.test(stem)&&modelDirs.has(dirKey(path)))};
- const pictures=images.filter(item=>!hiddenPath(item.relative)&&!isPreview(imagePath(item))&&!inFolder(item.relative,modelFolder));
- const documents=files.filter(item=>{const extension=extensionOf(item.relative);return !hiddenPath(item.relative)&&!modelTypes.has(extension)&&!imageTypes.has(extension)&&!toolTypes.has(extension)&&!(extension==='json'&&(modelStems.has(stemKey(filePath(item)))||toolStems.has(stemKey(filePath(item)))))&&(!inFolder(item.relative,modelFolder)||otherModelTypes.has(extension))});
+ const pictures=images.filter(item=>!hiddenPath(item.relative)&&!isPreview(imagePath(item)));
+ const documents=files.filter(item=>{const extension=extensionOf(item.relative);return !hiddenPath(item.relative)&&!modelTypes.has(extension)&&!imageTypes.has(extension)&&!toolTypes.has(extension)&&!(extension==='json'&&(modelStems.has(stemKey(filePath(item)))||toolStems.has(stemKey(filePath(item)))))});
  return {
   objects2d:pictures.filter(item=>!inFolder(item.relative,materialFolder)),
   materials:pictures.filter(item=>inFolder(item.relative,materialFolder)),
