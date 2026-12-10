@@ -1,5 +1,5 @@
 /* Asset Library design system: shared components. Loaded last, after style.css and fjbc.css.
-   Two surfaces: the grey werkvlak (canvas) for browsing, the white blad (paper) for anything opened or chosen.
+   A white app (canvas and paper) with light grey tiles: gallery tiles, tool cards and the beeldvlak behind pictures.
    One ink. Thin lines instead of frames. One black button. See DESIGN.md. */
 
 /* ---------- Base ---------- */
@@ -71,9 +71,9 @@ dialog::backdrop{background:rgba(33,33,33,.32)}
 .settings-dropdown button,.link-options button,.view-options button,.tool-save-menu button,.library-options button{border-radius:var(--radius-item);font-size:var(--fs-sm)}
 .settings-dropdown hr,.link-options hr,.view-options hr{border:0;border-top:var(--line-fine);margin:var(--space-1) 0}
 
-/* Tool cards: paper blocks on the werkvlak, like the grey cards on the canvas but turned around. */
-.toolkit-card,.toolkit-card:hover:not(:disabled){background:var(--color-paper);border-radius:var(--radius-panel);color:var(--color-ink)}
-.toolkit-card:hover:not(:disabled){box-shadow:0 0 0 .5px var(--color-ink)}
+/* Tool cards: light grey tiles on the white app, a shade darker under the pointer. */
+.toolkit-card,.toolkit-card:hover:not(:disabled){background:var(--color-tile);border-radius:var(--radius-panel);color:var(--color-ink);transform:none;box-shadow:none}
+.toolkit-card:hover:not(:disabled){background:var(--color-tile-hover)}
 .toolkit-card strong{font-size:var(--fs-sm);font-weight:var(--weight-medium)}
 .toolkit-card small{font-size:var(--fs-xs);color:var(--color-ink-70)}
 
@@ -100,8 +100,10 @@ dialog::backdrop{background:rgba(33,33,33,.32)}
 /* ---------- Tiles in the gallery: picture, then name and category ---------- */
 .object .label strong,.file-name{font-size:var(--fs-sm);font-weight:var(--weight-medium);letter-spacing:0}
 .object .label small,.file-kind{font-size:var(--fs-sm);color:var(--color-ink-70);text-transform:none;letter-spacing:0}
-.preview,.object .preview,.model-viewer{background:transparent}
-.file-preview,.texture-image{background:var(--color-canvas-deep);border-radius:var(--radius-control)}
+.preview,.model-viewer{background:transparent}
+/* Every picture in the gallery sits on a light grey tile with an 8px corner. */
+.object .preview,.file-preview,.texture-image{background:var(--color-tile);border-radius:var(--radius-panel);overflow:hidden}
+.object:hover .preview,.object:hover .file-preview,.object:hover .texture-image{background:var(--color-tile-hover)}
 /* A document page is pure white, so a rendered PDF page and its tile are one surface. */
 .file-preview-page,.file-text-page,.viewer-pdf-page,.viewer-text,.file-preview-page img,.viewer-drawing img,.file-preview-drawing img{background:var(--color-page)}
 .catalogue-grid.view-list .object,.file-row{border-bottom:var(--line-fine)}
@@ -120,12 +122,12 @@ dialog::backdrop{background:rgba(33,33,33,.32)}
 .library-path{font-family:var(--font-mono);font-size:var(--fs-xs)}
 
 /* ---------- Notices ---------- */
-.notice-stack>*{background:var(--color-paper);border-radius:var(--radius-panel)}
+.notice-stack>*{background:var(--color-paper);border-radius:var(--radius-panel);box-shadow:0 0 0 .5px var(--color-rule)}
 .notice-title{font-size:var(--fs-sm);font-weight:var(--weight-medium)}
 .notice-detail{font-size:var(--fs-sm);color:var(--color-ink-70)}
 
 /* On paper, the older "--bg" means paper too, so every rule inside a sheet or menu follows. */
-dialog,.object-sheet,.tool-page,.settings-dropdown,.library-options,.link-options,.view-options,.tool-save-menu,.source-type-dialog,.toolkit-card,.notice-stack>*{--bg:var(--color-paper);--paper:var(--color-paper);--media-empty:var(--color-well)}
+dialog,.object-sheet,.tool-page,.settings-dropdown,.library-options,.link-options,.view-options,.tool-save-menu,.source-type-dialog,.notice-stack>*{--bg:var(--color-paper);--paper:var(--color-paper);--media-empty:var(--color-well)}
 dialog.object-sheet,dialog.object-sheet.file-viewer{background:var(--color-paper)}
 dialog.tool-sheet .tool-sheet-actions .tool-run,dialog.tool-sheet .tool-sheet-actions .tool-run:hover:not(:disabled){min-height:var(--control-height);padding:0 var(--space-3);border:0;border-radius:var(--radius-control);background:var(--color-ink);color:var(--color-on-ink);font-size:var(--fs-sm)}
 /* Inside a sheet the component classes win over older dialog rules. */
