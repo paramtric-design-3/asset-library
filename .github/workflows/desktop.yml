@@ -96,7 +96,12 @@ jobs:
           if (!$signature) { throw 'The Windows installer signature is empty.' }
           Copy-Item $installers[0].FullName 'release/AssetLibrary-setup.exe'
           Copy-Item $plugins[0].FullName 'release/AssetLibrary.rhp'
-          $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/dev-latest/AssetLibrary-setup.exe"
+          # latest.json points to an installer with the version in its name. A running update then never
+          # downloads an installer from a newer or half-finished build, which fails the signature check.
+          $versionedName = "AssetLibrary-setup-$env:DEV_VERSION.exe"
+          Copy-Item $installers[0].FullName "release/$versionedName"
+          "DEV_INSTALLER=$versionedName" >> $env:GITHUB_ENV
+          $url = "https://github.com/$env:GITHUB_REPOSITORY/releases/download/dev-latest/$versionedName"
           $manifest = @{
             version = $env:DEV_VERSION
             notes = "Development build from commit $env:GITHUB_SHA. May contain unfinished features."
@@ -112,17 +117,28 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          gh release view dev-latest --repo $env:GITHUB_REPOSITORY *> $null
-          if ($LASTEXITCODE -eq 0) {
-            gh release upload dev-latest release/AssetLibrary-setup.exe release/AssetLibrary.rhp release/latest.json --repo $env:GITHUB_REPOSITORY --clobber
-          } else {
-            gh release create dev-latest release/AssetLibrary-setup.exe release/AssetLibrary.rhp release/latest.json --repo $env:GITHUB_REPOSITORY --target $env:GITHUB_SHA --prerelease --title 'Asset Library Development (latest)' --notes 'Rolling prerelease feed for the opt-in in-app Development update channel.'
+          $repo = $env:GITHUB_REPOSITORY
+          gh release view dev-latest --repo $repo *> $null
+          if ($LASTEXITCODE -ne 0) {
+            gh release create dev-latest --repo $repo --target $env:GITHUB_SHA --prerelease --title 'Asset Library Development (latest)' --notes 'Rolling prerelease feed for the opt-in in-app Development update channel.'
+            if ($LASTEXITCODE -ne 0) { throw 'Creating the development release failed.' }
           }
-          if ($LASTEXITCODE -ne 0) { throw 'Publishing the development update feed failed.' }
+          # Order matters: the signed installer first, latest.json last, so the feed never names a file that is not there yet.
+          foreach ($file in "release/$env:DEV_INSTALLER", 'release/AssetLibrary.rhp', 'release/latest.json', 'release/AssetLibrary-setup.exe') {
+            gh release upload dev-latest $file --repo $repo --clobber
+            if ($LASTEXITCODE -ne 0) { throw "Uploading $file failed." }
+          }
+          # Keep the three newest versioned installers, so an update that started just before this build can still finish.
+          $versioned = @(gh api "repos/$repo/releases/tags/dev-latest" --jq '.assets[] | select(.name | test("^AssetLibrary-setup-.+\\.exe$")) | [.created_at, .name] | @tsv' |
+            ForEach-Object { $parts = $_ -split "`t"; [pscustomobject]@{ Created = $parts[0]; Name = $parts[1] } } |
+            Sort-Object Created -Descending)
+          foreach ($old in ($versioned | Select-Object -Skip 3)) {
+            gh release delete-asset dev-latest $old.Name --repo $repo --yes *> $null
+          }
           # Files and title from before the rename to Asset Library.
-          gh release edit dev-latest --repo $env:GITHUB_REPOSITORY --title 'Asset Library Development (latest)' *> $null
+          gh release edit dev-latest --repo $repo --title 'Asset Library Development (latest)' *> $null
           foreach ($old in 'ObjectArchive-setup.exe', 'ObjectArchive.rhp') {
-            gh release delete-asset dev-latest $old --repo $env:GITHUB_REPOSITORY --yes *> $null
+            gh release delete-asset dev-latest $old --repo $repo --yes *> $null
           }
           $global:LASTEXITCODE = 0
       - name: Upload downloadable development build
