@@ -1,68 +1,73 @@
-/* Asset Library design system: tokens.
-   Source: My Canvas (Friso, 2026-12-09): product sheets (Volumen, rond, Lampert),
-   the invoice and the "Heb je een project in gedachten?" card. See DESIGN.md in the repo root.
-   Every colour, size, radius and line in the app comes from here. Older names (--bg, --ink-70, --hatch …)
-   point at these tokens so existing rules follow.
-   2026-12-10: the grey werkvlak is gone. The app is white, tiles and cards are light grey (Friso, as in the Claude app). */
+/* Asset Library V2 design tokens: Atelier (Friso, 2026-12-10).
+   Source: the Atelier design system and the "Asset manager" app template. See DESIGN.md in the repo root.
+   One black and two whites. Every colour, size, radius and line in the app comes from here.
+   The second block maps the older V1 names onto Atelier, so rules that still use them follow. */
+@font-face{font-family:"BDO Grotesk";src:url(../fonts/BDOGrotesk-300.woff2) format("woff2");font-weight:300;font-style:normal;font-display:swap}
+@font-face{font-family:"BDO Grotesk";src:url(../fonts/BDOGrotesk-400.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"BDO Grotesk";src:url(../fonts/BDOGrotesk-500.woff2) format("woff2");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"BDO Grotesk";src:url(../fonts/BDOGrotesk-600.woff2) format("woff2");font-weight:600;font-style:normal;font-display:swap}
+@font-face{font-family:"BDO Grotesk";src:url(../fonts/BDOGrotesk-700.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap}
+@font-face{font-family:"Geist Mono";src:url(../fonts/GeistMono-Variable.woff2) format("woff2");font-weight:100 900;font-style:normal;font-display:swap}
+
 :root{
- /* Colour: a white surface, light grey tiles and one ink. No accent colour in the interface. */
- --color-canvas:#ffffff;       /* werkvlak: app background, header, menu and pages */
- --color-tile:#f3f3f1;         /* tegel: gallery tiles, tool cards, the beeldvlak behind pictures */
- --color-tile-hover:#ebebe8;   /* tile under the pointer, or a chosen row */
- --color-canvas-deep:var(--color-tile-hover); /* pressed or selected area */
- --color-paper:#ffffff;        /* blad: detail sheet, menus, dialogs, notices */
- --color-page:#ffffff;         /* a document page: PDF and text previews */
- --color-well:var(--color-tile); /* beeldvlak on paper: preview area in a sheet */
- --color-ink:#212121;          /* text, primary buttons, main lines */
- --color-ink-70:rgba(33,33,33,.7);
- --color-ink-50:rgba(33,33,33,.5);
- --color-ink-15:rgba(33,33,33,.15);
- --color-ink-08:rgba(33,33,33,.08);
- --color-on-ink:#fcfcfa;
- --color-rule:rgba(33,33,33,.22); /* hairline on white and on tiles: #cbcbcb on white */
- /* Status, only for short status words and the error notice. */
- --color-danger:#a8352d;--color-danger-soft:#f6e9e7;
- --color-ok:#2f6e44;
- --color-warn:#9a5a12;
- /* Marker: only inside drawings and plans (own building, sun, chosen boring), never in buttons or navigation. */
- --color-marker:#d5593e;
+ /* Colour */
+ --surface-000:#ffffff;              /* Wit 1: page, side navigation, fields, dialogs, menus */
+ --surface-100:#f3f2ee;              /* Wit 2: image wells, panels, hover on a nav item */
+ --ink:#161615;                      /* the one colour: text, icons, primary button, selected states */
+ --ink-muted:rgba(22,22,21,.68);     /* spec values, captions, unselected nav items */
+ --line:rgba(22,22,21,.12);          /* hairline between rows and sections */
+ --line-strong:rgba(22,22,21,.55);   /* control borders, section rules, hover ring */
+ --on-ink:var(--surface-000);        /* text and icons on an ink fill */
+ --focus:var(--ink);                 /* focus ring: 2px, offset 2px */
+ --scrim:rgba(22,22,21,.4);          /* behind dialogs */
+ --shadow-overlay:0 8px 24px rgba(22,22,21,.12),0 0 0 1px rgba(22,22,21,.06); /* menus, popovers and dialogs only */
+ /* Marker: only inside drawings and plans (own building, sun, chosen boring). Never in buttons or navigation. */
+ --marker:#d5593e;
 
- /* Type: BDO Grotesk for text, Geist Mono for numbers that measure or count. Six sizes. */
- --font-sans:"BDO Grotesk",-apple-system,"Helvetica Neue",Helvetica,Arial,sans-serif;
- --font-mono:"Geist Mono",ui-monospace,SFMono-Regular,Menlo,monospace;
- --fs-xs:11px;   /* meta, eyebrow, counts, footnotes */
- --fs-sm:13px;   /* labels, spec rows, buttons, menus, tile captions */
- --fs-md:15px;   /* body text, navigation */
- --fs-lg:20px;   /* section title in a sheet or settings */
- --fs-xl:30px;   /* page title, sheet title */
- --fs-display:56px; /* poster title: empty start states only */
- --lh-tight:1.15;--lh-text:1.45;
- --weight-regular:400;--weight-medium:500;
- --tracking-title:-.015em;
-
- /* Space: a 4px grid. */
- --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-5:24px;--space-6:32px;--space-7:48px;--space-8:64px;
+ /* Space: a 4px base */
+ --space-1:4px;--space-2:8px;--space-3:12px;--space-4:16px;--space-6:24px;--space-8:32px;--space-12:48px;--space-16:64px;--space-24:96px;
 
  /* Shape */
- --radius-control:3px; /* buttons, fields, chips */
- --radius-item:6px;    /* icon buttons, menu rows */
- --radius-panel:8px;   /* sheets, cards, menus, dialogs */
- --control-height:32px;
- --icon-button:36px;
+ --radius-none:0;--radius-sm:3px;--radius-md:8px;--radius-lg:12px;--radius-full:999px;
+ --control:36px;--control-sm:28px;--nav-width:240px;
 
- /* Lines: three weights, as in the FJBC drawing standard. */
- --line-main:1px solid var(--color-ink);       /* structure: under the header, above a sheet's body */
- --line-other:.5px solid var(--color-ink);     /* elements: active guide line, input focus */
- --line-fine:.5px solid var(--color-rule);     /* everything else: spec rows, list rows, menus */
+ /* Type: BDO Grotesk for reading, Geist Mono for data */
+ --font-display:"BDO Grotesk","Helvetica Neue",Arial,sans-serif;
+ --font-sans:"BDO Grotesk","Helvetica Neue",Arial,sans-serif;
+ --font-mono:"Geist Mono",ui-monospace,Menlo,monospace;
+ --text-display-xl:500 72px/68px var(--font-display);
+ --text-display:400 44px/46px var(--font-display);
+ --text-title:400 28px/32px var(--font-display);
+ --text-heading:500 20px/26px var(--font-display);
+ --text-body:400 15px/22px var(--font-sans);
+ --text-body-sm:400 13px/18px var(--font-sans);
+ --text-label:500 13px/18px var(--font-sans);
+ --text-caption:400 12px/16px var(--font-sans);
+ --text-numeric:400 13px/18px var(--font-mono);
+ --text-micro:500 11px/14px var(--font-mono);
 
- /* Motion */
- --ease:cubic-bezier(.625,.05,0,1);--duration:.2s;
+ /* Motion: 120ms opacity and colour only */
+ --duration:120ms;--ease:ease;
+}
 
- /* Older names used throughout style.css and fjbc.css. */
- --bg:var(--color-canvas);--paper:var(--color-canvas);--ink:var(--color-ink);
- --ink-70:var(--color-ink-70);--ink-50:var(--color-ink-50);--ink-15:var(--color-ink-15);
- --white:var(--color-paper);--media-empty:var(--color-tile);--hover:var(--color-ink-08);
- --hatch:var(--color-rule);--line:var(--color-ink-15);--muted:var(--color-ink-70);
- --accent:var(--color-marker);
- --rule-main:var(--line-main);--rule-other:var(--line-other);--rule-other-width:.5px;--rule-fine:var(--line-fine);
+/* V1 names, kept so older rules and inline SVG keep working. New work uses the Atelier names above. */
+:root{
+ --color-canvas:var(--surface-000);--color-paper:var(--surface-000);--color-page:var(--surface-000);
+ --color-tile:var(--surface-100);--color-tile-hover:var(--surface-100);--color-canvas-deep:var(--surface-100);--color-well:var(--surface-100);
+ --color-ink:var(--ink);--color-ink-70:var(--ink-muted);--color-ink-50:var(--line-strong);--color-ink-15:var(--line);--color-ink-08:rgba(22,22,21,.06);
+ --color-on-ink:var(--on-ink);--color-rule:var(--line);
+ /* No status colours: state is told in words. */
+ --color-danger:var(--ink);--color-danger-soft:var(--surface-100);--color-ok:var(--ink);--color-warn:var(--ink);
+ --color-marker:var(--marker);
+ --fs-xs:11px;--fs-sm:13px;--fs-md:15px;--fs-lg:20px;--fs-xl:28px;--fs-display:44px;
+ --lh-tight:1.15;--lh-text:1.45;--weight-regular:400;--weight-medium:500;--tracking-title:-.015em;
+ --space-5:24px;--space-7:48px;
+ --radius-control:var(--radius-sm);--radius-item:var(--radius-sm);--radius-panel:var(--radius-md);
+ --control-height:var(--control);--icon-button:var(--control);
+ --line-main:1px solid var(--line-strong);--line-other:1px solid var(--ink);--line-fine:1px solid var(--line);
+ --bg:var(--surface-000);--paper:var(--surface-000);--white:var(--surface-000);--media-empty:var(--surface-100);
+ --ink-70:var(--ink-muted);--ink-50:var(--line-strong);--ink-15:var(--line);
+ --hover:var(--surface-100);--hatch:var(--line);--muted:var(--ink-muted);--accent:var(--marker);
+ --rule-main:var(--line-main);--rule-other:var(--line-other);--rule-other-width:1px;--rule-fine:var(--line-fine);
+ --app-header-height:0px;
 }

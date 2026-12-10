@@ -82,11 +82,11 @@ export function Files({library,rows,status,problems,onRefresh,hasFolders,onLink,
  const view=library==='resources'?(item:FileItem)=>setViewing(ordered.indexOf(item)):undefined;
  const {limit,marker,hasMore}=useCatalogueBatch(filtered.length,JSON.stringify([library,rows.length,query,folder,type]));
  return <main className="file-library">
-  <LibraryToolbar title={label} count={filtered.length} library={library} onRefresh={desktop?()=>{setNote('');onRefresh()}:undefined} refreshDisabled={!hasFolders||status.startsWith('Scannen')} filters={[query&&{label:'“'+query+'”',clear:clearQuery},folder&&{label:folder,clear:()=>setFolder('')},type&&{label:type,clear:()=>setType('')}].filter((f):f is {label:string;clear:()=>void}=>!!f)} onAdd={desktop?onLink:undefined} addLabel="Map koppelen" filtersOpen={filtersOpen} onFilters={()=>{if(!filtersOpen)window.scrollTo({top:0});setFiltersOpen(!filtersOpen)}}/>
+  <LibraryToolbar title={label} count={filtered.length} tabs={{label:'Map',options:[...new Set(rows.map(top).filter(Boolean))].sort(),value:folder,onChange:setFolder}} library={library} onRefresh={desktop?()=>{setNote('');onRefresh()}:undefined} refreshDisabled={!hasFolders||status.startsWith('Scannen')} filters={[query&&{label:'“'+query+'”',clear:clearQuery},type&&{label:type,clear:()=>setType('')}].filter((f):f is {label:string;clear:()=>void}=>!!f)} onAdd={desktop?onLink:undefined} addLabel="Map koppelen" filtersOpen={filtersOpen} onFilters={()=>{if(!filtersOpen)window.scrollTo({top:0});setFiltersOpen(!filtersOpen)}}/>
   {!desktop?<p>Lokaal bladeren werkt alleen in Asset Library Desktop.</p>:<>
    {!hasFolders&&<p>Er is nog geen map gekoppeld aan {label}. Koppel een map of submap op de pagina Mappen.</p>}
    <div hidden={!filtersOpen}><aside className="sidebar"><div className="library-tools">
-    <select aria-label="Map" value={folder} onChange={e=>setFolder(e.target.value)}><option value="">Alle mappen</option>{[...new Set(rows.map(top).filter(Boolean))].sort().map(name=><option key={name}>{name}</option>)}</select>
+    
     <select aria-label="Bestandstype" value={type} onChange={e=>setType(e.target.value)}><option value="">Alle bestandstypen</option>{[...new Set(rows.map(item=>item.extension).filter(Boolean))].sort().map(ext=><option key={ext}>{ext}</option>)}</select>
     <button className="text-action" onClick={()=>{setFolder('');setType('');clearQuery()}}>Filters wissen</button>
    </div></aside></div>

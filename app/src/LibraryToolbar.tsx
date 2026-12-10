@@ -1,12 +1,21 @@
 import {useEffect,useRef,useState,type ReactNode} from 'react';
-import {libraries,type SourceKind} from './sourceFolders';
+import {libraries,productKinds,type SourceKind} from './sourceFolders';
 import {Glyph} from './Glyph';
 import {ViewMenu} from './ViewMenu';
 
 export type ActiveFilter={label:string;clear:()=>void};
+/** Text tabs under the page title (Atelier Tabs): "Alle" plus one tab per category or folder. */
+export type PageTabs={options:string[];value:string;onChange:(value:string)=>void;label:string};
 
-export function LibraryToolbar({title,library,onRefresh,refreshDisabled,onAdd,addLabel,addDisabled,filtersOpen,onFilters,filters=[],children}:{
- title:string;count?:number;library:SourceKind;onRefresh?:()=>void|Promise<unknown>;refreshDisabled?:boolean;
+/** One noun for a count: "1 object", "8 objecten". */
+const countLabel=(count:number,library:SourceKind)=>{
+ const one:Record<SourceKind,string>={objects:'object',objects2d:'object',materials:'materiaal',templates:'template',resources:'bron',tools:'tool'};
+ const many:Record<SourceKind,string>={objects:'objecten',objects2d:'objecten',materials:'materialen',templates:'templates',resources:'bronnen',tools:'tools'};
+ return count+' '+(count===1?one[library]:many[library]);
+};
+
+export function LibraryToolbar({title,count,tabs,library,onRefresh,refreshDisabled,onAdd,addLabel,addDisabled,filtersOpen,onFilters,filters=[],children}:{
+ title:string;count?:number;tabs?:PageTabs;library:SourceKind;onRefresh?:()=>void|Promise<unknown>;refreshDisabled?:boolean;
  onAdd?:()=>void;addLabel:string;addDisabled?:boolean;filtersOpen:boolean;onFilters?:()=>void;filters?:ActiveFilter[];children?:ReactNode;
 }) {
  const noun=libraries.find(item=>item.kind===library)?.noun||library;
@@ -20,8 +29,11 @@ export function LibraryToolbar({title,library,onRefresh,refreshDisabled,onAdd,ad
   await Promise.all([Promise.resolve(onRefresh()).catch(()=>undefined),new Promise(resolve=>window.setTimeout(resolve,700))]);
   setPhase('done');timer.current=window.setTimeout(()=>setPhase('idle'),2200);
  }
- return <div className="catalogue-toolbar library-toolbar">
+ const eyebrow=productKinds.includes(library)?'Objecten':'Bibliotheek';
+ return <div className="page-head">
+ <div className="catalogue-toolbar library-toolbar page-header">
   <div className="catalogue-heading">
+   <span className="page-eyebrow">{eyebrow}</span>
    <h1>{title}</h1>
   </div>
   <div className="toolbar-actions">
@@ -36,5 +48,12 @@ export function LibraryToolbar({title,library,onRefresh,refreshDisabled,onAdd,ad
    {filters.map(filter=><button type="button" key={filter.label} className="filter-chip" title={'Filter verwijderen: '+filter.label} onClick={filter.clear}>{filter.label}<Glyph kind="close"/></button>)}
    {filters.length>1&&<button type="button" className="filter-clear" onClick={()=>filters.forEach(filter=>filter.clear())}>Alles wissen</button>}
   </div>}
+ </div>
+ {(tabs&&tabs.options.length>0||count!==undefined)&&<div className="page-tabs">
+  {tabs&&tabs.options.length>0?<div className="at-tabs" role="tablist" aria-label={tabs.label}>
+   {['',...tabs.options].map(option=><button type="button" role="tab" key={option||'alle'} className="at-tab" aria-selected={tabs.value===option} onClick={()=>tabs.onChange(option)}>{option||'Alle'}</button>)}
+  </div>:<span className="page-tabs-rule"/>}
+  {count!==undefined&&<span className="page-meta" role="status" aria-live="polite">{countLabel(count,library)}</span>}
+ </div>}
  </div>;
 }

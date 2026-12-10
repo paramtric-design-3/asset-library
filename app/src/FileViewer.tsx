@@ -120,8 +120,8 @@ export function FileViewer({items,index,label='Bronnen',onIndex,onClose,onError}
  const run=(command:string)=>invoke(command,{folder:item.root,relative:item.relative}).catch(error=>onError(String(error)));
  const specs=([['Map',item.folder],['Bibliotheek',label],['Formaat',fileTypeLabel(item)],['Pagina’s',pages?String(pages):''],['Bestandsgrootte',fileSize(item.bytes)]] as [string,string][]).filter(([,v])=>v);
  return <dialog className="object-sheet file-viewer" ref={dialog} onClose={onClose} aria-labelledby="file-viewer-title">
-  <div className="sheet-top"><span>Asset Library</span><button type="button" className="icon-action sheet-close" aria-label="Sluiten" title="Sluiten (Esc)" onClick={()=>dialog.current?.close()}><Glyph kind="close"/></button></div>
-  <div className="sheet-title"><div className="sheet-reference">{label}</div><h2 id="file-viewer-title">{catalogueTitle(item.name)}</h2></div>
+  <div className="sheet-top"><button type="button" className="sheet-back" title="Terug (Esc)" onClick={()=>dialog.current?.close()}><Glyph kind="arrow-left"/>{label}</button></div>
+  <div className="sheet-title"><h2 id="file-viewer-title">{catalogueTitle(item.name)}</h2></div>
   <div className="sheet-grid">
    <div className="sheet-preview">
     <div className="viewer-body" ref={body} tabIndex={-1}><Contents key={item.root+'/'+item.relative} item={item} onPages={setPages}/></div>

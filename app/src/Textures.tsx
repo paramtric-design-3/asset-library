@@ -33,7 +33,7 @@ export function TextureImage({folder,item,tile=false,full=false,onSize}:{folder:
 }
 export function Textures({library,rows:allRows,removed,onRemove,status:scanStatus,problems,onRefresh,hasFolders,onLink,desktop,query,clearQuery}:{library:ImageKind;rows:Texture[];removed:(id:string)=>boolean;onRemove:(id:string,name:string)=>void;status:string;problems?:ReactNode;onRefresh:()=>void;hasFolders:boolean;onLink:()=>void;desktop:boolean;query:string;clearQuery:()=>void}){
  const label=libraryLabel(library),scanning='Scannen van '+label.toLowerCase()+'…';
- const [filtersOpen,setFiltersOpen]=useState(false),[category,setCategory]=useState(''),[note,setNote]=useState(''),[chosen,setSelected]=useState<Texture|null>(null),[mapView,setMapView]=useState(''),[tile,setTile]=useState(false),[size,setSize]=useState('');
+ const [category,setCategory]=useState(''),[note,setNote]=useState(''),[chosen,setSelected]=useState<Texture|null>(null),[mapView,setMapView]=useState(''),[tile,setTile]=useState(false),[size,setSize]=useState('');
  // A texture set shows one map at a time; the buttons under the picture switch between them.
  useEffect(()=>setMapView(''),[chosen]);
  const shownMap=chosen?.maps?.find(map=>map.relative===mapView);
@@ -73,17 +73,14 @@ export function Textures({library,rows:allRows,removed,onRemove,status:scanStatu
   else if(!selected&&details.current?.open)details.current.close();
  },[selected]);
  return <main className="texture-library">
-  <LibraryToolbar title={label} count={filtered.length} library={library} onRefresh={desktop?()=>{setNote('');onRefresh()}:undefined} refreshDisabled={!hasFolders||status===scanning} filters={[query&&{label:'“'+query+'”',clear:clearQuery},category&&{label:category,clear:()=>setCategory('')}].filter((f):f is {label:string;clear:()=>void}=>!!f)} onAdd={desktop?onLink:undefined} addLabel="Map koppelen" filtersOpen={filtersOpen} onFilters={()=>{if(!filtersOpen)window.scrollTo({top:0});setFiltersOpen(!filtersOpen)}}/>
+  <LibraryToolbar title={label} count={filtered.length} tabs={{label:'Categorie',options:[...new Set(rows.map(r=>r.category))].filter(c=>c&&c!=='Unclassified').sort(),value:category,onChange:setCategory}} library={library} onRefresh={desktop?()=>{setNote('');onRefresh()}:undefined} refreshDisabled={!hasFolders||status===scanning} filters={[query&&{label:'“'+query+'”',clear:clearQuery}].filter((f):f is {label:string;clear:()=>void}=>!!f)} onAdd={desktop?onLink:undefined} addLabel="Map koppelen" filtersOpen={false}/>
   {!desktop?<p>Lokaal bladeren werkt alleen in Asset Library Desktop.</p>:<>
   {!hasFolders&&<p>Er is nog geen map gekoppeld aan {label}. Koppel een map of submap op de pagina Mappen.</p>}
-  <div hidden={!filtersOpen}><aside className="sidebar"><div className="library-tools">
-   <select aria-label="Categorie" value={category} onChange={e=>setCategory(e.target.value)}><option value="">Alle categorieën</option>{[...new Set(rows.map(r=>r.category))].sort().map(c=><option key={c}>{c}</option>)}</select>
-   <button className="text-action" onClick={()=>{setCategory("");clearQuery()}}>Filters wissen</button>
-  </div></aside></div>
+
   {problems}{status&&<p role="status" className="scan-status">{status}</p>}<section className={"catalogue-grid texture-grid"+viewClass(layout)} aria-label={label}>{filtered.slice(0,limit).map(item=><button className="object" key={pathKey(item.folder+"/"+item.relative)} draggable onDragStart={e=>dragFile(e,item.folder,item.relative,catalogueTitle(item.name))} onClick={()=>{setSelected(item);setTile(false)}}><TextureImage folder={item.folder} item={item}/><span className="label"><strong>{catalogueTitle(item.name)}</strong><small>{item.category}</small></span></button>)}</section>{!status&&hasFolders&&filtered.length===0&&<p>Geen resultaten. Probeer een andere zoekterm of wis de filters.</p>}{hasMore&&<div className="catalogue-marker" ref={marker} aria-hidden="true"/>}<dialog className="object-sheet texture-sheet" ref={details} onClose={()=>{setSelected(null);setSize('')}} aria-labelledby="texture-title">
- <div className="sheet-top"><span>Asset Library</span><button className="icon-action sheet-close" title="Sluiten" aria-label="Details sluiten" onClick={()=>details.current?.close()}><Glyph kind="close"/></button></div>
+ <div className="sheet-top"><button type="button" className="sheet-back" title="Terug (Esc)" onClick={()=>details.current?.close()}><Glyph kind="arrow-left"/>{label}</button></div>
  {selected&&<>
-  <div className="sheet-title"><div className="sheet-reference">{label}</div><h2 id="texture-title">{catalogueTitle(selected.name)}</h2></div>
+  <div className="sheet-title"><h2 id="texture-title">{catalogueTitle(selected.name)}</h2></div>
   <div className="sheet-grid">
    <div className="sheet-preview">
     <TextureImage folder={selected.folder} item={selected} tile={tile} full onSize={setSize}/>

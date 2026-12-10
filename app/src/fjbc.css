@@ -1,8 +1,4 @@
 /* Fonts (SIL OFL) and older component rules. Tokens live in design/tokens.css, shared components in design/system.css. */
-@font-face{font-family:"BDO Grotesk";src:url(./fonts/BDOGrotesk-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:"BDO Grotesk";src:url(./fonts/BDOGrotesk-Medium.woff2) format("woff2");font-weight:500;font-display:swap}
-@font-face{font-family:"Geist Mono";src:url(./fonts/GeistMono-Regular.woff2) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:"Geist Mono";src:url(./fonts/GeistMono-Medium.woff2) format("woff2");font-weight:500;font-display:swap}
 :root{font-family:var(--font-sans);color:var(--ink);background:var(--bg);font-size:var(--fs-md);-webkit-font-smoothing:antialiased}
 body{background:var(--bg)}
 button,input,select{border-radius:var(--radius-control);border-color:var(--hatch);border-width:var(--rule-other-width);transition:background-color .3s var(--ease),border-color .3s var(--ease),color .3s var(--ease)}
