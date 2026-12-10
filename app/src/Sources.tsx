@@ -10,7 +10,7 @@ import type {TidyPlan} from './tidyPlan';
 import {libraryFolders} from './transferPlan';
 import {folderName,libraries,productKinds,libraryLabel,librarySource,pathKey,pickerStart,type SourceFolder,type SourceKind} from './sourceFolders';
 
-/** The libraries in the order and grouping of the library menu: Objects with its three parts, then Templates and Resources. */
+/** The libraries in the order and grouping of the library menu: Tools, Objects with its three parts, then Bronnen and Templates. */
 const libraryOptions=libraries.map(item=>({value:item.kind,label:item.label,group:productKinds.includes(item.kind)?'Objecten':undefined}));
 const missingNote='Map niet gevonden. De map is mogelijk verplaatst, hernoemd of nog niet gesynchroniseerd.';
 type Listing={names:string[]}|{error:string};
@@ -170,10 +170,10 @@ export function Sources({onTidied,desktop,library,librarySubfolders,libraryKind,
     <h2 id="source-type-title">Kies een bibliotheek</h2>
     <p>{pending}</p>
     <div className="source-type-options">
-     <button onClick={()=>assign('objects')}>Objecten</button>
-     <button onClick={()=>assign('templates')}>Templates</button>
-     <button onClick={()=>assign('resources')}>Bronnen</button>
      <button onClick={()=>assign('tools')}>Tools</button>
+     <button onClick={()=>assign('objects')}>Objecten</button>
+     <button onClick={()=>assign('resources')}>Bronnen</button>
+     <button onClick={()=>assign('templates')}>Templates</button>
     </div>
    </dialog>
   </>}

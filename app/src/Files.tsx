@@ -4,7 +4,7 @@ import {invoke} from '@tauri-apps/api/core';
 import {LibraryToolbar} from './LibraryToolbar';
 import {useCatalogueBatch} from './useCatalogueBatch';
 import {catalogueTitle} from './assets';
-import {libraryLabel,type FileKind} from './sourceFolders';
+import {libraryLabel,resourceGroup,type FileKind} from './sourceFolders';
 import {matches,type FileItem} from './useLibraryIndex';
 import {TextureImage} from './Textures';
 import {dragFile} from './dragOut';
@@ -71,23 +71,25 @@ function groups(items:FileItem[],top:(item:FileItem)=>string) {
  return [...byFolder].sort(([a],[b])=>a==='Overig'?1:b==='Overig'?-1:a.localeCompare(b,'nl',{numeric:true}));
 }
 
-export function Files({library,rows,status,problems,onRefresh,hasFolders,onLink,desktop,query,clearQuery}:{library:FileKind;rows:FileItem[];status:string;problems?:ReactNode;onRefresh:()=>void;hasFolders:boolean;onLink:()=>void;desktop:boolean;query:string;clearQuery:()=>void}) {
- const label=libraryLabel(library),[folder,setFolder]=useState(''),[type,setType]=useState(''),[filtersOpen,setFiltersOpen]=useState(false),[note,setNote]=useState('');
+export function Files({library,group='',rows,status,problems,onRefresh,hasFolders,onLink,desktop,query,clearQuery}:{library:FileKind;group?:string;rows:FileItem[];status:string;problems?:ReactNode;onRefresh:()=>void;hasFolders:boolean;onLink:()=>void;desktop:boolean;query:string;clearQuery:()=>void}) {
+ const label=group||libraryLabel(library),[folder,setFolder]=useState(''),[type,setType]=useState(''),[filtersOpen,setFiltersOpen]=useState(false),[note,setNote]=useState('');
  const layout=useLibraryView(),[viewing,setViewing]=useState<number|null>(null);
  const top=(item:FileItem)=>item.folder.split(/[\\/]/)[0]||'';
- const filtered=rows.filter(item=>(!folder||top(item)===folder)&&(!type||item.extension===type)&&matches(query,item.relative));
+ // A part of Bronnen from the menu shows only the files in its folder.
+ const inGroup=group?rows.filter(item=>resourceGroup(item.folder)===group):rows;
+ const filtered=inGroup.filter(item=>(!folder||top(item)===folder)&&(!type||item.extension===type)&&matches(query,item.relative));
  // The viewer steps through the files in the order the page shows them, over every group.
  const ordered=groups(filtered,top).flatMap(([,items])=>items);
  // Bronnen opens files in the viewer; Templates opens them in their own program, to fill them in.
  const view=library==='resources'?(item:FileItem)=>setViewing(ordered.indexOf(item)):undefined;
- const {limit,marker,hasMore}=useCatalogueBatch(filtered.length,JSON.stringify([library,rows.length,query,folder,type]));
+ const {limit,marker,hasMore}=useCatalogueBatch(filtered.length,JSON.stringify([library,group,rows.length,query,folder,type]));
  return <main className="file-library">
   <LibraryToolbar title={label} count={filtered.length} library={library} onRefresh={desktop?()=>{setNote('');onRefresh()}:undefined} refreshDisabled={!hasFolders||status.startsWith('Scannen')} filters={[query&&{label:'“'+query+'”',clear:clearQuery},folder&&{label:folder,clear:()=>setFolder('')},type&&{label:type,clear:()=>setType('')}].filter((f):f is {label:string;clear:()=>void}=>!!f)} onAdd={desktop?onLink:undefined} addLabel="Map koppelen" filtersOpen={filtersOpen} onFilters={()=>{if(!filtersOpen)window.scrollTo({top:0});setFiltersOpen(!filtersOpen)}}/>
   {!desktop?<p>Lokaal bladeren werkt alleen in Asset Library Desktop.</p>:<>
-   {!hasFolders&&<p>Er is nog geen map gekoppeld aan {label}. Koppel een map of submap op de pagina Mappen.</p>}
+   {!hasFolders&&<p>Er is nog geen map gekoppeld aan {libraryLabel(library)}. Koppel een map of submap op de pagina Mappen.</p>}
    <div hidden={!filtersOpen}><aside className="sidebar"><div className="library-tools">
-    <select aria-label="Map" value={folder} onChange={e=>setFolder(e.target.value)}><option value="">Alle mappen</option>{[...new Set(rows.map(top).filter(Boolean))].sort().map(name=><option key={name}>{name}</option>)}</select>
-    <select aria-label="Bestandstype" value={type} onChange={e=>setType(e.target.value)}><option value="">Alle bestandstypen</option>{[...new Set(rows.map(item=>item.extension).filter(Boolean))].sort().map(ext=><option key={ext}>{ext}</option>)}</select>
+    <select aria-label="Map" value={folder} onChange={e=>setFolder(e.target.value)}><option value="">Alle mappen</option>{[...new Set(inGroup.map(top).filter(Boolean))].sort().map(name=><option key={name}>{name}</option>)}</select>
+    <select aria-label="Bestandstype" value={type} onChange={e=>setType(e.target.value)}><option value="">Alle bestandstypen</option>{[...new Set(inGroup.map(item=>item.extension).filter(Boolean))].sort().map(ext=><option key={ext}>{ext}</option>)}</select>
     <button className="text-action" onClick={()=>{setFolder('');setType('');clearQuery()}}>Filters wissen</button>
    </div></aside></div>
    {problems}{note&&<ErrorNotice error={note} onClose={()=>setNote('')}/>}{status&&<p role="status" className="scan-status">{status}</p>}
@@ -96,7 +98,7 @@ export function Files({library,rows,status,problems,onRefresh,hasFolders,onLink,
     {layout.layout==='list'?<ul className="file-list">{items.map(item=><FileRow key={item.root+'/'+item.relative} item={item} onError={setNote} onView={view}/>)}</ul>:
      <div className={'catalogue-grid texture-grid file-grid'+viewClass(layout)}>{items.map(item=><FileTile key={item.root+'/'+item.relative} item={item} onError={setNote} onView={view}/>)}</div>}
    </section>)}
-   {!status&&hasFolders&&!filtered.length&&<p>Geen resultaten.</p>}
+   {!status&&hasFolders&&!filtered.length&&<p>{group&&!inGroup.length?'Er staan nog geen bestanden in een map '+group+' onder Bronnen.':'Geen resultaten.'}</p>}
    {hasMore&&<div className="catalogue-marker" ref={marker} aria-hidden="true"/>}
    {viewing!==null&&viewing>=0&&<FileViewer items={ordered} index={Math.min(viewing,ordered.length-1)} onIndex={setViewing} onClose={()=>setViewing(null)} onError={setNote}/>}
   </>}
