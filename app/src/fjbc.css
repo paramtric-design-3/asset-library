@@ -60,7 +60,7 @@ dialog{background:var(--bg);border:0;border-radius:var(--radius-item)}
 .app-shell .workspace{max-width:none;padding:32px 0 60px 40px}
 .app-shell.no-nav{display:block}
 .app-shell.no-nav .workspace{padding-left:0}
-footer{max-width:none;margin:0 var(--edge);padding:20px 0}
+
 /* Toolbar icons end on the same right edge as the menu button in the header. */
 .toolbar-actions{gap:8px}
 .library-toolbar{align-items:center}
