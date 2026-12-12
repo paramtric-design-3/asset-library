@@ -1,5 +1,7 @@
 # Design system Asset Library (V2, Atelier)
 
+> Update 11 december 2026: de frontend is opnieuw opgebouwd op branch `redesign/atelier`. De stylesheets zijn nu `app/src/design/components.css`, `atelier.css` en `app.css`, geladen vanuit `main.tsx`. De lagen `legacy`, `tokens.css`, `index.css`, `system.css`, `style.css` en `fjbc.css` bestaan niet meer. Kleur en typografie hieronder gelden nog.
+
 Sinds 10 december 2026 volgt de app het Atelier-ontwerp uit "Asset manager UI" en de bijbehorende app-template. Atelier is opgebouwd uit productbladen (Volumen, rond by prado), een Bauhaus-affiche, een factuur en een objectbibliotheek. De tokens staan in `app/src/design/tokens.css`, de Atelier-onderdelen in `app/src/design/atelier.css` en de toepassing op de app in `app/src/design/app.css`. `app/src/design/index.css` laadt ze in die volgorde.
 
 ## Opbouw van de stylesheets
