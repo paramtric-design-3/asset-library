@@ -7,6 +7,7 @@ export const routes = {
   project: '#/projecten/woning-bloemendaal',
   settings: '#/instellingen',
   tools: '#/tools',
+  site: '#/tools/site-analyse',
   reader: '#/lezen',
   editor: '#/bewerken',
 } as const;

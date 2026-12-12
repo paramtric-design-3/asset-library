@@ -141,3 +141,46 @@ a:hover { color: var(--ink-muted); }
 .editor-page h3 { font-family: var(--font-display); font-weight: 500; font-size: 1.2em; line-height: 1.3; margin: 1.4em 0 .4em; }
 .editor-page p { margin: 0 0 1em; }
 .editor-page ul { margin: 0 0 1em; padding-left: 1.4em; }
+
+/* Site-analyse */
+.site { flex: 1 1 auto; display: flex; flex-direction: column; min-height: 0; }
+.site-head { gap: var(--space-6); }
+.site-search { position: relative; flex: 0 1 440px; }
+.site-hits { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 20; }
+.site-hits .dd-item { justify-content: space-between; gap: var(--space-3); text-align: left; }
+.site-body { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: 264px minmax(0, 1fr) 320px; gap: var(--space-6); padding: 0 var(--grid-gutter) var(--grid-gutter); }
+.site-panel, .site-info { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--space-6); padding-bottom: var(--space-6); scrollbar-width: thin; }
+.site-panel section, .site-block { display: flex; flex-direction: column; gap: var(--space-3); }
+.site-muted { margin: 0; color: var(--ink-muted); }
+.site-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }
+.site-row .at-input { flex: 1 1 auto; }
+.site-range { display: grid; grid-template-columns: 1fr auto; gap: var(--space-1) var(--space-3); align-items: baseline; }
+.site-range input, .site-slider { grid-column: 1 / -1; width: 100%; accent-color: var(--ink); }
+.site-segs { display: flex; flex-wrap: wrap; gap: 4px; }
+.site-checks { display: grid; gap: var(--space-2); }
+.site-date { height: 32px; padding: 0 var(--space-2); border: 0; font: 400 14px/20px var(--font-sans); color: var(--ink); }
+.site-exports { display: flex; flex-wrap: wrap; gap: var(--space-2); }
+.site-link { padding: 0; border: 0; background: none; font: 400 13px/18px var(--font-sans); color: var(--ink); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; display: inline-flex; align-items: center; }
+.site-stage { position: relative; min-width: 0; min-height: 0; overflow: hidden; border-radius: var(--radius-md); background: #f3f2ee; }
+.site-map { position: absolute; inset: 0; cursor: grab; touch-action: none; user-select: none; }
+.site-map:active { cursor: grabbing; }
+.site-map svg { display: block; }
+.site-empty { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--space-2); padding: var(--space-8); text-align: center; color: var(--ink); }
+.site-empty .body { margin: var(--space-2) 0 0; max-width: 40ch; }
+.site-empty .caption { max-width: 46ch; }
+.site-toast { position: absolute; left: var(--space-4); right: var(--space-4); bottom: var(--space-4); display: flex; justify-content: space-between; align-items: center; gap: var(--space-3); padding: var(--space-2) var(--space-3); border-radius: var(--radius-sm); background: rgba(255,255,255,0.96); box-shadow: 0 0 0 1px var(--line); font: 400 13px/18px var(--font-sans); color: var(--ink); max-width: 720px; margin: 0 auto; }
+.site-block .at-section-label a { color: inherit; }
+.site-bars { display: grid; gap: 6px; }
+.site-bar { display: grid; grid-template-columns: 12px minmax(0, 1fr) 72px 40px; align-items: center; gap: var(--space-2); }
+.site-bar .numeric { text-align: right; color: var(--ink-muted); }
+.site-swatch { width: 12px; height: 12px; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(22,22,21,0.12); }
+.site-meter { height: 4px; border-radius: 2px; background: #f3f2ee; overflow: hidden; }
+.site-meter span { display: block; height: 100%; background: var(--ink); }
+.site-rose { width: 180px; height: 180px; align-self: center; }
+.site-sources { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2); }
+.site-sources li { display: flex; flex-direction: column; gap: 2px; }
+.site-sources a { font: 400 14px/20px var(--font-sans); color: var(--ink); text-underline-offset: 3px; }
+.site-state { color: var(--ink-muted); }
+.site-state.is-error { color: var(--ink); text-decoration: underline wavy rgba(22,22,21,0.4); text-underline-offset: 3px; }
+@media (max-width: 1280px) { .site-body { grid-template-columns: 240px minmax(0, 1fr) 280px; gap: var(--space-4); } }
+.site-src a { color: inherit; text-underline-offset: 3px; }

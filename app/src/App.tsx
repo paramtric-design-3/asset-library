@@ -8,6 +8,7 @@ import { Settings } from './pages/Settings';
 import { Tools } from './pages/Tools';
 import { Reader } from './pages/Reader';
 import { Editor } from './pages/Editor';
+import { SiteAnalysis } from './pages/SiteAnalysis';
 
 const PAGES: Record<Route, () => ReactElement> = {
   objects: Objects,
@@ -17,11 +18,12 @@ const PAGES: Record<Route, () => ReactElement> = {
   tools: Tools,
   reader: Reader,
   editor: Editor,
+  site: SiteAnalysis,
 };
 
 const TITLES: Record<Route, string> = {
   objects: '3D objecten', object: 'Aspen Armchair AS10S', project: 'Woning Bloemendaal',
-  settings: 'Instellingen', tools: 'Tools', reader: 'Lezen', editor: 'Bewerken',
+  settings: 'Instellingen', tools: 'Tools', reader: 'Lezen', editor: 'Bewerken', site: 'Site-analyse',
 };
 
 export function App() {
@@ -29,7 +31,7 @@ export function App() {
   const Page = PAGES[route];
   document.title = TITLES[route] + ' · Asset Manager';
   return (
-    <Shell route={route} fixed={route === 'reader' || route === 'editor'}>
+    <Shell route={route} fixed={route === 'reader' || route === 'editor' || route === 'site'}>
       <Page />
     </Shell>
   );

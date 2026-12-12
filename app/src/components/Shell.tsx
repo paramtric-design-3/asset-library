@@ -27,7 +27,10 @@ function navFor(route: Route): NavItem[] {
     ] },
     { label: 'Templates' },
     { label: 'Bronnen' },
-    { label: 'Tools', href: routes.tools, current: is('tools') },
+    { label: 'Tools', children: [
+      { label: 'Snelkoppelingen', href: routes.tools, current: is('tools') },
+      { label: 'Site-analyse', href: routes.site, current: is('site') },
+    ] },
   ];
 }
 
